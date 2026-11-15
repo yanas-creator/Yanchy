@@ -1,0 +1,7 @@
+#ifndef STATION_CONFIG_H
+#define STATION_CONFIG_H
+
+#define INCLUDE_CONCARNEAU
+
+#endif // STATION_CONFIG_H
+

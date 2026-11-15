@@ -1,0 +1,230 @@
+/*
+
+This file is part of Yanchy.
+Copyright 2026, Yanas <sebastien.motala@gmail.com>
+
+Yanchy is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Yanchy is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
+
+*/
+#include <Arduino.h>
+#include <WiFi.h>
+#include <WebServer.h>
+#include "VaultPutOption.h"
+#include "PortalLogo.h"
+#include "defines.h"
+#include "Yanchy.h"
+#include "log.h"
+
+static const char *TAG = "VAULT-PUT";
+static const char *AP_SSID = "Yanchy";
+// nullptr = réseau ouvert (comme GetQRCode). Mettre un mot de passe de 8 caractères
+// minimum pour chiffrer la liaison en WPA2 (recommandé : le texte transite en HTTP).
+static const char *AP_PASSWORD = nullptr;
+static const char *NVS_KEY = "vault";
+// Limite d'une chaîne NVS ESP32 : ~4000 octets. On garde de la marge.
+static const size_t MAX_TEXT_BYTES = 2000;
+
+static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
+<!DOCTYPE html>
+<html lang='fr'>
+<head>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<style>
+ body{font-family:sans-serif;text-align:center;padding:24px;background:#f4f4f9;}
+ .logo{width:110px;height:auto;margin:0 auto 12px;display:block;}
+ textarea{width:90%;height:220px;padding:12px;font-size:14px;margin-bottom:15px;border:1px solid #ccc;border-radius:6px;font-family:monospace;}
+ input[type=submit]{background:#007BFF;color:white;border:0;padding:14px 24px;font-size:16px;border-radius:6px;cursor:pointer;}
+ .hint{color:#666;font-size:13px;margin-bottom:12px;}
+</style>
+</head>
+<body>
+)rawliteral";
+
+static const char HTML_PAGE_B[] PROGMEM = R"rawliteral(
+ <h2>Yanchy's Vault</h2>
+ <p class='hint'>Text to keep on your watch (max 2000 bytes). Empty = clear the vault.</p>
+ <form action='/set' method='POST'>
+  <textarea name='text' maxlength='2000' autocomplete='off' placeholder='Type or paste your text...'></textarea>
+  <br>
+  <input type='submit' value='Save on Yanchy'>
+ </form>
+</body>
+</html>
+)rawliteral";
+
+static const char HTML_OK_A[] PROGMEM = R"rawliteral(
+<!DOCTYPE html>
+<html lang='fr'>
+<head>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<style>
+ body{font-family:sans-serif;text-align:center;padding:40px;background:#f4f4f9;}
+ .logo{width:110px;height:auto;margin:0 auto 16px;display:block;}
+ .btn-back{
+   display:inline-block;
+   background:#000;
+   color:#fff;
+   font-weight:bold;
+   padding:4px 12px;
+   border-radius:6px;
+   font-family:monospace;
+   letter-spacing:0.5px;
+ }
+</style>
+</head>
+<body>
+)rawliteral";
+
+static const char HTML_OK_SAVED_B[] PROGMEM = R"rawliteral(
+ <h2>OK !</h2>
+ <p>Vault saved.</p>
+ <p>Press <span class='btn-back'>Back</span> on your Yanchy.</p>
+</body>
+</html>
+)rawliteral";
+
+static const char HTML_OK_CLEARED_B[] PROGMEM = R"rawliteral(
+ <h2>OK !</h2>
+ <p>Vault cleared.</p>
+ <p>Press <span class='btn-back'>Back</span> on your Yanchy.</p>
+</body>
+</html>
+)rawliteral";
+
+// Assemble : début de page + logo commun (PortalLogo.h) + fin de page
+static String pageWithLogo(const char *head, const char *tail) {
+    String page;
+    page.reserve(strlen_P(head) + strlen_P(PORTAL_LOGO_SVG) + strlen_P(tail) + 1);
+    page += FPSTR(head);
+    page += FPSTR(PORTAL_LOGO_SVG);
+    page += FPSTR(tail);
+    return page;
+}
+
+VaultPutOption::VaultPutOption(ArduinoNvs *nvs) : _nvs(nvs) {}
+
+std::string VaultPutOption::getTitle() {
+    return ">Put in Vault";
+}
+
+std::string VaultPutOption::getDescription(const StackPage &stackPage) {
+    if (!_status.empty()) return _status;
+    return "AP: Yanchy";
+}
+
+bool VaultPutOption::onSelectButtonPressed(const StackPage &stackPage) {
+    runConfigPortal();
+    return false;
+}
+
+void VaultPutOption::runConfigPortal() {
+    extern Yanchy yanchy;
+
+    ESP_LOGI(TAG, "=== Demarrage portail Vault ===");
+
+    // 1. Afficher le message AVANT de toucher au Wi-Fi
+    _status = ">192.168.4.1";
+    yanchy.updateMenu();
+    yanchy.getScreen().update(true);   // partial update
+
+    // 2. SoftAP
+    WiFi.mode(WIFI_AP);
+    bool apOk = WiFi.softAP(AP_SSID, AP_PASSWORD);
+    delay(300);
+
+    ESP_LOGI(TAG, "softAP: %s | IP: %s",
+             apOk ? "OK" : "FAIL",
+             WiFi.softAPIP().toString().c_str());
+
+    if (!apOk) {
+        ESP_LOGE(TAG, "Echec SoftAP");
+        _status = "AP start failed";
+        delay(2000);
+        _status.clear();
+        WiFi.mode(WIFI_OFF);
+        return;
+    }
+
+    WebServer server(80);
+
+    server.on("/", HTTP_GET, [&server]() {
+        server.send(200, "text/html", pageWithLogo(HTML_PAGE_A, HTML_PAGE_B));
+    });
+
+    // POST uniquement : le texte ne doit pas passer dans l'URL
+    server.on("/set", HTTP_POST, [this, &server]() {
+        if (!server.hasArg("text")) {
+            server.send(400, "text/plain", "Missing text");
+            return;
+        }
+        String text = server.arg("text");
+        // Strip début/fin, on garde les retours à la ligne internes
+        while (text.length() && (text[0] == ' ' || text[0] == '\r' || text[0] == '\n'))
+            text.remove(0, 1);
+        while (text.length() && (text[text.length() - 1] == ' ' || text[text.length() - 1] == '\r' ||
+                                 text[text.length() - 1] == '\n'))
+            text.remove(text.length() - 1);
+
+        // On ne logue jamais le contenu, seulement la longueur
+        ESP_LOGI(TAG, "POST /set len=%d", text.length());
+
+        if (text.length() > MAX_TEXT_BYTES) {
+            server.send(413, "text/plain", "Text too long (max 2000 bytes)");
+            return;
+        }
+
+        if (text.length() == 0) {
+            _nvs->erase(NVS_KEY);
+            server.send(200, "text/html", pageWithLogo(HTML_OK_A, HTML_OK_CLEARED_B));
+            _status = "Cleared ! Back to exit";
+        } else {
+            bool ok = _nvs->setString(NVS_KEY, text);
+            ESP_LOGI(TAG, "NVS setString: %s", ok ? "OK" : "FAIL");
+            if (!ok) {
+                server.send(500, "text/plain", "NVS write failed");
+                return;
+            }
+            server.send(200, "text/html", pageWithLogo(HTML_OK_A, HTML_OK_SAVED_B));
+            _status = "Saved ! Back to exit";
+        }
+    });
+
+    server.begin();
+    ESP_LOGI(TAG, "WebServer pret — reseau '%s' visible", AP_SSID);
+
+    const uint32_t startMs = millis();
+    pinMode(BACK_BTN_PIN, INPUT);
+
+    while (true) {
+        server.handleClient();
+
+        if (millis() - startMs > 2000) {
+            if (digitalRead(BACK_BTN_PIN) == HIGH) {
+                delay(50);
+                if (digitalRead(BACK_BTN_PIN) == HIGH) {
+                    ESP_LOGI(TAG, "Back — arret");
+                    break;
+                }
+            }
+        }
+        delay(2);
+    }
+
+    server.stop();
+    WiFi.softAPdisconnect(true);
+    WiFi.mode(WIFI_OFF);
+    delay(100);
+    _status.clear();
+    ESP_LOGI(TAG, "=== Portail termine ===");
+}

@@ -1,0 +1,9 @@
+Face "Analog" (horloge a aiguilles) - copier en conservant les chemins (src/...)
+- src/Faces/AnalogFace.h / AnalogFace.cpp : la nouvelle face
+- src/Screen.cpp : inclusion + ajout de la face (en DERNIER, pour ne pas decaler les index "watchface" deja enregistres en NVS)
+
+Selection : menu >Watchface (Select = face suivante). Analog est la derniere de la liste.
+Menu ouvert : l'horloge est reduite dans la moitie haute, la boite de menu est identique a celle de DefaultFace.
+
+Bas de l'ecran identique a DefaultFace : podometre (icone, nombre de pas, jauge 10000 pas) a gauche, batterie (jauge grisee + %) a droite.
+L'horloge est reduite (rayon 81) et remontee (centre y=85) pour laisser la place ; les deux blocs du bas sont masques quand le menu est ouvert.

@@ -1,0 +1,39 @@
+#ifndef YANCHY_DEFINES_PRIVATE_H
+#define YANCHY_DEFINES_PRIVATE_H
+
+// Wi-Fi : se configure depuis la montre (Menu > Yanchy > WiFi Setup).
+// Optionnel : WIFI_SSID / WIFI_PASS servent de repli tant que rien n'est enregistré.
+// #define WIFI_SSID ""
+// #define WIFI_PASS ""
+
+// Localisation, fuseau et sommeil : se configurent aussi depuis la montre
+// (Menu > Yanchy > Settings). Les #define ci-dessous servent de repli tant
+// que rien n'a été enregistré via le portail.
+#define LATITUDE  0.0
+#define LONGITUDE 0.0
+#define TIMEZONE "GMT" // POSIX timezone, look up https://support.cyberdata.net/portal/en/kb/articles/010d63c0cfce3676151e1f2d5442e311 or something
+
+#define SLEEP_START 1
+#define SLEEP_END 9
+
+// Clé API OpenWeatherMap (https://openweathermap.org/api) – gratuit pour le forecast 5j/3h
+// #define OPENWEATHERMAP_API_KEY "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+/*
+ * Button map selection. Current options are 0 and 1
+ *
+ * 0:
+ * BACK ------ SELECT
+ *      |    |
+ *      |    |
+ * LEFT ------ RIGHT
+ *
+ * 1:
+ * LEFT ------ RIGHT
+ *      |    |
+ *      |    |
+ * BACK ------ SELECT
+ */
+#define BUTTON_MAP 0
+
+#endif //YANCHY_DEFINES_PRIVATE_H

@@ -1,0 +1,70 @@
+======================================
+Bug Option Vide lors de la navigation:
+======================================
+ ---------------------------
+ correction faite par Claude
+ ---------------------------
+ 
+*Il y avait deux défauts distincts, tous deux liés au choc de l’appui sur le capteur de mouvement.
+
+1. Le cadre blanc
+
+Après un appui court sur Next, le choc faisait lever une interruption à l’accéléromètre pendant le rafraîchissement de l’écran. À l’endormissement, la montre se réveillait aussitôt à cause de cette interruption, sans bouton. Le menu restait affiché, car son état est conservé en RTC. Mais le titre et la description sont en RAM normale, donc vides après chaque réveil, et le code ne les reconstruisait que sur un appui bouton. Résultat : cadre blanc et texte vide. Avec un appui long, le bouton était encore enfoncé à l’endormissement, donc le réveil suivant contenait un bit bouton et l’affichage se reconstruisait normalement. C’est ce qu’a réglé le updateMenu() ajouté dans setup().
+
+2. Les ratés de Next
+
+Quand le réveil contenait à la fois le bit du bouton et celui de l’accéléromètre, le code traitait l’accéléromètre en premier. Si c’était un tilt ou un double-tap avec le menu visible, il faisait return sans lire le bouton. L’appui était donc perdu. Le correctif donne la priorité au bouton.
+
+Je n’ai pas pu mesurer le matériel. Le fait que ça marche maintenant confirme l’explication, mais pas pourquoi Prev était épargné. Probablement le geste de ce bouton secoue moins la montre. Le journal wakeupBit que j’ai ajouté permet de le vérifier. Vous pouvez le laisser ou l’enlever.
+
+Voici le déroulement d’un raté, tel que je le reconstitue depuis le code. Je n’ai pas mesuré le matériel, donc la partie physique reste une hypothèse.
+
+Séquence d’un raté (ancien code)
+
+Vous appuyez sur Next. La broche du bouton passe à l’état haut et la montre se réveille (EXT1).
+Le choc de l’appui déclenche en même temps une interruption de l’accéléromètre, le tilt ou le double-tap, selon la fermeté et la position du poignet.
+Au réveil, esp_sleep_get_ext1_wakeup_status() contient donc deux bits : le bouton Next et ACC_INT.
+L’ancien code testait ACC_INT en premier. Il lisait l’interruption, constatait un tilt ou un double-tap, puis faisait return si le menu était visible.
+handleButtonPress() n’était jamais appelé : l’index du menu ne bougeait pas et l’écran n’était pas redessiné. Pour vous, le bouton n’avait rien fait.
+
+Si le menu n’était pas encore visible, le chemin était un peu différent. Le code faisait updateData() puis _screen.update(true) et revenait. La montre se rafraîchissait sans ouvrir le menu, ce qui donnait aussi l’impression que le premier appui était ignoré.
+
+Pourquoi c’était intermittent
+
+Tout dépendait de la présence ou non du bit ACC_INT au moment du réveil. Si l’appui était assez doux, le bit était absent et l’appui passait. S’il secouait assez la montre, l’appui était perdu. D’où le « parfois ».
+
+Pourquoi l’appui long marchait
+
+Après le return, la montre se rendormait avec le bouton encore enfoncé. Le niveau haut la réveillait immédiatement, cette fois avec le seul bit du bouton, car l’interruption avait déjà été lue et acquittée au passage précédent. L’appui était traité au deuxième réveil. Cet appui long jouait donc le rôle d’une nouvelle tentative automatique. Sur un appui court, le bouton est relâché avant la rendormie et il n’y a pas de deuxième chance.
+
+Ce qui reste hypothétique
+
+La raison pour laquelle Prev était épargné n’est pas démontrée. Le plus probable est que le geste pour Next secoue davantage la montre ou la penche autrement. Vérifier est simple : avec le journal wakeupBit, comptez la fréquence du bit ACC_INT lors des appuis sur chaque bouton.
+
+
+===================================================================================================
+BUG DATE : la nuit 30 Octobre 2026 elle passée directement au 1 Novembre en oubliant le 31 Octobre.
+===================================================================================================
+ ---------------------------
+ correction faite par Claude
+ ---------------------------
+ 
+ J’ai trouvé la cause : la lib SmallRTC écrit le mois dans le PCF8563 avec un décalage de +1, et le PCF applique alors ses propres longueurs de mois à ce mois faux.
+
+Ce qui se passe
+
+NTP.cpp et doBreakTime() travaillent avec un mois de 1 à 12. Pourtant SmallRTC::set() écrit tm.Month + 1 dans le PCF (et tm.Month++ pour le DS3231), alors que read() retire 1 en lecture.
+Ce +1 et ce -1 se compensent, donc l’heure et le mois affichés ont l’air corrects.
+Mais le PCF8563 fait tourner son propre calendrier. Le 30 octobre est stocké comme « 30 novembre », et le lendemain le PCF passe au « 1er décembre ». Après le -1 à la lecture, vous obtenez le 1er novembre.
+J’ai simulé le calendrier du PCF. Avec le code actuel, la séquence est 29/10, 30/10, 01/11. Avec le mois réel, elle est 29/10, 30/10, 31/10, 01/11.
+
+Le même défaut touche tous les mois dont le suivant est plus court : le 31 mars, le 31 mai, le 31 août, et les 29 au 31 janvier. Le 31 décembre est aussi à risque, car vous écrivez un mois 13, invalide.
+
+Correctif
+Il faut garder le mois de 1 à 12 partout. Je retire le +1 / ++ à l’écriture (set() et setDateTime()) et le -1 / -- à la lecture (read() et setDateTime()). Le diff touche uniquement lib/SmallRTC/src/SmallRTC.cpp.
+
+À faire après le flash
+
+Faites une resynchro NTP depuis le menu. Le PCF contient actuellement un mois décalé, donc sans resynchro le mois serait faux jusqu’à la prochaine écriture.
+Votre montre a probablement un jour d’avance en ce moment, à cause du 31 octobre sauté.
+Faites-le avant le 31 décembre.

@@ -1,0 +1,377 @@
+/*
+This file is part of Yanchy.
+Copyright 2026, Yanas <sebastien.motala@gmail.com>
+
+Yanchy is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Yanchy is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
+*/
+#include <Arduino.h>
+#include <esp_system.h>
+#include <GxEPD2_BW.h>
+#include <cstdio>
+
+#include "FlappyOption.h"
+#include "resources.h"
+
+namespace {
+
+// -----------------------------------------------------------------------------
+// Game constants
+// -----------------------------------------------------------------------------
+
+constexpr uint32_t PHYSICS_INTERVAL_MS = 28;
+constexpr int BIRD_GRAVITY = 1;
+constexpr int BIRD_FLAP_SPEED = -5;
+constexpr int PIPE_SPEED = 2;
+
+// -----------------------------------------------------------------------------
+// Small drawing / utility helpers
+// -----------------------------------------------------------------------------
+
+int clampInt(int value, int minimum, int maximum) {
+    if (value < minimum) {
+        return minimum;
+    }
+
+    if (value > maximum) {
+        return maximum;
+    }
+
+    return value;
+}
+
+void drawCenteredText(Adafruit_GFX *display,
+                      const char *text,
+                      int centerX,
+                      int y) {
+    int16_t x1, y1;
+    uint16_t width, height;
+
+    display->getTextBounds(text, 0, 0, &x1, &y1, &width, &height);
+    display->setCursor(centerX - static_cast<int>(width) / 2, y);
+    display->print(text);
+}
+
+} // namespace
+
+// -----------------------------------------------------------------------------
+// Persistent game state
+// -----------------------------------------------------------------------------
+
+int16_t FlappyOption::_birdY = 96;
+int16_t FlappyOption::_birdVY = 0;
+
+int16_t FlappyOption::_pipeX[2] = {150, 250};
+int16_t FlappyOption::_gapY[2] = {88, 112};
+
+uint16_t FlappyOption::_score = 0;
+uint16_t FlappyOption::_bestScore = 0;
+
+bool FlappyOption::_started = false;
+bool FlappyOption::_over = false;
+bool FlappyOption::_active = false;
+
+uint32_t FlappyOption::_lastStep = 0;
+
+// -----------------------------------------------------------------------------
+// Menu interface
+// -----------------------------------------------------------------------------
+
+FlappyOption::FlappyOption() {}
+
+std::string FlappyOption::getTitle() {
+    return ">Flappy";
+}
+
+std::string FlappyOption::getDescription(const StackPage &) {
+    return "";
+}
+
+void FlappyOption::drawMenuEntry(Adafruit_GFX *display,
+                                 int16_t x,
+                                 int16_t y,
+                                 bool selected) {
+    (void)selected;
+
+    if (_active) {
+        drawGame(display);
+    } else {
+        drawPreview(display, x, y);
+    }
+}
+
+void FlappyOption::drawPreview(Adafruit_GFX *display,
+                               int16_t,
+                               int16_t y) {
+    display->setTextColor(GxEPD_BLACK);
+    display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
+
+    if (_started) {
+        char scoreText[24];
+        snprintf(scoreText, sizeof(scoreText), "Best run: %u", _bestScore);
+        drawCenteredText(display, scoreText, 100, y + 48);
+    }
+
+    drawCenteredText(display, "Select: play", 100, y + 66);
+
+    display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
+    drawCenteredText(display, "Select / Prev / Next: flap", 100, y + 88);
+}
+
+// -----------------------------------------------------------------------------
+// Button handling
+// -----------------------------------------------------------------------------
+
+void FlappyOption::onNextButtonPressed() {
+    flap();
+}
+
+void FlappyOption::onPrevButtonPressed() {
+    flap();
+}
+
+bool FlappyOption::onSelectButtonPressed(const StackPage &page) {
+    if (!page.selected) {
+        _active = true;
+
+        if (!_started || _over) {
+            newGame();
+        } else {
+            _lastStep = millis();
+        }
+
+        return true;
+    }
+
+    if (_over) {
+        newGame();
+        return false;
+    }
+
+    flap();
+    return false;
+}
+
+void FlappyOption::onBackButtonPressed() {
+    _active = false;
+}
+
+void FlappyOption::flap() {
+    if (!_active) {
+        return;
+    }
+
+    if (_over || !_started) {
+        newGame();
+        return;
+    }
+
+    _birdVY = BIRD_FLAP_SPEED;
+}
+
+// -----------------------------------------------------------------------------
+// Game lifecycle and physics
+// -----------------------------------------------------------------------------
+
+void FlappyOption::newGame() {
+    _birdY = 96;
+    _birdVY = 0;
+
+    _pipeX[0] = 150;
+    _pipeX[1] = 250;
+
+    _gapY[0] = 75 + (esp_random() % 55);
+    _gapY[1] = 75 + (esp_random() % 55);
+
+    _score = 0;
+    _over = false;
+    _started = true;
+    _lastStep = millis();
+}
+
+bool FlappyOption::isActive() {
+    return _active;
+}
+
+bool FlappyOption::isRunning() {
+    return _active && _started && !_over;
+}
+
+bool FlappyOption::tick(uint32_t) {
+    if (!isRunning()) {
+        return false;
+    }
+
+    const uint32_t now = millis();
+    const uint32_t elapsed = now - _lastStep;
+
+    if (elapsed < PHYSICS_INTERVAL_MS) {
+        return false;
+    }
+
+    uint32_t steps = elapsed / PHYSICS_INTERVAL_MS;
+
+    if (steps > 4) {
+        steps = 4;
+    }
+
+    _lastStep += steps * PHYSICS_INTERVAL_MS;
+
+    for (uint32_t i = 0; i < steps && !_over; ++i) {
+        updateGame();
+    }
+
+    return true;
+}
+
+void FlappyOption::updateGame() {
+    // Bird movement.
+    _birdVY = clampInt(_birdVY + BIRD_GRAVITY, -7, 6);
+    _birdY += _birdVY;
+
+    // Collision with the ceiling or the ground.
+    if (_birdY < 8 || _birdY + BIRD_H > GROUND_Y) {
+        _over = true;
+        return;
+    }
+
+    // Move pipes, update score and test collisions.
+    for (int i = 0; i < 2; ++i) {
+        const int previousX = _pipeX[i];
+        _pipeX[i] -= PIPE_SPEED;
+
+        // Count one point when the bird has completely passed a pipe.
+        if (previousX > BIRD_X + BIRD_W &&
+            _pipeX[i] <= BIRD_X + BIRD_W) {
+            ++_score;
+
+            if (_score > _bestScore) {
+                _bestScore = _score;
+            }
+        }
+
+        // Recycle pipes after they leave the screen.
+        if (_pipeX[i] + PIPE_W < 0) {
+            _pipeX[i] = SCREEN_W + ((i == 0) ? 0 : PIPE_SPACING);
+            _gapY[i] = 68 + (esp_random() % 65);
+        }
+
+        // Check whether the bird overlaps this pipe horizontally.
+        const bool overlapsPipe =
+            (BIRD_X + BIRD_W > _pipeX[i]) &&
+            (BIRD_X < _pipeX[i] + PIPE_W);
+
+        if (overlapsPipe) {
+            const int gapTop = _gapY[i] - PIPE_GAP / 2;
+            const int gapBottom = _gapY[i] + PIPE_GAP / 2;
+
+            if (_birdY < gapTop || _birdY + BIRD_H > gapBottom) {
+                _over = true;
+                return;
+            }
+        }
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Game drawing
+// -----------------------------------------------------------------------------
+
+void FlappyOption::drawGame(Adafruit_GFX *display) {
+    display->fillScreen(GxEPD_WHITE);
+
+    drawGround(display);
+    drawPipes(display);
+    drawScore(display);
+    drawBird(display);
+    drawGameOver(display);
+}
+
+void FlappyOption::drawGround(Adafruit_GFX *display) {
+    display->drawFastHLine(0, GROUND_Y, SCREEN_W, GxEPD_BLACK);
+}
+
+void FlappyOption::drawPipes(Adafruit_GFX *display) {
+    for (int i = 0; i < 2; ++i) {
+        const int gapTop = _gapY[i] - PIPE_GAP / 2;
+        const int gapBottom = _gapY[i] + PIPE_GAP / 2;
+
+        // Main pipe sections.
+        display->fillRect(_pipeX[i], 0, PIPE_W, gapTop, GxEPD_BLACK);
+        display->fillRect(_pipeX[i], gapBottom,
+                          PIPE_W, GROUND_Y - gapBottom, GxEPD_BLACK);
+
+        // Small borders at the opening.
+        display->drawRect(_pipeX[i] - 2, gapTop - 5,
+                          PIPE_W + 4, 5, GxEPD_BLACK);
+
+        display->drawRect(_pipeX[i] - 2, gapBottom,
+                          PIPE_W + 4, 5, GxEPD_BLACK);
+    }
+}
+
+void FlappyOption::drawScore(Adafruit_GFX *display) {
+    display->fillRoundRect(69, 3, 62, 29, 4, GxEPD_BLACK);
+    display->setTextColor(GxEPD_WHITE);
+
+    char scoreText[20];
+    snprintf(scoreText, sizeof(scoreText), "%u", _score);
+
+    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
+    drawCenteredText(display, scoreText, 100, 25);
+
+    display->setTextColor(GxEPD_BLACK);
+}
+
+void FlappyOption::drawBird(Adafruit_GFX *display) {
+    const int x = BIRD_X;
+    const int y = _birdY;
+
+    // Clear the bird area.
+    display->fillRect(x, y, BIRD_SIZE, BIRD_SIZE, GxEPD_WHITE);
+
+    // Body / main head box.
+    display->fillRect(x + 5, y + 1, 24, 24, GxEPD_WHITE);
+    display->drawRect(x + 4, y, 26, 26, GxEPD_BLACK);
+    display->drawRect(x + 5, y + 1, 24, 24, GxEPD_BLACK);
+
+    // Eye.
+    display->fillRect(x + 22, y + 5, 3, 7, GxEPD_BLACK);
+
+    // Beak on the right side.
+    display->fillRect(x + 30, y + 10, 5, 2, GxEPD_BLACK);
+    display->fillRect(x + 30, y + 14, 5, 2, GxEPD_BLACK);
+    display->fillRect(x + 33, y + 11, 3, 3, GxEPD_BLACK);
+
+    // Wing on the lower-left side.
+    display->fillRoundRect(x, y + 12, 18, 14, 6, GxEPD_WHITE);
+    display->drawRoundRect(x, y + 12, 18, 14, 6, GxEPD_BLACK);
+    display->drawRoundRect(x + 1, y + 13, 16, 12, 5, GxEPD_BLACK);
+    display->fillRect(x + 3, y + 20, 12, 6, GxEPD_BLACK);
+}
+
+void FlappyOption::drawGameOver(Adafruit_GFX *display) {
+    if (!_over) {
+        return;
+    }
+
+    display->fillRect(22, 76, 156, 54, GxEPD_WHITE);
+    display->drawRect(22, 76, 156, 54, GxEPD_BLACK);
+
+    display->setTextColor(GxEPD_BLACK);
+    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
+    drawCenteredText(display, "GAME OVER", 100, 94);
+
+    display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
+    drawCenteredText(display, "Select: replay", 100, 114);
+}
