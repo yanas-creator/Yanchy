@@ -6,3 +6,4 @@ src/defines_private.h
 src/Faces/Private
 src/MenuOptions/Private
 src/Private
+.aider*
