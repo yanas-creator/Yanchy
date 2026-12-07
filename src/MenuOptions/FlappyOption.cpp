@@ -214,7 +214,7 @@ void FlappyOption::newGame() {
     _birdVY = 0;
 
     _pipeX[0] = 150;
-    _pipeX[1] = 250;
+    _pipeX[1] = static_cast<int16_t>(150 + PIPE_SPACING);
 
     _gapY[0] = 75 + (esp_random() % 55);
     _gapY[1] = 75 + (esp_random() % 55);
@@ -286,9 +286,12 @@ void FlappyOption::updateGame() {
             }
         }
 
-        // Recycle pipes after they leave the screen.
+        // Recycle pipes after they leave the screen. Placement RELATIF a
+        // l'autre tuyau : les deux tuyaux sortent de l'ecran a des instants
+        // differents, donc un placement absolu ferait deriver l'espacement
+        // (jusqu'a deux tuyaux quasi superposes = mort inevitable).
         if (_pipeX[i] + PIPE_W < 0) {
-            _pipeX[i] = SCREEN_W + ((i == 0) ? 0 : PIPE_SPACING);
+            _pipeX[i] = static_cast<int16_t>(_pipeX[1 - i] + PIPE_SPACING);
             _gapY[i] = 68 + (esp_random() % 65);
         }
 
