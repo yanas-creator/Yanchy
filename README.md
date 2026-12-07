@@ -4,6 +4,10 @@ Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32)
 
 > **Hardware**: Watchy V2 only (ESP32-D0WDQ6). Support for earlier versions is not planned.
 
+<p align="center">
+  <img src="images/watchface_digital.png" alt="Digital watchface" width="240">
+</p>
+
 ## Features
 
 - **Power Efficiency** — up to 5+ weeks of battery life on a 250 mAh cell. The watch deep-sleeps between interactions and wakes only on button presses, alarms or scheduled jobs.
@@ -15,6 +19,19 @@ Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32)
 
 ### Watchfaces
 Analog clock face, default digital face, and more (extensible — see the docs below).
+
+<p align="center">
+  <img src="images/watchface_digital.png" alt="Digital watchface" width="200"> &nbsp; <img src="images/tides.png" alt="Tide clock face (Hi/Lo tides at Concarneau)" width="200">
+</p>
+
+### Games
+Tetris, Pong, Snake, Flappy Bird, 2048, Sokoban and more — all playable with a single button.
+
+<p align="center">
+  <img src="images/game_tetris.png" alt="Tetris" width="180"> &nbsp; <img src="images/game_pong.png" alt="Pong" width="180"> &nbsp; <img src="images/game_snake.png" alt="Snake" width="180">
+  <br>
+  <img src="images/game_flappy_bird.png" alt="Flappy Bird" width="180"> &nbsp; <img src="images/game_2048.png" alt="2048" width="180"> &nbsp; <img src="images/game_sokoban.png" alt="Sokoban" width="180">
+</p>
 
 ### Menu options
 | Category | Options |
