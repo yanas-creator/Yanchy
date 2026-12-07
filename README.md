@@ -33,6 +33,11 @@ Tetris, Pong, Snake, Flappy Bird, 2048, Sokoban and more — all playable with a
   <img src="images/game_flappy_bird.png" alt="Flappy Bird" width="180"> &nbsp; <img src="images/game_2048.png" alt="2048" width="180"> &nbsp; <img src="images/game_sokoban.png" alt="Sokoban" width="180">
 </p>
 
+### Tides
+<p align="center">
+  <img src="images/tides.png" alt="Tide clock option (Hi/Lo tides at Concarneau)" width="200">
+</p>
+
 ### Menu options
 | Category | Options |
 |---|---|
@@ -45,9 +50,6 @@ Tetris, Pong, Snake, Flappy Bird, 2048, Sokoban and more — all playable with a
 | Connectivity | WiFi setup portal (WiFiManager-style), Settings portal, Reboot |
 | Games | Tetris, Snake, Sokoban, Minesweeper, Lights Out, Pong, Connect 4, Game 2048, Breakout, Flappy Bird, Dice |
 
-<p align="center">
-  <img src="images/tides.png" alt="Tide clock option (Hi/Lo tides at Concarneau)" width="200">
-</p>
 
 ## Getting started
 
