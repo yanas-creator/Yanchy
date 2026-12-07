@@ -21,7 +21,7 @@ Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32)
 Analog clock face, default digital face, and more (extensible — see the docs below).
 
 <p align="center">
-  <img src="images/watchface_digital.png" alt="Digital watchface" width="200"> &nbsp; <img src="images/tides.png" alt="Tide clock face (Hi/Lo tides at Concarneau)" width="200">
+  <img src="images/watchface_digital.png" alt="Digital watchface" width="200">
 </p>
 
 ### Games
@@ -44,6 +44,10 @@ Tetris, Pong, Snake, Flappy Bird, 2048, Sokoban and more — all playable with a
 | Vault | Encrypted-at-rest text vault behind a key-sequence lock, editable via WiFi portal |
 | Connectivity | WiFi setup portal (WiFiManager-style), Settings portal, Reboot |
 | Games | Tetris, Snake, Sokoban, Minesweeper, Lights Out, Pong, Connect 4, Game 2048, Breakout, Flappy Bird, Dice |
+
+<p align="center">
+  <img src="images/tides.png" alt="Tide clock option (Hi/Lo tides at Concarneau)" width="200">
+</p>
 
 ## Getting started
 
