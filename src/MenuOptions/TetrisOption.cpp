@@ -23,6 +23,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include "ArduinoNvs.h"
 #include "TetrisOption.h"
+#include "HelpScreen.h"
 #include "resources.h"
 
 namespace {
@@ -91,6 +92,7 @@ uint16_t TetrisOption::_lines = 0;
 bool     TetrisOption::_started = false;
 bool     TetrisOption::_over = false;
 bool     TetrisOption::_active = false;
+bool TetrisOption::_showHelp = false;
 bool     TetrisOption::_bestLoaded = false;
 
 TetrisOption::TetrisOption(ArduinoNvs *nvs) : _nvs(nvs) {}
@@ -105,11 +107,13 @@ std::string TetrisOption::getDescription(const StackPage &stackPage) {
 }
 
 void TetrisOption::onNextButtonPressed() {
+    if (_active && _showHelp) { _showHelp = false; return; }
     if (!_active || _over) return;
     tryMove(+1);   // la gravite est geree par tick()
 }
 
 void TetrisOption::onPrevButtonPressed() {
+    if (_active && _showHelp) { _showHelp = false; return; }
     if (!_active || _over) return;
     tryMove(-1);
 }
@@ -118,10 +122,17 @@ bool TetrisOption::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
         // 1er appui sur Select : on entre dans le jeu (et Menu passe selected = true)
         _active = true;
+        _showHelp = true;
         loadBest();
         if (!_started) newGame();
         _gravityElapsedMs = 0;     // reprise : repartir avec une periode complete
         return true;
+    }
+
+    if (_showHelp) {
+        _showHelp = false;
+        _gravityElapsedMs = 0;   // la chute repart avec une periode complete
+        return false;
     }
 
     if (_over) {
@@ -221,7 +232,7 @@ bool TetrisOption::onPrevNextPressed() {
 }
 
 bool TetrisOption::isRunning() {
-    return _active && _started && !_over;
+    return _active && _started && !_showHelp && !_over;
 }
 
 bool TetrisOption::isActive() {
@@ -297,13 +308,29 @@ void TetrisOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bo
     // Note : 'selected' vaut toujours true avec DefaultFace (cf. TimerOption),
     // d'ou le drapeau _active pour distinguer "option parcourue" et "en jeu".
     if (_active) {
-        drawGame(display);
+        if (_showHelp) {
+            drawHelp(display);
+        } else {
+            drawGame(display);
+        }
     } else {
         drawPreview(display, x, y);
     }
 }
 
 // Apercu dans la boite du menu (option simplement parcourue)
+void TetrisOption::drawHelp(Adafruit_GFX *display) {
+    static const HelpRow ROWS_HELP[] = {
+        { "P", "Move left" },
+        { "N", "Move right" },
+        { "S", "Rotate" },
+        { "P+N", "Hard drop" },
+        { "B", "Quit" }
+    };
+    HelpScreen::draw(display, "TETRIS", "Complete lines", ROWS_HELP,
+                     static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
+}
+
 void TetrisOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
     loadBest();
     char buf[24];

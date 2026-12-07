@@ -21,6 +21,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <cstdio>
 
 #include "FlappyOption.h"
+#include "HelpScreen.h"
 #include "resources.h"
 
 namespace {
@@ -80,6 +81,7 @@ uint16_t FlappyOption::_bestScore = 0;
 bool FlappyOption::_started = false;
 bool FlappyOption::_over = false;
 bool FlappyOption::_active = false;
+bool FlappyOption::_showHelp = false;
 
 uint32_t FlappyOption::_lastStep = 0;
 
@@ -104,10 +106,25 @@ void FlappyOption::drawMenuEntry(Adafruit_GFX *display,
     (void)selected;
 
     if (_active) {
-        drawGame(display);
+        if (_showHelp) {
+            drawHelp(display);
+        } else {
+            drawGame(display);
+        }
     } else {
         drawPreview(display, x, y);
     }
+}
+
+void FlappyOption::drawHelp(Adafruit_GFX *display) {
+    static const HelpRow ROWS_HELP[] = {
+        { "S", "Flap" },
+        { "P", "Flap too" },
+        { "N", "Flap too" },
+        { "B", "Quit" }
+    };
+    HelpScreen::draw(display, "FLAPPY", "Fly through the gaps", ROWS_HELP,
+                     static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
 }
 
 void FlappyOption::drawPreview(Adafruit_GFX *display,
@@ -133,16 +150,19 @@ void FlappyOption::drawPreview(Adafruit_GFX *display,
 // -----------------------------------------------------------------------------
 
 void FlappyOption::onNextButtonPressed() {
+    if (_active && _showHelp) { _showHelp = false; return; }
     flap();
 }
 
 void FlappyOption::onPrevButtonPressed() {
+    if (_active && _showHelp) { _showHelp = false; return; }
     flap();
 }
 
 bool FlappyOption::onSelectButtonPressed(const StackPage &page) {
     if (!page.selected) {
         _active = true;
+        _showHelp = true;
 
         if (!_started || _over) {
             newGame();
@@ -151,6 +171,12 @@ bool FlappyOption::onSelectButtonPressed(const StackPage &page) {
         }
 
         return true;
+    }
+
+    if (_showHelp) {
+        _showHelp = false;
+        _lastStep = millis();   // la physique repart de maintenant
+        return false;
     }
 
     if (_over) {
@@ -204,7 +230,7 @@ bool FlappyOption::isActive() {
 }
 
 bool FlappyOption::isRunning() {
-    return _active && _started && !_over;
+    return _active && _started && !_showHelp && !_over;
 }
 
 bool FlappyOption::tick(uint32_t) {

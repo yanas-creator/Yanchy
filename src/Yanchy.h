@@ -64,6 +64,7 @@ private:
     void runFlappyLoop();
     void runBubbleLevelLoop();
     void runVaultLoop();
+
     void updateData();
     void updateStepHistory();
     void updateBatteryVoltage();

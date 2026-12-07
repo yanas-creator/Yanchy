@@ -82,6 +82,7 @@ private:
     static bool collides(uint8_t piece, uint8_t rot, int px, int py);
 
     void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y);
+    void drawHelp(Adafruit_GFX *display);
     void drawGame(Adafruit_GFX *display);
 
 private:
@@ -100,6 +101,7 @@ private:
     RTC_DATA_ATTR static bool     _started;
     RTC_DATA_ATTR static bool     _over;
     RTC_DATA_ATTR static bool     _active;
+    RTC_DATA_ATTR static bool     _showHelp;   // ecran d'aide affiche a l'entree
     RTC_DATA_ATTR static bool     _bestLoaded;
 };
 

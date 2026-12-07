@@ -282,6 +282,73 @@ void VaultViewOption::wrapText(Adafruit_GFX *display, const std::string &text,
     if (!line.empty() || lines.empty()) lines.push_back(line);
 }
 
+
+namespace {
+struct MdSegment {
+    std::string text;
+    const GFXfont *font;
+};
+struct MdRow {
+    std::vector<MdSegment> segments;
+    bool horizontal = false;
+    int16_t height = 14;
+};
+
+static const GFXfont *FONT_NORMAL = &resources::ROBOTO_CONDENSED_REGULAR_8;
+static const GFXfont *FONT_BOLD  = &resources::ROBOTO_CONDENSED_EXTRABOLD_8;
+static const GFXfont *FONT_H1    = &resources::ROBOTO_CONDENSED_BOLD_12;
+static const GFXfont *FONT_H2    = &resources::ROBOTO_CONDENSED_BOLD_10;
+static const GFXfont *FONT_ITALIC = &resources::ROBOTO_CONDENSED_ITALIC_8;
+static const GFXfont *FONT_BOLD_ITALIC = &resources::ROBOTO_CONDENSED_EXTRABOLDITALIC_8;
+
+// Width must use glyph xAdvance (including spaces), not visible glyph bounds.
+static int mdWidth(Adafruit_GFX *d, const std::string &s, const GFXfont *font) {
+    (void)d;
+    int width = 0;
+    for (unsigned char c : s) {
+        if (c < font->first || c > font->last) continue;
+        const GFXglyph *glyph = &font->glyph[c - font->first];
+        width += glyph->xAdvance;
+    }
+    return width;
+}
+
+static void mdAddWrapped(MdRow &row, std::string text, const GFXfont *font,
+                         Adafruit_GFX *display, int maxWidth, std::vector<MdRow> &rows) {
+    if (text.empty()) return;
+    std::string candidate;
+    // Word wrapping, while keeping the style attached to each segment.
+    std::vector<std::string> words;
+    std::string word;
+    for (char c : text) {
+        if (c == ' ' || c == '\t') {
+            if (!word.empty()) { words.push_back(word); word.clear(); }
+        } else word += c;
+    }
+    if (!word.empty()) words.push_back(word);
+    for (const auto &wrd : words) {
+        candidate.clear();
+        for (auto &s : row.segments) candidate += s.text;
+        if (!candidate.empty()) candidate += " ";
+        candidate += wrd;
+        int total = 0;
+        for (auto &s : row.segments) total += mdWidth(display, s.text, s.font);
+        if (!row.segments.empty()) total += mdWidth(display, " ", font);
+        total += mdWidth(display, wrd, font);
+        if (total > maxWidth && !row.segments.empty()) {
+            rows.push_back(row);
+            row = MdRow();
+        }
+        if (!row.segments.empty()) {
+            // Add a separating space as a normal segment in the current style.
+            row.segments.push_back({" ", font});
+        }
+        row.segments.push_back({wrd, font});
+        row.height = (font == FONT_H1) ? 20 : (font == FONT_H2 ? 18 : 14);
+    }
+}
+}
+
 void VaultViewOption::drawVault(Adafruit_GFX *display) {
     display->fillScreen(_dark ? GxEPD_BLACK : GxEPD_WHITE);
     display->setTextColor(_dark ? GxEPD_WHITE : GxEPD_BLACK);
@@ -291,40 +358,149 @@ void VaultViewOption::drawVault(Adafruit_GFX *display) {
     ESP_LOGI(TAG, "stored len=%d", raw.length());
 
     if (raw.isEmpty()) {
-        _page = 0;
-        _pageCount = 1;
+        _page = 0; _pageCount = 1;
         const char *msg = "Vault is empty";
-        int16_t ex, ey;
-        uint16_t ew, eh;
-        display->setFont(VIEW_FONT);
+        display->setFont(FONT_NORMAL);
+        int16_t ex, ey; uint16_t ew, eh;
         display->getTextBounds(msg, 0, 0, &ex, &ey, &ew, &eh);
         display->setCursor(100 - (int16_t)(ew / 2) - ex, 100);
         display->print(msg);
         return;
     }
 
-    display->setFont(VIEW_FONT);
-    std::vector<std::string> lines;
-    wrapText(display, foldToAscii(raw.c_str()), TEXT_MAX_W, lines);
+    std::string text = foldToAscii(raw.c_str());
+    std::vector<MdRow> rows;
+    std::string sourceLine;
+    MdRow row;
 
-    _pageCount = (int)((lines.size() + LINES_PER_PAGE - 1) / LINES_PER_PAGE);
+    auto flushRow = [&]() {
+        if (!row.segments.empty()) rows.push_back(row);
+        row = MdRow();
+    };
+
+    auto processLine = [&](std::string ln) {
+        // Trim leading/trailing whitespace.
+        while (!ln.empty() && (ln.front() == ' ' || ln.front() == '\t')) ln.erase(ln.begin());
+        while (!ln.empty() && (ln.back() == ' ' || ln.back() == '\t' || ln.back() == '\r')) ln.pop_back();
+
+        if (ln.empty()) { flushRow(); rows.push_back(MdRow()); return; }
+        if (ln == "---") {
+            flushRow();
+            MdRow hr; hr.horizontal = true; hr.height = 14; rows.push_back(hr);
+            return;
+        }
+        const GFXfont *lineFont = FONT_NORMAL;
+        // Heading recognition: accept one or two # followed by whitespace or text.
+        // H2 must be tested first; reject longer marker sequences (###).
+        size_t markerCount = 0;
+        while (markerCount < ln.size() && markerCount < 3 && ln[markerCount] == '#') markerCount++;
+        if (markerCount == 2) {
+            lineFont = FONT_H2;
+            ln.erase(0, 2);
+        } else if (markerCount == 1) {
+            lineFont = FONT_H1;
+            ln.erase(0, 1);
+        }
+        if (lineFont != FONT_NORMAL) {
+            while (!ln.empty() && (ln.front() == ' ' || ln.front() == '\t')) ln.erase(ln.begin());
+            flushRow();
+            // Small breathing space before headings, especially after ordinary text
+            // (the ruler at the top of the Vault may itself be literal user text).
+            MdRow beforeHeading; beforeHeading.height = 4; rows.push_back(beforeHeading);
+            // Collect heading wraps locally so each wrapped row retains the heading font/height.
+            std::vector<MdRow> headingRows;
+            MdRow heading;
+            mdAddWrapped(heading, ln, lineFont, display, TEXT_MAX_W, headingRows);
+            if (!heading.segments.empty()) headingRows.push_back(heading);
+            const int16_t headingHeight = (lineFont == FONT_H1) ? 20 : 18;
+            for (auto &hr : headingRows) { hr.height = headingHeight; rows.push_back(hr); }
+            MdRow spacer; spacer.height = 1; rows.push_back(spacer); // minimal spacing after heading
+            return;
+        }
+
+        // Inline Markdown: ***bold+italic***, **bold**, *italic*.
+        // Markers are interpreted longest-first; unmatched markers remain literal.
+        int style = 0; // 0 normal, 1 bold, 2 italic, 3 bold+italic
+        std::string chunk;
+        auto fontForStyle = [](int st) -> const GFXfont* {
+            switch (st) {
+                case 1: return FONT_BOLD;
+                case 2: return FONT_ITALIC;
+                case 3: return FONT_BOLD_ITALIC;
+                default: return FONT_NORMAL;
+            }
+        };
+        const GFXfont *font = FONT_NORMAL;
+        for (size_t i = 0; i < ln.size();) {
+            int markerLen = 0, nextStyle = style;
+            if (i + 2 < ln.size() && ln.compare(i, 3, "***") == 0) {
+                markerLen = 3; nextStyle = (style == 3) ? 0 : 3;
+            } else if (i + 1 < ln.size() && ln.compare(i, 2, "**") == 0) {
+                markerLen = 2; nextStyle = (style == 1) ? 0 : 1;
+            } else if (ln[i] == '*') {
+                markerLen = 1; nextStyle = (style == 2) ? 0 : 2;
+            }
+            if (markerLen) {
+                if (!chunk.empty()) { mdAddWrapped(row, chunk, font, display, TEXT_MAX_W, rows); chunk.clear(); }
+                style = nextStyle; font = fontForStyle(style); i += markerLen;
+            } else { chunk += ln[i++]; }
+        }
+        if (!chunk.empty()) mdAddWrapped(row, chunk, font, display, TEXT_MAX_W, rows);
+        flushRow();
+    };
+
+    for (char c : text) {
+        if (c == '\n') { processLine(sourceLine); sourceLine.clear(); }
+        else if (c != '\r') sourceLine += c;
+    }
+    if (!sourceLine.empty()) processLine(sourceLine);
+    flushRow();
+
+    // Build page ranges using the row heights available on the display.
+    std::vector<size_t> pageStarts;
+    pageStarts.push_back(0);
+    int used = 0;
+    for (size_t i = 0; i < rows.size(); ++i) {
+        int h = rows[i].height;
+        if (used + h > 176 && i > pageStarts.back()) {
+            pageStarts.push_back(i);
+            used = 0;
+        }
+        used += h;
+    }
+    _pageCount = (int)pageStarts.size();
     if (_pageCount < 1) _pageCount = 1;
     if (_page >= _pageCount) _page = _pageCount - 1;
     if (_page < 0) _page = 0;
 
-    for (int i = 0; i < LINES_PER_PAGE; i++) {
-        size_t idx = (size_t)_page * LINES_PER_PAGE + i;
-        if (idx >= lines.size()) break;
-        display->setCursor(MARGIN_X, FIRST_BASELINE + i * LINE_STEP);
-        display->print(lines[idx].c_str());
+    size_t begin = pageStarts[_page];
+    size_t end = (_page + 1 < _pageCount) ? pageStarts[_page + 1] : rows.size();
+    int16_t y = 12; // begin near the top edge
+    for (size_t i = begin; i < end; ++i) {
+        const MdRow &r = rows[i];
+        if (r.horizontal) {
+            // y is the text baseline; place the separator around the line's mid-height.
+            int yy = y - 4; // center around the normal text line (cursor is baseline)
+            const int16_t lineWidth = TEXT_MAX_W * 3 / 4; // centered, visually lighter than full-width
+            const int16_t lineX = (200 - lineWidth) / 2;
+            display->drawFastHLine(lineX, yy, lineWidth, _dark ? GxEPD_WHITE : GxEPD_BLACK);
+            y += r.height;
+            continue;
+        }
+        int16_t x = MARGIN_X;
+        for (const auto &seg : r.segments) {
+            display->setFont(seg.font);
+            display->setCursor(x, y);
+            display->print(seg.text.c_str());
+            x += mdWidth(display, seg.text, seg.font);
+        }
+        y += r.height;
     }
 
-    // Indicateur de page "n/m" en bas à droite (seulement si plusieurs pages)
     if (_pageCount > 1) {
         char buf[24];
         snprintf(buf, sizeof(buf), "%d/%d", _page + 1, _pageCount);
-        int16_t x1, y1;
-        uint16_t w, h;
+        int16_t x1, y1; uint16_t w, h;
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
         display->getTextBounds(buf, 0, 0, &x1, &y1, &w, &h);
         display->setCursor(200 - MARGIN_X - (int16_t)w, FOOTER_BASELINE);

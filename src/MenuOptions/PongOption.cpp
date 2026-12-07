@@ -22,6 +22,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <GxEPD2_BW.h>
 #include <stdio.h>
 #include "PongOption.h"
+#include "HelpScreen.h"
 #include "resources.h"
 
 namespace {
@@ -72,6 +73,7 @@ uint8_t  PongOption::_scoreAI = 0;
 bool     PongOption::_started = false;
 bool     PongOption::_over = false;
 bool     PongOption::_active = false;
+bool PongOption::_showHelp = false;
 bool     PongOption::_waiting = false;
 
 PongOption::PongOption() {}
@@ -86,11 +88,13 @@ std::string PongOption::getDescription(const StackPage &stackPage) {
 }
 
 void PongOption::onNextButtonPressed() {
+    if (_active && _showHelp) { _showHelp = false; return; }
     if (!_active || _over || _waiting) return;
     movePlayer(+PADDLE_STEP);
 }
 
 void PongOption::onPrevButtonPressed() {
+    if (_active && _showHelp) { _showHelp = false; return; }
     if (!_active || _over || _waiting) return;
     movePlayer(-PADDLE_STEP);
 }
@@ -98,8 +102,14 @@ void PongOption::onPrevButtonPressed() {
 bool PongOption::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
         _active = true;
+        _showHelp = true;
         if (!_started) newGame();
         return true;
+    }
+
+    if (_showHelp) {
+        _showHelp = false;
+        return false;
     }
 
     if (_over) {
@@ -254,7 +264,7 @@ void PongOption::updateBall() {
 }
 
 bool PongOption::isRunning() {
-    return _active && _started && !_over && !_waiting;
+    return _active && _started && !_showHelp && !_over && !_waiting;
 }
 
 bool PongOption::isActive() {
@@ -271,10 +281,25 @@ bool PongOption::tick(uint32_t /*elapsedMs*/) {
 // === Dessin ===
 void PongOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
     if (_active) {
-        drawGame(display);
+        if (_showHelp) {
+            drawHelp(display);
+        } else {
+            drawGame(display);
+        }
     } else {
         drawPreview(display, x, y);
     }
+}
+
+void PongOption::drawHelp(Adafruit_GFX *display) {
+    static const HelpRow ROWS_HELP[] = {
+        { "P", "Paddle left" },
+        { "N", "Paddle right" },
+        { "S", "Serve / new game" },
+        { "B", "Quit" }
+    };
+    HelpScreen::draw(display, "PONG", "Beat the watch paddle", ROWS_HELP,
+                     static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
 }
 
 void PongOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {

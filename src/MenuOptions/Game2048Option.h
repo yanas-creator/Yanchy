@@ -73,6 +73,7 @@ private:
     void loadBest();
 
     void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y);
+    void drawHelp(Adafruit_GFX *display);
     void drawGame(Adafruit_GFX *display);
 
 private:
@@ -85,6 +86,7 @@ private:
     RTC_DATA_ATTR static bool     _over;
     RTC_DATA_ATTR static bool     _won;
     RTC_DATA_ATTR static bool     _active;
+    RTC_DATA_ATTR static bool     _showHelp;   // ecran d'aide affiche a l'entree
     RTC_DATA_ATTR static bool     _bestLoaded;
 };
 

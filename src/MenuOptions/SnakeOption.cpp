@@ -22,6 +22,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <GxEPD2_BW.h>
 #include <stdio.h>
 #include "SnakeOption.h"
+#include "HelpScreen.h"
 #include "resources.h"
 
 namespace {
@@ -48,6 +49,7 @@ uint32_t SnakeOption::_lastStepMs = 0;
 bool     SnakeOption::_started = false;
 bool     SnakeOption::_over = false;
 bool     SnakeOption::_active = false;
+bool     SnakeOption::_showHelp = false;
 bool     SnakeOption::_waiting = false;
 
 SnakeOption::SnakeOption() {}
@@ -61,11 +63,23 @@ std::string SnakeOption::getDescription(const StackPage &stackPage) {
 }
 
 void SnakeOption::onNextButtonPressed() {
+    if (_active && _showHelp) {
+        _showHelp = false;
+        _waiting = false;
+        _lastStepMs = millis();
+        return;
+    }
     if (!_active || _over || _waiting) return;
     turnRight();
 }
 
 void SnakeOption::onPrevButtonPressed() {
+    if (_active && _showHelp) {
+        _showHelp = false;
+        _waiting = false;
+        _lastStepMs = millis();
+        return;
+    }
     if (!_active || _over || _waiting) return;
     turnLeft();
 }
@@ -73,8 +87,15 @@ void SnakeOption::onPrevButtonPressed() {
 bool SnakeOption::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
         _active = true;
+        _showHelp = true;
         if (!_started) newGame();
         return true;
+    }
+    if (_showHelp) {
+        _showHelp = false;
+        _waiting = false;
+        _lastStepMs = millis();
+        return false;
     }
     if (_over) {
         newGame();
@@ -188,7 +209,7 @@ bool SnakeOption::stepOnce() {
 }
 
 bool SnakeOption::isRunning() {
-    return _active && _started && !_over && !_waiting;
+    return _active && _started && !_showHelp && !_over && !_waiting;
 }
 
 bool SnakeOption::isActive() {
@@ -212,10 +233,25 @@ bool SnakeOption::tick(uint32_t /*elapsedMs*/) {
 
 void SnakeOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
     if (_active) {
-        drawGame(display);
+        if (_showHelp) {
+            drawHelp(display);
+        } else {
+            drawGame(display);
+        }
     } else {
         drawPreview(display, x, y);
     }
+}
+
+void SnakeOption::drawHelp(Adafruit_GFX *display) {
+    static const HelpRow ROWS_HELP[] = {
+        { "P", "Turn left" },
+        { "N", "Turn right" },
+        { "S", "Start / replay" },
+        { "B", "Quit" }
+    };
+    HelpScreen::draw(display, "SNAKE", "Eat food, avoid walls", ROWS_HELP,
+                     static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
 }
 
 void SnakeOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {

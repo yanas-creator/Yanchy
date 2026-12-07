@@ -50,6 +50,11 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "MenuOptions/BreakoutOption.h"
 #include "MenuOptions/FlappyOption.h"
 #include "MenuOptions/Game2048Option.h"
+#include "MenuOptions/SokobanOption.h"
+#include "MenuOptions/Connect4Option.h"
+#include "MenuOptions/LightsOutOption.h"
+#include "MenuOptions/MinesweeperOption.h"
+#include "MenuOptions/SnakeOption.h"
 #include "AlarmHandler.h"
 #include "MenuOptions/AlarmSetOption.h"
 #include "MenuOptions/AlarmClearOption.h"
@@ -84,6 +89,10 @@ public:
     // Appui simultane Prev+Next pendant une partie de Tetris.
     // true => la piece a ete instantanement deposee et il faut redessiner.
     bool onPrevNextPressed();
+
+    // Appui simultane avec Select pendant Sokoban / Demineur :
+    // 1 = Prev+Select, 2 = Next+Select (voir SokobanOption::Chord / MinesweeperOption::Chord).
+    bool onSelectChord(uint8_t chord);
 
     std::string getTitle();
     std::string getDescription();
@@ -140,6 +149,11 @@ private:
     BreakoutOption _breakoutOption;
     FlappyOption _flappyOption;
     Game2048Option _game2048Option;
+    SokobanOption _sokobanOption;
+    Connect4Option _connect4Option;
+    LightsOutOption _lightsOutOption;
+    MinesweeperOption _minesweeperOption;
+    SnakeOption _snakeOption;
     ViewQRCodeOption _viewQRCodeOption;
     GetQRCodeOption  _getQRCodeOption;
     VaultViewOption  _vaultViewOption;
@@ -193,7 +207,7 @@ private:
             .items = { &_viewQRCodeOption, &_getQRCodeOption }
         },
         { // page 5 - Games
-            .items = { &_tetrisOption, &_pongOption, &_breakoutOption, &_flappyOption, &_game2048Option }
+            .items = { &_tetrisOption, &_pongOption, &_snakeOption, &_breakoutOption, &_flappyOption, &_game2048Option, &_sokobanOption, &_connect4Option, &_lightsOutOption, &_minesweeperOption }
         },
         { // page 6 -  Meteo
             .items = { &_meteoOption, &_updateMeteoOption }

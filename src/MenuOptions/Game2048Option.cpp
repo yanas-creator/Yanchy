@@ -23,6 +23,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include "ArduinoNvs.h"
 #include "Game2048Option.h"
+#include "HelpScreen.h"
 #include "resources.h"
 
 namespace {
@@ -65,6 +66,7 @@ bool     Game2048Option::_started = false;
 bool     Game2048Option::_over = false;
 bool     Game2048Option::_won = false;
 bool     Game2048Option::_active = false;
+bool Game2048Option::_showHelp = false;
 bool     Game2048Option::_bestLoaded = false;
 
 Game2048Option::Game2048Option(ArduinoNvs *nvs) : _nvs(nvs) {}
@@ -78,11 +80,13 @@ std::string Game2048Option::getDescription(const StackPage &stackPage) {
 }
 
 void Game2048Option::onNextButtonPressed() {
+    if (_active && _showHelp) { _showHelp = false; return; }
     if (!_active || _over) return;
     move(DIR_RIGHT);
 }
 
 void Game2048Option::onPrevButtonPressed() {
+    if (_active && _showHelp) { _showHelp = false; return; }
     if (!_active || _over) return;
     move(DIR_LEFT);
 }
@@ -90,9 +94,15 @@ void Game2048Option::onPrevButtonPressed() {
 bool Game2048Option::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
         _active = true;
+        _showHelp = true;
         loadBest();
         if (!_started) newGame();
         return true;
+    }
+
+    if (_showHelp) {
+        _showHelp = false;
+        return false;
     }
 
     if (_over) {
@@ -115,7 +125,7 @@ bool Game2048Option::onPrevNextPressed() {
 }
 
 bool Game2048Option::isRunning() {
-    return _active && _started && !_over;
+    return _active && _started && !_showHelp && !_over;
 }
 
 bool Game2048Option::isActive() {
@@ -253,10 +263,26 @@ void Game2048Option::saveBest() {
 
 void Game2048Option::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
     if (_active) {
-        drawGame(display);
+        if (_showHelp) {
+            drawHelp(display);
+        } else {
+            drawGame(display);
+        }
     } else {
         drawPreview(display, x, y);
     }
+}
+
+void Game2048Option::drawHelp(Adafruit_GFX *display) {
+    static const HelpRow ROWS_HELP[] = {
+        { "P", "Slide left" },
+        { "N", "Slide right" },
+        { "S", "Slide up" },
+        { "P+N", "Slide down" },
+        { "B", "Quit" }
+    };
+    HelpScreen::draw(display, "2048", "Merge tiles to reach 2048", ROWS_HELP,
+                     static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
 }
 
 void Game2048Option::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {

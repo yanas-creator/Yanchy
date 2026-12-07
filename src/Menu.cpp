@@ -79,6 +79,11 @@ Menu::Menu(NTP *ntp, BMA423* accelerometer, SmallRTC *smallRTC, Screen *screen, 
    _breakoutOption(),
    _flappyOption(),
    _game2048Option(nvs),
+   _sokobanOption(nvs),
+   _connect4Option(nvs),
+   _lightsOutOption(nvs),
+   _minesweeperOption(nvs),
+   _snakeOption(),
    _viewQRCodeOption(nvs),
    _getQRCodeOption(nvs),
    _vaultViewOption(nvs),
@@ -147,14 +152,30 @@ bool Menu::tick(uint32_t elapsedMs) {
     // Un seul jeu actif a la fois.
     if (_tetrisOption.tick(elapsedMs)) return true;
     if (_pongOption.tick(elapsedMs)) return true;
+    if (_snakeOption.tick(elapsedMs)) return true;
     if (_breakoutOption.tick(elapsedMs)) return true;
     if (_flappyOption.tick(elapsedMs)) return true;
+
     return false;
 }
 
 bool Menu::onPrevNextPressed() {
     if (_tetrisOption.onPrevNextPressed()) return true;
     if (_game2048Option.onPrevNextPressed()) return true;
+    if (_sokobanOption.onPrevNextPressed()) return true;
+    if (_connect4Option.onPrevNextPressed()) return true;
+    if (_lightsOutOption.onPrevNextPressed()) return true;
+    if (_minesweeperOption.onPrevNextPressed()) return true;
+    return false;
+}
+
+static_assert(static_cast<int>(SokobanOption::CHORD_UNDO) == static_cast<int>(MinesweeperOption::CHORD_FLAG) &&
+              static_cast<int>(SokobanOption::CHORD_RESTART) == static_cast<int>(MinesweeperOption::CHORD_UP),
+              "Les valeurs de chord Sokoban / Demineur doivent rester identiques");
+
+bool Menu::onSelectChord(uint8_t chord) {
+    if (_sokobanOption.onSelectChord(chord)) return true;
+    if (_minesweeperOption.onSelectChord(chord)) return true;
     return false;
 }
 

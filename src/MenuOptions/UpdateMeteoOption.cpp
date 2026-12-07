@@ -23,7 +23,7 @@ std::string UpdateMeteoOption::getTitle() {
 }
 
 std::string UpdateMeteoOption::getDescription(const StackPage& stackPage) {
-    if (_fetching) return "Loading data...";
+    if (_fetching) return "Fetching data...";
     if (_error) return _errorMsg[0] ? _errorMsg : "Network error";
     if (_ok) return _statusMsg[0] ? _statusMsg : "OK";
     if (MeteoCache::hasData()) {

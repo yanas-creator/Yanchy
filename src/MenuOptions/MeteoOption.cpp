@@ -238,7 +238,7 @@ void MeteoOption::drawFullScreen(Adafruit_GFX* display) {
     display->print(buf);
 
     // Icône courante
-    drawMeteoIcon(display, 58, 2, iconForWeatherId(currentId, isNightHour(currentHour)),
+    drawMeteoIcon(display, 60, 2, iconForWeatherId(currentId, isNightHour(currentHour)),
                   32, 32, GxEPD_WHITE);
 
     // Ville (haut) + heure de mise à jour (bas), à droite de l'icône

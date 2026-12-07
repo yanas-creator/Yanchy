@@ -73,6 +73,7 @@ private:
     void turnRight();
     bool stepOnce();
     void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y);
+    void drawHelp(Adafruit_GFX *display);
     void drawGame(Adafruit_GFX *display);
 
     static int pack(int x, int y) { return (y << 4) | x; } // GRID=16 → 4 bits
@@ -90,6 +91,7 @@ private:
     RTC_DATA_ATTR static bool     _started;
     RTC_DATA_ATTR static bool     _over;
     RTC_DATA_ATTR static bool     _active;
+    RTC_DATA_ATTR static bool     _showHelp;      // ecran d'aide affiche a l'entree
     RTC_DATA_ATTR static bool     _waiting;       // pret a servir (Select)
 };
 

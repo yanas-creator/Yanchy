@@ -26,6 +26,19 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 static const float PI_F = 3.14159265f;
 
+// Écrit un texte centré horizontalement sur l'écran 200x200, ligne de base à baselineY
+static void drawCenteredText(Adafruit_GFX *display, const GFXfont *font, const char *text, int16_t baselineY) {
+    int16_t x1, y1;
+    uint16_t w, h;
+    display->setFont(font);
+    display->setTextColor(GxEPD_WHITE);
+    display->setTextWrap(false);
+    display->getTextBounds(text, 0, 0, &x1, &y1, &w, &h);
+    display->setCursor(static_cast<int16_t>(100 - (w / 2) - x1), baselineY);
+    display->print(text);
+}
+
+
 AnalogFace::AnalogFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display)
     : AbstractFace(display), _styledDisplay(new GreyStyle(display)) {
 }
@@ -63,9 +76,12 @@ void AnalogFace::drawClock(const ScreenInfo &screenInfo, int16_t cx, int16_t cy,
     if (!compact) {
         // Cloche d'alarme au-dessus du centre, date en dessous
         if (screenInfo.hasAlarm) {
-            _display->drawBitmap(cx - BELL_IMAGE_WIDTH / 2, cy - (int16_t)(0.38f * r) - BELL_IMAGE_HEIGHT / 2,
+//            _display->drawBitmap(cx - BELL_IMAGE_WIDTH / 2, cy - (int16_t)(0.38f * r) - BELL_IMAGE_HEIGHT / 2,
+//                                 resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, GxEPD_WHITE);
+            _display->drawBitmap(195 - BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT / 2,
                                  resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, GxEPD_WHITE);
         }
+        drawCenteredText(_display, &resources::BLOGGERSANS_MEDIUM_10, "Yanchy", 65);
         drawDate(t, cx, cy + (int16_t)(0.38f * r));
     }
 

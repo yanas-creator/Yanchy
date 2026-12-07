@@ -22,6 +22,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <GxEPD2_BW.h>
 #include <stdio.h>
 #include "BreakoutOption.h"
+#include "HelpScreen.h"
 #include "resources.h"
 
 namespace {
@@ -72,6 +73,7 @@ bool     BreakoutOption::_started = false;
 bool     BreakoutOption::_over = false;
 bool     BreakoutOption::_won = false;
 bool     BreakoutOption::_active = false;
+bool BreakoutOption::_showHelp = false;
 bool     BreakoutOption::_waiting = false;
 
 BreakoutOption::BreakoutOption() {}
@@ -85,11 +87,13 @@ std::string BreakoutOption::getDescription(const StackPage &stackPage) {
 }
 
 void BreakoutOption::onNextButtonPressed() {
+    if (_active && _showHelp) { _showHelp = false; return; }
     if (!_active || _over || _waiting) return;
     movePaddle(+PADDLE_STEP);
 }
 
 void BreakoutOption::onPrevButtonPressed() {
+    if (_active && _showHelp) { _showHelp = false; return; }
     if (!_active || _over || _waiting) return;
     movePaddle(-PADDLE_STEP);
 }
@@ -97,8 +101,14 @@ void BreakoutOption::onPrevButtonPressed() {
 bool BreakoutOption::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
         _active = true;
+        _showHelp = true;
         if (!_started) newGame();
         return true;
+    }
+
+    if (_showHelp) {
+        _showHelp = false;
+        return false;
     }
 
     if (_over) {
@@ -277,7 +287,7 @@ void BreakoutOption::updateBall() {
 }
 
 bool BreakoutOption::isRunning() {
-    return _active && _started && !_over && !_waiting;
+    return _active && _started && !_showHelp && !_over && !_waiting;
 }
 
 bool BreakoutOption::isActive() {
@@ -292,10 +302,25 @@ bool BreakoutOption::tick(uint32_t /*elapsedMs*/) {
 
 void BreakoutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
     if (_active) {
-        drawGame(display);
+        if (_showHelp) {
+            drawHelp(display);
+        } else {
+            drawGame(display);
+        }
     } else {
         drawPreview(display, x, y);
     }
+}
+
+void BreakoutOption::drawHelp(Adafruit_GFX *display) {
+    static const HelpRow ROWS_HELP[] = {
+        { "P", "Paddle left" },
+        { "N", "Paddle right" },
+        { "S", "Serve / new game" },
+        { "B", "Quit" }
+    };
+    HelpScreen::draw(display, "BREAKOUT", "Break all the bricks", ROWS_HELP,
+                     static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
 }
 
 void BreakoutOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
