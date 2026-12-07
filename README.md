@@ -19,9 +19,9 @@ Analog clock face, default digital face, and more (extensible — see the docs b
 ### Menu options
 | Category | Options |
 |---|---|
-| Time & date | NTP sync, Moon phase, Sunset/Sunrise, Dusk2Dawn solar compass, Tide clock |
+| Time & date | NTP sync, Moon phase, Sunset/Sunrise, Solar compass, Tide clock |
 | Weather | OpenWeatherMap fetch + offline cache (current conditions, 12 h and 4-day forecast) |
-| Health | Step counter graph, Trip meter (speed/distance), Bubble level |
+| Health | Step counter graph, Trip meter (speed/distance) |
 | Alarms & timers | Alarm set/clear, Countdown timer with vibration, Cron-style scheduled jobs |
 | QR codes | Generate vCard/Wi-Fi QR codes, view stored codes |
 | Vault | Encrypted-at-rest text vault behind a key-sequence lock, editable via WiFi portal |
