@@ -14,6 +14,7 @@ RTC_DATA_ATTR bool b_operational = false;
 RTC_DATA_ATTR float f_watchyhwver = 0.0f;
 RTC_DATA_ATTR bool b_forceesp32 = false;
 RTC_DATA_ATTR bool b_use32K = false;
+RTC_DATA_ATTR bool b_pcf_invalid = false;  // PCF8563 VL bit detected at init
 RTC_DATA_ATTR uint8_t m_rtc_pin = 0;
 RTC_DATA_ATTR gsrdrift __srtcdrift;
 
@@ -31,6 +32,7 @@ void SmallRTC::init() {
     f_watchyhwver = 0.0f;
     b_operational = false;
     b_forceesp32 = false;
+    b_pcf_invalid = false;
 
     // Reset drift structure
     __srtcdrift.esprtc.drift = 0;
@@ -88,6 +90,17 @@ void SmallRTC::init() {
                 m_rtc_pin = 27;
                 b_operational = true;
                 rtc_pcf.clearStatus();
+
+                // Clock integrity check: VL bit (bit 7 of the seconds register,
+                // reg 0x02) is set when the oscillator stopped (battery loss).
+                // The time read back is then unreliable until the next set().
+                Wire.beginTransmission(RTC_PCF_ADDR);
+                Wire.write(0x02);
+                Wire.endTransmission();
+                if (Wire.requestFrom((uint8_t)RTC_PCF_ADDR, (uint8_t)1) && (Wire.read() & 0x80)) {
+                    b_pcf_invalid = true;
+                    ESP_LOGW("SmallRTC", "PCF8563 VL bit set: RTC time unreliable, NTP sync required");
+                }
                 // Clear timer registers
                 Wire.beginTransmission(0xA3 >> 1);
                 Wire.write(0x09);
@@ -146,7 +159,7 @@ void SmallRTC::init() {
 // Time Setting & Reading
 // ========================
 void SmallRTC::setDateTime(String datetime) {
-    tmElements_t tm, tst;
+    tmElements_t tm{}, tst{};   // zero-init: tst may be read by the validation below
     uint8_t controlReg, mask;
 
     //tm.Year = CalendarYrToTm(_getValue(datetime, ':', 0).toInt());
@@ -160,6 +173,9 @@ void SmallRTC::setDateTime(String datetime) {
     // tmElements_t.Month reste en 1–12 partout (doMakeTime/doBreakTime, appli, RTC matériel)
 
     time_t t = doMakeTime(tm);
+    // Normalise tous les champs à partir de t (notamment Wday = 0–6) :
+    // le parsing de la chaîne ne remplit pas Wday, il serait sinon poubelle.
+    doBreakTime(t, tm);
 
 #ifndef SMALL_RTC_NO_INT
     struct timespec tv;
@@ -203,12 +219,15 @@ void SmallRTC::setDateTime(String datetime) {
     }
 #endif
 
-    // Validate write success
-    if (b_operational) {
+    // Validate write success (only meaningful when an external RTC was written)
+    if (b_operational && (m_rtctype == RTC_DS3231 || m_rtctype == RTC_PCF8563)) {
         b_operational = (tm.Year == tst.Year && tm.Month == tst.Month &&
                          tm.Day == tst.Day && tm.Hour == tst.Hour &&
                          tm.Minute == tst.Minute);
     }
+
+    // A known-good time has just been written: the clock can be trusted again.
+    b_pcf_invalid = false;
 }
 
 void SmallRTC::read(tmElements_t &p_tmoutput) {
@@ -276,6 +295,13 @@ void SmallRTC::set(tmElements_t tm, bool enforce, bool internal) {
     if (!internal) internal = b_forceesp32;
     time_t t = doMakeTime(tm);
     __srtcdrift.newmin = millis() + (60U - tm.Second) * 1000U;
+
+    // Toute écriture d'heure invalide une mesure de drift en cours :
+    // sans cela, une synchro NTP pendant beginDrift/endDrift corromprait
+    // la calibration (le PCF serait réécrit sous les pieds de la mesure).
+    __srtcdrift.esprtc.begin = 0;
+    __srtcdrift.extrtc.begin = 0;
+    b_pcf_invalid = false;  // heure connue bonne : RTC à nouveau fiable
 
 #ifndef SMALL_RTC_NO_INT
     if (!enforce || (enforce && internal)) {
@@ -366,11 +392,12 @@ void SmallRTC::beginDrift(tmElements_t &p_tminput, bool internal) {
     if (!internal) internal = b_forceesp32;
     gsrdrifting* g = internal ? &__srtcdrift.esprtc : &__srtcdrift.extrtc;
     if (g->begin == 0) {
+        set(p_tminput, true, internal);   // écrit le RTC et remet les références de drift à 0
+        // La référence est posée APRÈS set() (qui efface désormais g->begin).
         g->begin = doMakeTime(p_tminput);
         g->drift = 0.0f;
         g->fast = false;
         g->slush = 0.0f;
-        set(p_tminput, true, internal);
     }
 }
 void SmallRTC::pauseDrift(bool Pause) {
@@ -483,29 +510,37 @@ void SmallRTC::atMinuteWake(uint8_t minute, bool enabled) {
 }
 
 void SmallRTC::atMinuteWake(uint8_t hour, uint8_t minute, bool enabled) {
-    bool b = false;
+    bool nextDay = false;
     tmElements_t t;
     int8_t wantedHour = static_cast<int8_t>(hour);
     int8_t wantedMinute = static_cast<int8_t>(minute);
+    // RTC_OMIT_HOUR (0xFF) ne peut pas être détecté via hours (int8_t → -1 ≠ 255) :
+    // on le propage explicitement à _validateWakeup.
+    const bool noHour = (hour == RTC_OMIT_HOUR);
 
 #ifndef SMALL_RTC_NO_INT
     if (m_rtctype == RTC_ESP32 || b_forceesp32) {
-        b = _validateWakeup(wantedMinute, wantedHour, t, true);
-        uint64_t workHour = (hour != RTC_OMIT_HOUR) ? (static_cast<uint64_t>(wantedHour) * 3600ULL) : 0ULL;
-        uint64_t workMin = static_cast<uint64_t>(wantedMinute) * 60ULL;
-        uint64_t waitTime = (workHour + workMin - t.Second) * 1000000ULL;
-        esp_sleep_enable_timer_wakeup(waitTime);
+        _validateWakeup(wantedMinute, wantedHour, t, true, noHour);
+        int64_t workHour = noHour ? 0 : static_cast<int64_t>(wantedHour) * 3600;
+        int64_t workMin  = static_cast<int64_t>(wantedMinute) * 60;
+        int64_t waitSec  = workHour + workMin - t.Second;
+        if (waitSec <= 0) {
+            // Heure demandée identique à l'heure courante : éviter le sous-débord
+            // unsigned et un réveil immédiat en boucle, reporter à la minute suivante.
+            waitSec += 60;
+        }
+        esp_sleep_enable_timer_wakeup(static_cast<uint64_t>(waitSec) * 1000000ULL);
     }
 #endif
 
 #ifndef SMALL_RTC_NO_DS3232
     if (m_rtctype == RTC_DS3231) {
-        b = _validateWakeup(wantedMinute, wantedHour, t, false);
-        if (hour == RTC_OMIT_HOUR) wantedHour = t.Hour;
-        if (b) t.Wday++;
+        nextDay = _validateWakeup(wantedMinute, wantedHour, t, false, noHour);
+        if (noHour) wantedHour = t.Hour;
+        if (nextDay) t.Wday++;
         rtc_ds.clearAlarm(DS3232RTC::ALARM_2);
         rtc_ds.setAlarm(
-            (hour != RTC_OMIT_HOUR ? DS3232RTC::ALM2_MATCH_HOURS : DS3232RTC::ALM2_MATCH_MINUTES),
+            (!noHour ? DS3232RTC::ALM2_MATCH_HOURS : DS3232RTC::ALM2_MATCH_MINUTES),
             wantedMinute, wantedHour, (t.Wday % 7) + 1
         );
         rtc_ds.alarmInterrupt(DS3232RTC::ALARM_2, enabled);
@@ -515,8 +550,8 @@ void SmallRTC::atMinuteWake(uint8_t hour, uint8_t minute, bool enabled) {
 #ifndef SMALL_RTC_NO_PCF8563
     if (m_rtctype == RTC_PCF8563) {
         rtc_pcf.clearAlarm();
-        b = _validateWakeup(wantedMinute, wantedHour, t, false);
-        if (hour == RTC_OMIT_HOUR) wantedHour = 99;
+        nextDay = _validateWakeup(wantedMinute, wantedHour, t, false, noHour);
+        if (noHour) wantedHour = 99;
         if (enabled) {
             rtc_pcf.setAlarm(wantedMinute % 60, wantedHour, 99, 99);
         } else {
@@ -524,6 +559,9 @@ void SmallRTC::atMinuteWake(uint8_t hour, uint8_t minute, bool enabled) {
         }
     }
 #endif
+
+    // Alarmes PCF/DS récurrentes quotidiennement : l'info « nextDay » n'est pas nécessaire ici.
+    (void)nextDay;
 
     // As of v2.3.7, ext0 wakeup is auto-enabled if m_rtc_pin is set
     if (m_rtc_pin && enabled) {
@@ -545,7 +583,7 @@ uint8_t SmallRTC::temperature() {
 
 uint8_t SmallRTC::getType() { return m_rtctype; }
 uint32_t SmallRTC::getADCPin() { return m_adc_pin; }
-uint16_t SmallRTC::getLocalYearOffset() { return 1900; }
+uint16_t SmallRTC::getLocalYearOffset() { return 2000; }  // année absolue = tm.Year + offset
 float SmallRTC::getWatchyHWVer() { return f_watchyhwver; }
 
 void SmallRTC::useESP32(bool enforce, bool need32K) {
@@ -652,6 +690,10 @@ bool SmallRTC::isOperating() {
     return b_operational || m_rtctype == RTC_ESP32 || b_forceesp32;
 }
 
+bool SmallRTC::rtcClockValid() {
+    return !b_pcf_invalid;
+}
+
 void SmallRTC::checkStatus(bool reset_op) {
 #ifndef SMALL_RTC_NO_DS3232
     if (b_operational && m_rtctype == RTC_DS3231) {
@@ -680,9 +722,11 @@ void SmallRTC::use32K(bool active) {
     }
 }
 
-bool SmallRTC::_validateWakeup(int8_t &mins, int8_t &hours, tmElements_t &t_data, bool b_internal) {
+bool SmallRTC::_validateWakeup(int8_t &mins, int8_t &hours, tmElements_t &t_data, bool b_internal, bool noHour) {
     read(t_data, b_internal);
-    bool b_NoHour = (hours == RTC_OMIT_HOUR);
+    // hours est un int8_t : la comparaison avec RTC_OMIT_HOUR (0xFF) ne peut
+    // jamais réussir (-1 != 255). Le drapeau explicite noHour fait foi.
+    bool b_NoHour = noHour || (hours == RTC_OMIT_HOUR);
     if (b_NoHour) hours = 0;
 
     // Normalize minutes

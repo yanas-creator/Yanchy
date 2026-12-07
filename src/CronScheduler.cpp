@@ -41,7 +41,7 @@ void CronScheduler::registerAlarms(AlarmHandler &alarmHandler) const {
 bool CronScheduler::runDue(const DateTime &now, uint8_t batteryPercent) {
     bool executed = false;
 
-    // DateTime::year est un offset depuis 1970 (voir DateTime.h).
+    // DateTime::year est un offset depuis 2000 (voir DateTime.h).
     // L'encodage inclut l'année pour éviter les collisions entre années.
     const int dayKey = static_cast<int>(now.year) * 512
                      + static_cast<int>(now.month) * 32

@@ -20,8 +20,6 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "SettingsHelper.h"
 #include "MenuOptions/MeteoCache.h"
 #include "CronJobs.h"
-#include "MenuOptions/MenuOption.h"
-#include "MenuOptions/NTPOption.h"
 #include "log.h"
 #include <ArduinoNvs.h>
 
@@ -33,7 +31,6 @@ int Yanchy::_lastResetDay = -1;
 bool Yanchy::_ismenuVisibleRTC = false;
 StepHistory Yanchy::_stepHistory;
 
-RTC_DATA_ATTR time_t firstBoot = 0;
 SmallRTC Yanchy::_smallRTC;
 static const char* TAG = "Yanchy";
 
@@ -51,18 +48,6 @@ int32_t getJulianDay(int year, int month, int day) {
     uint32_t doy = (153 * month + 2) / 5 + day - 1;
     uint32_t doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     return era * 146097 + static_cast<int32_t>(doe) - 719468;
-}
-
-void printAll256ColorCodes() {
-   Serial.println("===========================================");
-   Serial.println(" 256 Colors Palette");
-   Serial.println("-------------------------------------------"); 
-   for (int code = 0; code < 256; ++code) {
-        Serial.printf("\x1b[38;5;%03dm\\x1b[38;5;%03dm\x1b[0m ", code, code);
-        delay(1); // évite le buffer overflow série
-        if((code+1) % 8 == 0 ) Serial.println();
-    }
-    Serial.println();
 }
 
 // Conversion UTC (struct tm) → time_t SANS dépendre de la timezone système
@@ -95,7 +80,7 @@ Yanchy::Yanchy() : _display(WatchyDisplay(DISPLAY_CS, DISPLAY_DC, DISPLAY_RES, D
 
 void Yanchy::setup() {
     esp_sleep_wakeup_cause_t wakeupReason = esp_sleep_get_wakeup_cause();
- 
+
     Serial.begin(115200);
 
     pinMode(VIB_MOTOR_PIN, OUTPUT);
@@ -124,34 +109,18 @@ void Yanchy::setup() {
         _smallRTC.read(now);
         ESP_LOGI(TAG,"RTC: Y=%d, M=%d, D=%d %02d:%02d:%02d",
             now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second);
-        time_t bootTime = SmallRTC::doMakeTime(now);
-        
-        // Stocke le premier démarrage dans la NVS
-        _nvs.setInt("first_boot", static_cast<int32_t>(bootTime));
-        ESP_LOGI(TAG,"firstboot (saved to NVS) : %llu", (unsigned long long)bootTime);
-    }
+        if (!_smallRTC.rtcClockValid()) {
+            // Bit VL du PCF8563 : horloge perdue (pile RTC déchargée),
+            // l'heure lue n'est pas fiable. On ne stocke rien et on laisse
+            // l'utilisateur resynchroniser via NTP.
+            ESP_LOGW(TAG,"RTC time invalid (PCF8563 VL bit): first_boot not saved, NTP sync required");
+        } else {
+            time_t bootTime = SmallRTC::doMakeTime(now);
 
-    if (firstBoot == 0) {
-        tmElements_t now ;
-        _smallRTC.read(now);
-        ESP_LOGI(TAG,"RTC: Y=%d, M=%d, D=%d %02d:%02d:%02d",
-           now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second);
-        firstBoot = SmallRTC::doMakeTime(now);
-        ESP_LOGI(TAG,"firstboot : %llu", (unsigned long long)firstBoot);
-
-
-       	// Dans Yanchy::setup() ou updateData()
-        // Données de test : [aujourd'hui, hier, ..., il y a 6j]
-        _stepHistory.steps[0] = 12366; // aujourd'hui
-        _stepHistory.steps[1] = 24906;
-        _stepHistory.steps[2] = 13876;
-        _stepHistory.steps[3] = 18500;
-        _stepHistory.steps[4] = 15678;
-        _stepHistory.steps[5] =  8345;
-        _stepHistory.steps[6] = 16789;
-
-        // Simule un changement de jour pour que le système ne remplace pas tout
-        _stepHistory.lastSavedDay = getJulianDay(2025, 11, 15); // ex: 1er nov 2025
+            // Stocke le premier démarrage dans la NVS (int64 : pas de retour 2038)
+            _nvs.setInt("first_boot", static_cast<int64_t>(bootTime));
+            ESP_LOGI(TAG,"firstboot (saved to NVS) : %llu", (unsigned long long)bootTime);
+        }
     }
 
     _display.epd2.selectSPI(SPI, SPISettings(20000000, MSBFIRST, SPI_MODE0));
@@ -169,7 +138,7 @@ void Yanchy::setup() {
         // après son exécution avant de poursuivre l'initialisation.
         updateData();
     }
- 
+
     _screenInfo.menuVisible = _ismenuVisibleRTC;
 
     updateMenu();
@@ -182,6 +151,8 @@ void Yanchy::setup() {
         runPongLoop();
     } else if (TetrisOption::isActive()) {
         runTetrisLoop();
+    } else if (SnakeOption::isActive()) {
+        runSnakeLoop();
     } else if (BreakoutOption::isActive()) {
         runBreakoutLoop();
     } else if (FlappyOption::isActive()) {
@@ -197,128 +168,216 @@ void Yanchy::setup() {
 
 
 void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
-
-
     switch (reason) {
-	        case ESP_SLEEP_WAKEUP_EXT0:
-	            // === DÉTECTION FIN DE SOMMEIL ===
-	            if (_screenInfo.time.hour == SettingsHelper::getSleepEnd() && _screenInfo.time.minute == 0) {
-	                if (_lastResetDay != _screenInfo.time.day) {
-	                    _accelerometer.resetStepCounter();
-	                    _lastResetDay = _screenInfo.time.day;
-	                }
-	            }
-	            _menu.tick(); // réveil RTC externe : aucun temps timer à ajouter
-	            updateData();
-	            updateMenu(); // Toujours afficher le menu au réveil RTC (optionnel)
-	            _alarmHandler.handle(&_screenInfo);
-	            _screen.update(true);
-
+        case ESP_SLEEP_WAKEUP_EXT0:
+            // === DÉTECTION FIN DE SOMMEIL ===
+            if (_screenInfo.time.hour == SettingsHelper::getSleepEnd() && _screenInfo.time.minute == 0) {
+                if (_lastResetDay != _screenInfo.time.day) {
+                    _accelerometer.resetStepCounter();
+                    _lastResetDay = _screenInfo.time.day;
+                }
+            }
+            _menu.tick(); // réveil RTC externe : aucun temps timer à ajouter
+            updateData();
+            updateMenu(); // Toujours afficher le menu au réveil RTC (optionnel)
+            _alarmHandler.handle(&_screenInfo);
+            _screen.update(true);
             break;
 
-		case ESP_SLEEP_WAKEUP_EXT1: {
-		    uint64_t wakeupBit = esp_sleep_get_ext1_wakeup_status();
-		    bool bPartial = true;
+        case ESP_SLEEP_WAKEUP_EXT1: {
+            uint64_t wakeupBit = esp_sleep_get_ext1_wakeup_status();
+            bool bPartial = true;
 
-		    // Fallback : le latch RTC EXT1 rate parfois (surtout sur appuis courts).
-		    // Si le status est 0, on lit l'état actuel des pins tant que l'appui
-		    // est encore maintenu.
-		    if (wakeupBit == 0) {
-		        if (digitalRead(RIGHT_BTN_PIN)  == HIGH) wakeupBit |= RIGHT_BTN_MASK;
-		        if (digitalRead(LEFT_BTN_PIN)   == HIGH) wakeupBit |= LEFT_BTN_MASK;
-		        if (digitalRead(SELECT_BTN_PIN) == HIGH) wakeupBit |= SELECT_BTN_MASK;
-		        if (digitalRead(BACK_BTN_PIN)   == HIGH) wakeupBit |= BACK_BTN_MASK;
-		        if (digitalRead(ACC_INT_1_PIN)  == HIGH) wakeupBit |= ACC_INT_MASK;
-		        ESP_LOGW("Yanchy", "EXT1 status=0 → fallback pins = 0x%llx",
-		                 (unsigned long long)wakeupBit);
-		    }
+            // Fallback : le latch RTC EXT1 rate parfois (surtout sur appuis courts).
+            // Si le status est 0, on lit l'état actuel des pins tant que l'appui
+            // est encore maintenu.
+            if (wakeupBit == 0) {
+                if (digitalRead(RIGHT_BTN_PIN)  == HIGH) wakeupBit |= RIGHT_BTN_MASK;
+                if (digitalRead(LEFT_BTN_PIN)   == HIGH) wakeupBit |= LEFT_BTN_MASK;
+                if (digitalRead(SELECT_BTN_PIN) == HIGH) wakeupBit |= SELECT_BTN_MASK;
+                if (digitalRead(BACK_BTN_PIN)   == HIGH) wakeupBit |= BACK_BTN_MASK;
+                if (digitalRead(ACC_INT_1_PIN)  == HIGH) wakeupBit |= ACC_INT_MASK;
+                ESP_LOGW("Yanchy", "EXT1 status=0 → fallback pins = 0x%llx",
+                         (unsigned long long)wakeupBit);
+            }
 
-		    bool wokeByButton = wakeupBit & (RIGHT_BTN_MASK | LEFT_BTN_MASK | SELECT_BTN_MASK | BACK_BTN_MASK);
+            bool wokeByButton = wakeupBit & (RIGHT_BTN_MASK | LEFT_BTN_MASK | SELECT_BTN_MASK | BACK_BTN_MASK);
 
-		    ESP_LOGE("Yanchy", "EXT1 wakeupBit=0x%llx button=%d", (unsigned long long)wakeupBit, wokeByButton);
+            ESP_LOGE("Yanchy", "EXT1 wakeupBit=0x%llx button=%d", (unsigned long long)wakeupBit, wokeByButton);
 
-		    // Réveil fantôme : rien à faire, on retourne en sleep sans refresh
-		    if (wakeupBit == 0) {
-		        return;
-		    }
+            // Réveil fantôme : rien à faire, on retourne en sleep sans refresh
+            if (wakeupBit == 0) {
+                return;
+            }
 
-		    if (wakeupBit & ACC_INT_MASK) {
-		        _accelerometer.getINT(); // lit ET acquitte l'interruption
-		        // Un appui bouton est prioritaire : le choc de l'appui déclenche souvent
-		        // aussi l'accéléromètre, il ne faut pas perdre le bouton.
-		        if (!wokeByButton && (_accelerometer.isTilt() || _accelerometer.isDoubleClick())) {
-		            if (_screenInfo.menuVisible) {
-		                if (_menu.tick()) {
-		                    updateData();
-		                    updateMenu();
-		                    _screen.update(true);
-		                }
-		                return;
-		            }
-		            updateData();
-		            _screen.update(true);
-		            return;
-		        }
-		    }
-
-		    updateData();
-
-		    if (wokeByButton) {
-		        _menu.tick(); // applique les pas déjà accumulés avant l'appui
-
-		        bool prevNextChord = false;
-		        if ((TetrisOption::isRunning() || Game2048Option::isRunning()) &&
-		            (wakeupBit & (LEFT_BTN_MASK | RIGHT_BTN_MASK))) {
-		            delay(30);
-		            prevNextChord = (digitalRead(LEFT_BTN_PIN) == HIGH) &&
-		                            (digitalRead(RIGHT_BTN_PIN) == HIGH);
-		        }
-
-		        if (prevNextChord) {
-		            _menu.onPrevNextPressed();
-		            updateMenu();
-		            _screenInfo.menuVisible = true;
-		        } else if (wakeupBit & BACK_BTN_MASK) {
-		            if (_menu.isMainOption()) {
-		                _screenInfo.menuVisible = false;
-		                bPartial = false;
-		            } else {
-		                _menu.handleButtonPress(wakeupBit);
-		                updateMenu();
-		                _screenInfo.menuVisible = true;
-		            }
-		        } else {
-		            _menu.handleButtonPress(wakeupBit);
-		            updateMenu();
-		            _screenInfo.menuVisible = true;
-		        }
-		    }
-
-		    _screen.update(bPartial);
-		    break;
-		}
-
-	         case ESP_SLEEP_WAKEUP_TIMER :
-                    ESP_LOGE("Yanchy","ESP_SLEEP_WAKEUP_TIMER");
-	            // Timer : TimerOption / TripOption (Tetris/Pong restent eveillés).
-	            updateData();
-	            updateMenu();
-	            _screen.update(true);
-	            break;
-
-                 default:
-                    ESP_LOGE("Yanchy","ESP_SLEEP_WAKEUP %d",reason);
-                    setupAccelerometer();
+            if (wakeupBit & ACC_INT_MASK) {
+                _accelerometer.getINT(); // lit ET acquitte l'interruption
+                // Un appui bouton est prioritaire : le choc de l'appui déclenche souvent
+                // aussi l'accéléromètre, il ne faut pas perdre le bouton.
+                if (!wokeByButton && (_accelerometer.isTilt() || _accelerometer.isDoubleClick())) {
+                    if (_screenInfo.menuVisible) {
+                        if (_menu.tick()) {
+                            updateData();
+                            updateMenu();
+                            _screen.update(true);
+                        }
+                        return;
+                    }
                     updateData();
-                    updateMenu();
-                    _screen.update(false);
-                    break;
+                    _screen.update(true);
+                    return;
+                }
+            }
 
+            updateData();
+
+            if (wokeByButton) {
+                _menu.tick(); // applique les pas déjà accumulés avant l'appui
+
+                bool prevNextChord = false;
+                uint8_t selectChord = 0; // 1 = Prev+Select, 2 = Next+Select (Sokoban / Demineur)
+                const bool selectChordGame = SokobanOption::isRunning() || MinesweeperOption::isRunning();
+                if ((TetrisOption::isRunning() || Game2048Option::isRunning() || selectChordGame ||
+                     Connect4Option::isRunning() || LightsOutOption::isRunning()) &&
+                    (wakeupBit & (LEFT_BTN_MASK | RIGHT_BTN_MASK | (selectChordGame ? SELECT_BTN_MASK : 0ULL)))) {
+                    delay(30);
+                    const bool leftDown   = (digitalRead(LEFT_BTN_PIN) == HIGH);
+                    const bool rightDown  = (digitalRead(RIGHT_BTN_PIN) == HIGH);
+                    const bool selectDown = selectChordGame && (digitalRead(SELECT_BTN_PIN) == HIGH);
+                    prevNextChord = leftDown && rightDown;
+                    if (selectChordGame && !prevNextChord) {
+                        if (leftDown && selectDown) {
+                            selectChord = SokobanOption::CHORD_UNDO;
+                        } else if (rightDown && selectDown) {
+                            selectChord = SokobanOption::CHORD_RESTART;
+                        }
+                    }
+                }
+
+                if (prevNextChord) {
+                    _menu.onPrevNextPressed();
+                    updateMenu();
+                    _screenInfo.menuVisible = true;
+                } else if (selectChord != 0) {
+                    _menu.onSelectChord(selectChord);
+                    updateMenu();
+                    _screenInfo.menuVisible = true;
+                } else if (wakeupBit & BACK_BTN_MASK) {
+                    if (_menu.isMainOption()) {
+                        _screenInfo.menuVisible = false;
+                        bPartial = false;
+                    } else {
+                        _menu.handleButtonPress(wakeupBit);
+                        updateMenu();
+                        _screenInfo.menuVisible = true;
+                    }
+                } else {
+                    _menu.handleButtonPress(wakeupBit);
+                    updateMenu();
+                    _screenInfo.menuVisible = true;
+                }
+            }
+
+            _screen.update(bPartial);
+            break;
+        }
+
+        case ESP_SLEEP_WAKEUP_TIMER:
+            ESP_LOGE("Yanchy", "ESP_SLEEP_WAKEUP_TIMER");
+            // Timer : TimerOption / TripOption (Tetris/Pong restent eveillés).
+            updateData();
+            updateMenu();
+            _screen.update(true);
+            break;
+
+        default:
+            ESP_LOGE("Yanchy", "ESP_SLEEP_WAKEUP %d", reason);
+            setupAccelerometer();
+            updateData();
+            updateMenu();
+            _screen.update(false);
+            break;
     }
 }
 /***************************
- Apps loop 
+ Apps loop
 ***************************/
+// Attend le relachement des boutons (1,5 s max) : l'appui qui vient d'ouvrir le jeu
+// ne doit pas etre relu comme un nouvel appui (ex. fermeture immediate de l'ecran d'aide).
+static void waitButtonsReleased() {
+    const uint32_t t0 = millis();
+    while ((digitalRead(RIGHT_BTN_PIN)  == HIGH || digitalRead(LEFT_BTN_PIN) == HIGH ||
+            digitalRead(SELECT_BTN_PIN) == HIGH || digitalRead(BACK_BTN_PIN) == HIGH) &&
+           (millis() - t0) < 1500) {
+        delay(10);
+    }
+}
+
+void Yanchy::runSnakeLoop() {
+    pinMode(RIGHT_BTN_PIN, INPUT);
+    pinMode(LEFT_BTN_PIN, INPUT);
+    pinMode(SELECT_BTN_PIN, INPUT);
+    pinMode(BACK_BTN_PIN, INPUT);
+
+    bool prevSelect = false;
+    bool prevBack = false;
+    uint32_t lastPadMs = 0;
+    uint32_t lastMs = millis();
+
+    ESP_LOGE("Yanchy", "Snake loop start (no deep-sleep)");
+    waitButtonsReleased();
+
+    updateMenu();
+    _screenInfo.menuVisible = true;
+    _screen.update(true);
+
+    while (SnakeOption::isActive()) {
+        const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
+        const bool left   = digitalRead(LEFT_BTN_PIN)   == HIGH;
+        const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
+        const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
+        const uint32_t now = millis();
+        uint64_t bits = 0;
+
+        if ((left || right) && (now - lastPadMs >= 70)) {
+            if (right) bits |= RIGHT_BTN_MASK;
+            else       bits |= LEFT_BTN_MASK;
+            lastPadMs = now;
+        }
+
+        if (select && !prevSelect) bits |= SELECT_BTN_MASK;
+        if (back   && !prevBack)   bits |= BACK_BTN_MASK;
+        prevSelect = select;
+        prevBack   = back;
+
+        bool needRedraw = false;
+        if (bits != 0) {
+            _menu.handleButtonPress(bits);
+            needRedraw = true;
+        }
+
+        const uint32_t dt = now - lastMs;
+        lastMs = now;
+        if (SnakeOption::isRunning() && dt > 0) {
+            if (_menu.tick(dt)) {
+                needRedraw = true;
+            }
+        }
+
+        if (needRedraw && SnakeOption::isActive()) {
+            updateMenu();
+            _screenInfo.menuVisible = true;
+            _screen.update(true);
+        }
+
+        delay(5);
+    }
+
+    ESP_LOGE("Yanchy", "Snake loop end -> deep sleep");
+}
+
+
+
 void Yanchy::runVaultLoop() {
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
@@ -332,7 +391,6 @@ void Yanchy::runVaultLoop() {
 
     ESP_LOGE("Yanchy", "Vault loop start (no deep-sleep)");
 
-//    while (VaultViewOption::isActive()) {
     while (VaultViewOption::isActive() && !VaultViewOption::isUnlocked()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
         const bool left   = digitalRead(LEFT_BTN_PIN)   == HIGH;
@@ -376,6 +434,7 @@ void Yanchy::runPongLoop() {
     uint32_t lastPadMs = 0;
 
     ESP_LOGE("Yanchy", "Pong loop start (no deep-sleep)");
+    waitButtonsReleased();
 
     while (PongOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -430,6 +489,7 @@ void Yanchy::runBreakoutLoop() {
     uint32_t lastPadMs = 0;
 
     ESP_LOGE("Yanchy", "Breakout loop start (no deep-sleep)");
+    waitButtonsReleased();
 
     while (BreakoutOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -477,6 +537,7 @@ void Yanchy::runFlappyLoop() {
     bool prevSelect=false, prevBack=false;
     uint32_t lastFlapMs=0;
     ESP_LOGE("Yanchy", "Flappy loop start (no deep-sleep)");
+    waitButtonsReleased();
     while (FlappyOption::isActive()) {
         const bool right=digitalRead(RIGHT_BTN_PIN)==HIGH;
         const bool left=digitalRead(LEFT_BTN_PIN)==HIGH;
@@ -553,6 +614,7 @@ void Yanchy::runTetrisLoop() {
     uint32_t lastMs = millis();
 
     ESP_LOGE("Yanchy", "Tetris loop start (no deep-sleep)");
+    waitButtonsReleased();
 
     while (TetrisOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -655,7 +717,7 @@ void Yanchy::updateBatteryVoltage() {
     voltage = std::floor(voltage);
     voltage /= 100.f;
 
-    voltage = std::clamp(voltage, 3.6f,	4.1f);
+    voltage = std::clamp(voltage, 3.6f, 4.1f);
     voltage -= 3.6f;
     voltage = std::round(voltage * 200.0f);
     _screenInfo.battery = static_cast<uint8_t>(voltage);
@@ -681,12 +743,12 @@ void Yanchy::updateData() {
 
     _screenInfo.time = getLocalTime(time);
 
-    ESP_LOGD("UpdateData","localtime: %s %02d/%02d/%04d %02d:%02d:%02d" 
+    ESP_LOGD("UpdateData","localtime: %s %02d/%02d/%04d %02d:%02d:%02d"
         ,days[_screenInfo.time.dayOfTheWeek], _screenInfo.time.day,_screenInfo.time.month,2000+_screenInfo.time.year,
          _screenInfo.time.hour, _screenInfo.time.minute, _screenInfo.time.second);
 
     updateBatteryVoltage();
-    
+
     _screenInfo.hasAlarm = !_nvs.getBlob("alarm").empty();
 
     _screenInfo.humanInSleep = (_screenInfo.time.hour >= SettingsHelper::getSleepStart()

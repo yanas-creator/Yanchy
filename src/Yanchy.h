@@ -58,6 +58,7 @@ private:
     void deepSleep();
     // Boucles actives sans deep-sleep tant que le jeu est ouvert.
     void runPongLoop();
+    void runSnakeLoop();
     void runTetrisLoop();
     void runBreakoutLoop();
     void runFlappyLoop();

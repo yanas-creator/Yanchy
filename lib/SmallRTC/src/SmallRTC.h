@@ -39,7 +39,7 @@
 struct gsrdrifting {
     time_t begin = 0;      // Start time of drift measurement
     time_t last = 0;       // Last time drift was applied
-    float drift = 0.0f;    // Drift in seconds per cycle (positive = slow)
+    float drift = 0.0f;    // Drift rate in sec/sec (positive = RTC runs fast)
     float slush = 0.0f;    // Fractional leftover drift
     bool fast = false;     // True if RTC runs fast
     bool drifted = false;  // True if drift correction was applied
@@ -95,6 +95,9 @@ public:
     void useESP32(bool enforce, bool need32K = false);
     bool onESP32();
     bool isOperating();
+    // False if the PCF8563 VL bit (clock integrity) was detected at init
+    // and no time has been set since (NTP sync / manual set).
+    bool rtcClockValid();
     float getRTCBattery(bool critical = false);
     void use32K(bool active);
 
@@ -103,7 +106,9 @@ public:
     static void doBreakTime(time_t t, tmElements_t &tm);
 
 private:
-    bool _validateWakeup(int8_t &mins, int8_t &hours, tmElements_t &t_data, bool b_internal);
+    // noHour must be passed explicitly by the caller: hours is int8_t, so
+    // comparing it against RTC_OMIT_HOUR (0xFF) would never match (-1 != 255).
+    bool _validateWakeup(int8_t &mins, int8_t &hours, tmElements_t &t_data, bool b_internal, bool noHour = false);
     void driftReset(time_t t, bool internal);
     void manageDrift(tmElements_t &tm, bool internal);
     static String _getValue(String data, char separator, int index);

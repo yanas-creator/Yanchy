@@ -30,24 +30,27 @@ typedef struct DateTime {
     uint8_t dayOfTheWeek; // day of week, sunday is day 1
     uint8_t day;
     uint8_t month;
-    uint8_t year;   // offset from 1970;
+    uint8_t year;   // offset from 2000;
 
     DateTime operator-(const DateTime& other) const
     {
         DateTime result;
 
-        if (hour < other.hour) {
-            result.hour = (hour + 24) - other.hour;
-        } else {
-            result.hour = hour - other.hour;
+        int16_t hours   = static_cast<int16_t>(hour) - other.hour;
+        int16_t minutes = static_cast<int16_t>(minute) - other.minute;
+
+        // Emprunt : une minute négative retire une heure (sinon le résultat
+        // est fausse d'une heure quand minute < other.minute, ex. fuseaux :30)
+        if (minutes < 0) {
+            minutes += 60;
+            hours--;
+        }
+        if (hours < 0) {
+            hours += 24;
         }
 
-        if (minute < other.minute) {
-            result.minute = (minute + 60) - other.minute;
-        } else {
-            result.minute = minute - other.minute;
-        }
-
+        result.hour   = static_cast<uint8_t>(hours);
+        result.minute = static_cast<uint8_t>(minutes);
         return result;
     }
 } DateTime;

@@ -109,8 +109,19 @@ void AlarmHandler::setNextAlarm(const DateTime &screenTime) {
 
     loadUserAlarm();
 
+    tmElements_t rtcTm;
+    _smallRTC->read(rtcTm);
+
+    // Copie explicite : DateTime et tmElements_t partagent le même layout
+    // (7 × uint8_t : s, m, h, wday, day, month, year) mais on n'y compte pas dessus.
     DateTime utcTime;
-    _smallRTC->read((tmElements_t &) utcTime);
+    utcTime.second      = rtcTm.Second;
+    utcTime.minute      = rtcTm.Minute;
+    utcTime.hour        = rtcTm.Hour;
+    utcTime.dayOfTheWeek = rtcTm.Wday;
+    utcTime.day         = rtcTm.Day;
+    utcTime.month       = rtcTm.Month;
+    utcTime.year        = rtcTm.Year;
 
     uint16_t currentIndex = alarmTimeToIndex(screenTime.hour, screenTime.minute);
     Alarm nextAlarm = getNextAlarm(currentIndex);
