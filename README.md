@@ -1,34 +1,75 @@
 # Yanchy
 
-Yanchy is an alternative firmware for Watchy, designed with a focus on power efficiency, simplicity, and functionality. It aims to provide a lightweight and powerful experience for Watchy users who prioritize extended battery life and a straightforward user interface.
+Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32), designed with a focus on power efficiency, simplicity and functionality. It aims to provide a lightweight yet powerful experience for users who prioritize extended battery life and a straightforward user interface.
 
-**This firmware only supports watchy V2 until someone will actually want to use it on <V2**
+> **Hardware**: Watchy V2 only (ESP32-D0WDQ6). Support for earlier versions is not planned.
 
 ## Features
 
-- **Power Efficiency**: Optimize battery usage to extend the device's runtime. It can last 5 weeks on 250mAh battery.
-- **Simplicity**: Streamlined user interface for easy navigation and a hassle-free experience.
-- **Customization**: Tailor the firmware to your preferences with customizable settings.
-- **Low Resource Consumption**: Keep resource usage minimal for smoother performance.
+- **Power Efficiency** — up to 5+ weeks of battery life on a 250 mAh cell. The watch deep-sleeps between interactions and wakes only on button presses, alarms or scheduled jobs.
+- **Simple UI** — one button-driven menu (Prev / Select / Next / Back) with an e-ink face that stays readable at a glance.
+- **Customization** — Wi-Fi, location, timezone and sleep window are configured from the watch itself through captive portals; no recompilation needed for daily settings.
+- **Low Resource Consumption** — minimal RAM/flash footprint, integer-only math where it matters.
 
-## Getting Started
+## What's inside
 
-To get started with Yanchy, follow these steps:
+### Watchfaces
+Analog clock face, default digital face, and more (extensible — see the docs below).
 
-1. Go to resources and run generate.sh. If you have too old xxd just download latest binary from github
-2. Go to src, rename `defines_private.h.template` to `defines_private.h` and modify the contents to your heart's content
-3. Now `pio run`
+### Menu options
+| Category | Options |
+|---|---|
+| Time & date | NTP sync, Moon phase, Sunset/Sunrise, Dusk2Dawn solar compass, Tide clock |
+| Weather | OpenWeatherMap fetch + offline cache (current conditions, 12 h and 4-day forecast) |
+| Health | Step counter graph, Trip meter (speed/distance), Bubble level |
+| Alarms & timers | Alarm set/clear, Countdown timer with vibration, Cron-style scheduled jobs |
+| QR codes | Generate vCard/Wi-Fi QR codes, view stored codes |
+| Vault | Encrypted-at-rest text vault behind a key-sequence lock, editable via WiFi portal |
+| Connectivity | WiFi setup portal (WiFiManager-style), Settings portal, Reboot |
+| Games | Tetris, Snake, Sokoban, Minesweeper, Lights Out, Pong, Connect 4, Game 2048, Breakout, Flappy Bird, Dice |
+
+## Getting started
+
+### Prerequisites
+
+- [PlatformIO](https://platformio.org/) (`pio` command)
+- ImageMagick (`magick` or `convert`) and `xxd` for resource generation
+
+### Build & flash
+
+```bash
+# 1. Generate fonts/images bitmaps (creates src/resources.h)
+cd resources && ./generate.sh && cd ..
+
+# 2. Create your private config (Wi-Fi fallback, location, API key...)
+cp src/defines_private.h.template src/defines_private.h
+# edit it to your liking — or skip it and configure everything from the watch menu
+
+# 3. Build
+pio run
+
+# 4. Flash (or use ./install.sh)
+pio run --target upload -e esp32dev
+```
+
+Most settings (Wi-Fi credentials, GPS location, timezone, sleep window, OpenWeatherMap key) can be configured directly from the watch: **Menu → Yanchy → WiFi Setup / Settings**. The `defines_private.h` file only provides fallback values.
+
+## Documentation
+
+- [Code structure](docs/Code_structure.md) — architecture overview
+- [Adding a watchface](docs/Adding_watchface.md)
+- [Adding a menu option](docs/Adding_option.md)
+- [Resources & naming conventions](docs/Resources.md)
+- [Features in detail](docs/Features.md)
 
 ## Contributing
 
-We welcome bug reports, feature requests, and pull requests.
-
-Read [documentation](docs/Index.md).
+Bug reports, feature requests and pull requests are welcome. Please keep code comments in English (see [AGENTS.md](AGENTS.md)).
 
 ## License
 
-Yanchy is released under the [GPLv3](https://www.gnu.org/licenses/gpl-3.0.en.html). See the [LICENSE](https://github.com/Michal-Szczepaniak/TinyWatchy/blob/master/COPYING) file for details.
+Yanchy is released under the [GPLv3](COPYING).
 
 ## Acknowledgements
 
-This software uses parts of the original [Watchy firmware](https://github.com/sqfmi/Watchy/) licensed under MIT license as well as Bosch driver for BMA423.
+Derived from [TinyWatchy](https://github.com/Michal-Szczepaniak/TinyWatchy) (GPLv3), which incorporates parts of the original [Watchy firmware](https://github.com/sqfmi/Watchy/) (MIT) and the Bosch BMA423 driver.
