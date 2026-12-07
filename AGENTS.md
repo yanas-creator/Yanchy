@@ -82,6 +82,15 @@ Files listed in `.gitignore` are private and should not be committed:
 
 ## Code Conventions
 
+### Language
+
+- **All code comments must be written in English** (inline `//`, block `/* */`, Doxygen docs, `TODO`/`FIXME` notes).
+- This also applies to log messages, identifiers and commit messages.
+- When touching an existing file, translate any French comments you come across in the lines you modify. Do not rewrite unrelated comments just to translate them.
+- Exception: `Bugs.log` is historical and stays in French. Do not translate it.
+- Do not alter comments in vendored or third-party code (`lib/SmallRTC/`, including `SmallRTC.cpp.bak`).
+- Documentation in docs/ is written in English.
+
 ### Resource Naming
 - **Fonts**: Must use snake_case. Font at `fonts/10/my_font.ttf` → `resources::MY_FONT_10`
 - **Images**: Snake_case preferred. Image at `images/example.png` → `resources::EXAMPLE_IMAGE`, `EXAMPLE_IMAGE_WIDTH`, `EXAMPLE_IMAGE_HEIGHT`

@@ -39,8 +39,8 @@ typedef struct DateTime {
         int16_t hours   = static_cast<int16_t>(hour) - other.hour;
         int16_t minutes = static_cast<int16_t>(minute) - other.minute;
 
-        // Emprunt : une minute négative retire une heure (sinon le résultat
-        // est fausse d'une heure quand minute < other.minute, ex. fuseaux :30)
+        // Borrow: a negative minute removes one hour (otherwise the result
+        // is off by one hour when minute < other.minute, e.g. :30 timezones)
         if (minutes < 0) {
             minutes += 60;
             hours--;

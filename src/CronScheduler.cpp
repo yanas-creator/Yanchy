@@ -9,8 +9,8 @@
 #include "esp_attr.h"
 #include "log.h"
 
-// RTC memory: conservée pendant le Deep Sleep, contrairement à la RAM normale.
-// Une entrée par job pour garantir au maximum une exécution par jour.
+// RTC memory: kept across Deep Sleep, unlike normal RAM.
+// One entry per job to guarantee at most one run per day.
 RTC_DATA_ATTR static int cronLastRunDay[CRON_MAX_JOBS] = {};
 
 bool CronScheduler::addDailyJob(const char *name,
@@ -41,8 +41,8 @@ void CronScheduler::registerAlarms(AlarmHandler &alarmHandler) const {
 bool CronScheduler::runDue(const DateTime &now, uint8_t batteryPercent) {
     bool executed = false;
 
-    // DateTime::year est un offset depuis 2000 (voir DateTime.h).
-    // L'encodage inclut l'année pour éviter les collisions entre années.
+    // DateTime::year is an offset since 2000 (see DateTime.h).
+    // The encoding includes the year to avoid collisions across years.
     const int dayKey = static_cast<int>(now.year) * 512
                      + static_cast<int>(now.month) * 32
                      + static_cast<int>(now.day);
@@ -63,8 +63,8 @@ bool CronScheduler::runDue(const DateTime &now, uint8_t batteryPercent) {
             continue;
         }
 
-        // Marquer avant l'appel : évite une double exécution si la tâche
-        // provoque un redémarrage ou si le réveil est répété à la même minute.
+        // Mark before the call: avoids a double run if the task triggers a
+        // reboot or if the wake-up is repeated at the same minute.
         cronLastRunDay[job.slot] = dayKey;
 
         ESP_LOGI("CronScheduler", "Executing job '%s'", job.name);

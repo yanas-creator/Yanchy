@@ -40,7 +40,7 @@ private:
     void runConfigPortal();
 
     ArduinoNvs *_nvs;
-    std::string _status;   // message affiché pendant le portail
+    std::string _status;   // message shown while the portal runs
 };
 
 #endif

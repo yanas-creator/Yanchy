@@ -33,7 +33,7 @@ Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const S
 #if PRIVATE == 1
     Private::includeFaces(&_faces, display);
 #endif
-    // En dernier : n'ajoute pas de décalage aux indices déjà enregistrés en NVS ("watchface")
+    // Added last: do not shift the indices already stored in NVS ("watchface")
     _faces.emplace_back(std::make_unique<AnalogFace>(display));
 }
 
@@ -55,8 +55,8 @@ void Screen::update(bool partial) {
 
 /*
 void Screen::update(bool partial) {
-    // 🛡️ SÉCURITÉ MATÉRIELLE : Brève pause de stabilisation SPI pour éviter les conflits d'affichage
-    // (GxEPD2 gère ses propres états internes, un court délai évite de saturer le buffer en navigation rapide)
+    // Hardware safety: brief SPI stabilization pause to avoid display glitches
+    // (GxEPD2 manages its own internal states; a short delay avoids saturating the buffer during fast navigation)
     delay(15);
 
     _display->setFullWindow();
@@ -75,20 +75,20 @@ void Screen::update(bool partial) {
 
 // ./Screen.cpp
 void Screen::updateWithMessage(const std::string& title, const std::string& description, bool partial) {
-    // Sauvegarde les valeurs actuelles (optionnel, si tu veux restaurer après)
+    // Save current values (optional, in case you want to restore them later)
     std::string oldTitle = _screenInfo.title;
     std::string oldDesc = _screenInfo.description;
 
-    // Modifie temporairement les champs utilisés par les faces
+    // Temporarily modify the fields used by the faces
     const_cast<ScreenInfo&>(_screenInfo).title = title;
     const_cast<ScreenInfo&>(_screenInfo).description = description;
     const_cast<ScreenInfo&>(_screenInfo).menuVisible = true;
-    // Rafraîchit l'écran
+    // Refresh the screen
     update(partial);
 
-    // Optionnel : restaurer les anciennes valeurs après un délai ?
-    // → Pas nécessaire ici, car onSelectButtonPressed() se termine vite,
-    //   et le prochain updateMenu() écrasera ces valeurs de toute façon.
+    // Optional: restore the old values after a delay?
+    // → Not needed here, because onSelectButtonPressed() returns quickly,
+    //   and the next updateMenu() will overwrite these values anyway.
 }
 
 const std::vector<std::unique_ptr<AbstractFace>> &Screen::getFaces() const {

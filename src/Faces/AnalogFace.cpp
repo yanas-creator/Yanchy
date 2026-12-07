@@ -26,7 +26,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 static const float PI_F = 3.14159265f;
 
-// Écrit un texte centré horizontalement sur l'écran 200x200, ligne de base à baselineY
+// Draw text horizontally centered on the 200x200 screen, baseline at baselineY
 static void drawCenteredText(Adafruit_GFX *display, const GFXfont *font, const char *text, int16_t baselineY) {
     int16_t x1, y1;
     uint16_t w, h;
@@ -43,7 +43,7 @@ AnalogFace::AnalogFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display)
     : AbstractFace(display), _styledDisplay(new GreyStyle(display)) {
 }
 
-// Jour de la semaine, 0 = dimanche (calculé : ne dépend pas du champ dayOfTheWeek)
+// Day of week, 0 = Sunday (computed: does not depend on the dayOfTheWeek field)
 int AnalogFace::weekdayOf(int year, int month, int day) {
     static const int t[12] = {0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4};
     if (month < 1 || month > 12) return 0;
@@ -53,12 +53,12 @@ int AnalogFace::weekdayOf(int year, int month, int day) {
 
 void AnalogFace::draw(const ScreenInfo &screenInfo) {
     if (screenInfo.menuVisible) {
-        // Horloge réduite dans la partie haute (le menu occupe y >= 122)
+        // Clock shrunk in the upper part (the menu occupies y >= 122)
         drawClock(screenInfo, 100, 59, 54, true);
         drawMenu(screenInfo);
     } else {
-        // Horloge un peu plus petite et remontée : le bas (y >= 170) est pris par
-        // le podomètre et la batterie, comme sur DefaultFace
+        // Clock slightly smaller and raised: the bottom (y >= 170) is taken by
+        // the pedometer and battery, as on DefaultFace
         drawClock(screenInfo, 100, 85, 81, false);
         drawSteps(screenInfo.steps);
         drawBattery(screenInfo.battery);
@@ -67,14 +67,14 @@ void AnalogFace::draw(const ScreenInfo &screenInfo) {
 
 void AnalogFace::drawClock(const ScreenInfo &screenInfo, int16_t cx, int16_t cy, int16_t r, bool compact) {
     const DateTime &t = screenInfo.time;
-    // Valeurs de la RTC corrompues : on se replie sur 0 plutôt que de dessiner n'importe quoi
+    // Corrupted RTC values: fall back to 0 rather than drawing garbage
     const int hour = t.hour < 24 ? t.hour : 0;
     const int minute = t.minute < 60 ? t.minute : 0;
 
     drawDial(cx, cy, r, compact);
 
     if (!compact) {
-        // Cloche d'alarme au-dessus du centre, date en dessous
+        // Alarm bell above the center, date below
         if (screenInfo.hasAlarm) {
 //            _display->drawBitmap(cx - BELL_IMAGE_WIDTH / 2, cy - (int16_t)(0.38f * r) - BELL_IMAGE_HEIGHT / 2,
 //                                 resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, GxEPD_WHITE);
@@ -85,7 +85,7 @@ void AnalogFace::drawClock(const ScreenInfo &screenInfo, int16_t cx, int16_t cy,
         drawDate(t, cx, cy + (int16_t)(0.38f * r));
     }
 
-    // Aiguilles : angle 0° = midi, sens horaire
+    // Hands: angle 0° = noon, clockwise
     const float minuteAngle = minute * 6.0f;
     const float hourAngle = ((hour % 12) + minute / 60.0f) * 30.0f;
 
@@ -94,14 +94,14 @@ void AnalogFace::drawClock(const ScreenInfo &screenInfo, int16_t cx, int16_t cy,
     const float hourW = compact ? 5.0f : 7.0f;
     const float minW = compact ? 3.0f : 4.5f;
     const float tail = 0.12f * r;
-    const float outline = compact ? 2.0f : 4.0f;   // liseré noir qui détache l'aiguille du cadran
+    const float outline = compact ? 2.0f : 4.0f;   // black outline separating the hand from the dial
 
     drawHand(cx, cy, hourAngle, tail + outline / 2, hourLen + outline / 2, hourW + outline, GxEPD_BLACK);
     drawHand(cx, cy, hourAngle, tail, hourLen, hourW, GxEPD_WHITE);
     drawHand(cx, cy, minuteAngle, tail + outline / 2, minLen + outline / 2, minW + outline, GxEPD_BLACK);
     drawHand(cx, cy, minuteAngle, tail, minLen, minW, GxEPD_WHITE);
 
-    // Moyeu central
+    // Central hub
     const int16_t hub = compact ? 4 : 6;
     _display->fillCircle(cx, cy, hub, GxEPD_WHITE);
     _display->fillCircle(cx, cy, compact ? 1 : 2, GxEPD_BLACK);
@@ -118,12 +118,12 @@ void AnalogFace::drawDial(int16_t cx, int16_t cy, int16_t r, bool compact) {
         const float s = sinf(a), c = -cosf(a);
         const bool isHour = (i % 5 == 0);
         const float len = isHour ? hourTick : minTick;
-        const float r0 = (float)r - 2.0f;           // juste à l'intérieur du cercle
+        const float r0 = (float)r - 2.0f;           // just inside the circle
         const float r1 = r0 - len;
         const int16_t x0 = cx + (int16_t)lroundf(s * r0), y0 = cy + (int16_t)lroundf(c * r0);
         const int16_t x1 = cx + (int16_t)lroundf(s * r1), y1 = cy + (int16_t)lroundf(c * r1);
         if (isHour) {
-            // Repère d'heure épais : 2 lignes parallèles décalées d'un pixel
+            // Thick hour tick: 2 parallel lines offset by one pixel
             _display->drawLine(x0, y0, x1, y1, GxEPD_WHITE);
             _display->drawLine(x0 + 1, y0, x1 + 1, y1, GxEPD_WHITE);
             if (!compact) _display->drawLine(x0, y0 + 1, x1, y1 + 1, GxEPD_WHITE);
@@ -144,7 +144,7 @@ void AnalogFace::drawDial(int16_t cx, int16_t cy, int16_t r, bool compact) {
     drawNumeral("9", cx - (int16_t)rn, cy);
 }
 
-// Texte centré sur (x, y)
+// Text centered on (x, y)
 void AnalogFace::drawNumeral(const char *text, int16_t x, int16_t y) {
     int16_t x1, y1;
     uint16_t w, h;
@@ -168,7 +168,7 @@ void AnalogFace::drawDate(const DateTime &time, int16_t cx, int16_t cy) {
     drawNumeral(buf, cx, cy);
 }
 
-// Podomètre : identique à DefaultFace (icône, nombre de pas, jauge de l'objectif de 10000 pas)
+// Pedometer: same as DefaultFace (icon, step count, gauge toward the 10000-step goal)
 void AnalogFace::drawSteps(uint32_t steps) {
     char buf[16];
     snprintf(buf, sizeof(buf), "%lu", (unsigned long)steps);
@@ -183,7 +183,7 @@ void AnalogFace::drawSteps(uint32_t steps) {
     _display->fillRect(35, 192, (int16_t)(barSteps * 50 / 10000), 5, GxEPD_WHITE);
 }
 
-// Batterie : identique à DefaultFace (icône, jauge grisée, pourcentage à gauche)
+// Battery: same as DefaultFace (icon, greyed gauge, percentage on the left)
 void AnalogFace::drawBattery(uint8_t battery) {
     char buf[8];
     int16_t x, y;
@@ -199,13 +199,13 @@ void AnalogFace::drawBattery(uint8_t battery) {
     _display->print(buf);
 }
 
-// Aiguille en forme de flèche : corps rectangulaire + pointe, avec un petit "contrepoids" arrière
+// Arrow-shaped hand: rectangular body + tip, with a small rear "counterweight"
 void AnalogFace::drawHand(int16_t cx, int16_t cy, float angleDeg, float tail, float length, float width, uint16_t color) {
     const float a = angleDeg * PI_F / 180.0f;
-    const float dx = sinf(a), dy = -cosf(a);     // direction de l'aiguille
-    const float px = cosf(a), py = sinf(a);      // perpendiculaire
+    const float dx = sinf(a), dy = -cosf(a);     // hand direction
+    const float px = cosf(a), py = sinf(a);      // perpendicular
     const float hw = width / 2.0f;
-    const float shoulder = length * 0.86f;       // début de la pointe
+    const float shoulder = length * 0.86f;       // start of the tip
 
     auto pt = [&](float along, float side, int16_t &x, int16_t &y) {
         x = cx + (int16_t)lroundf(dx * along + px * side);
@@ -224,7 +224,7 @@ void AnalogFace::drawHand(int16_t cx, int16_t cy, float angleDeg, float tail, fl
     _display->fillTriangle(s1x, s1y, s2x, s2y, tipx, tipy, color);
 }
 
-// Même boîte de menu que DefaultFace
+// Same menu box as DefaultFace
 void AnalogFace::drawMenu(const ScreenInfo &screenInfo) {
     int16_t x, y;
     uint16_t w, h;
@@ -232,14 +232,14 @@ void AnalogFace::drawMenu(const ScreenInfo &screenInfo) {
     _display->fillRect(0, 122, 200, 78, GxEPD_BLACK);
     _display->fillRoundRect(3, 125, 194, 72, 5, GxEPD_WHITE);
 
-    // Titre
+    // Title
     _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
     _display->setTextColor(GxEPD_BLACK);
     _display->getTextBounds(screenInfo.title.c_str(), 0, 0, &x, &y, &w, &h);
     _display->setCursor(static_cast<int16_t>(100 - (w / 2)), 147);
     _display->print(screenInfo.title.c_str());
 
-    // Graphismes propres à l'option (jauge, icônes, plein écran...)
+    // Option-specific graphics (gauge, icons, full screen...)
     if (screenInfo.currentOption != nullptr && !screenInfo.title.empty()) {
         _display->setTextColor(GxEPD_BLACK);
         screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true);

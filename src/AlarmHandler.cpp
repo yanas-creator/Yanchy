@@ -30,13 +30,13 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 AlarmHandler::AlarmHandler(SmallRTC *smallRTC, BMA423 *accel, bool *accelStatus, ArduinoNvs *nvs) :
     _smallRTC(smallRTC), _accel(accel), _accelStatus(accelStatus), _nvs(nvs)
 {
-    // Les alarmes système seront chargées au premier handle() / setNextAlarm()
-    // une fois SettingsHelper::setNvs() appelé (après _nvs.begin()).
+    // System alarms will be loaded on the first handle() / setNextAlarm()
+    // once SettingsHelper::setNvs() has been called (after _nvs.begin()).
     reloadSystemAlarms();
 }
 
 void AlarmHandler::reloadSystemAlarms() {
-    // Retirer les anciennes alarmes système (heure de début / fin de sommeil)
+    // Remove old system alarms (sleep start / end times)
     for (auto it = _alarms.begin(); it != _alarms.end(); ) {
         if (it->second.system) {
             it = _alarms.erase(it);
@@ -112,8 +112,8 @@ void AlarmHandler::setNextAlarm(const DateTime &screenTime) {
     tmElements_t rtcTm;
     _smallRTC->read(rtcTm);
 
-    // Copie explicite : DateTime et tmElements_t partagent le même layout
-    // (7 × uint8_t : s, m, h, wday, day, month, year) mais on n'y compte pas dessus.
+    // Explicit copy: DateTime and tmElements_t share the same layout
+    // (7 × uint8_t: s, m, h, wday, day, month, year) but we don't rely on it.
     DateTime utcTime;
     utcTime.second      = rtcTm.Second;
     utcTime.minute      = rtcTm.Minute;

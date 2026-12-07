@@ -33,8 +33,8 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "CronScheduler.h"
 
 struct StepHistory {
-    uint32_t steps[7] = {0}; // [0] = aujourd'hui, [1] = hier, ..., [6] = il y a 6 jours
-    uint16_t lastSavedDay = 0; // jour julien de la dernière sauvegarde (pour détection de changement de jour)
+    uint32_t steps[7] = {0}; // [0] = today, [1] = yesterday, ..., [6] = 6 days ago
+    uint16_t lastSavedDay = 0; // Julian day of the last save (for day-change detection)
 };
 
 class Yanchy {
@@ -56,7 +56,7 @@ public:
 private:
     void handleWakeUp(esp_sleep_wakeup_cause_t reason);
     void deepSleep();
-    // Boucles actives sans deep-sleep tant que le jeu est ouvert.
+    // Active loops without deep sleep while a game is open.
     void runPongLoop();
     void runSnakeLoop();
     void runTetrisLoop();

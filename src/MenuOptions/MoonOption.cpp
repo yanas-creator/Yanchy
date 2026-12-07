@@ -18,16 +18,16 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 */
 #include "MoonOption.h"
-#include "Yanchy.h" // ← Inclure la définition complète
+#include "Yanchy.h" // include the full definition
 #include "resources.h"
 #include "MoonIcons32.h"
 #include "moonPhaser.h"
 
-extern Yanchy yanchy; // ← Déclaration ici, après l'inclusion
+extern Yanchy yanchy; // declaration here, after the include
 MoonPhaser moonP;
 
 std::string MoonOption::getDescription(const StackPage& stackPage) {
-    return ""; // ou "Current moon phase" si tu veux un texte
+    return ""; // or "Current moon phase" if you want some text
 }
 
 void MoonOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
@@ -51,23 +51,23 @@ void MoonOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool
     int32_t second = yanchy.getScreenInfo().time.second;
 
     moonPhase = moonP.moonPhase(year, month, day, hour, minute, second);
-    if (moonPhase < 0 || moonPhase > 7) moonPhase = 0; // Sécurité anti-débordement
+    if (moonPhase < 0 || moonPhase > 7) moonPhase = 0; // Overflow safety
 
     const uint8_t* icon = (const uint8_t*)pgm_read_ptr(&MOON_ICONS_32[moonPhase]);
 
-    // Ajustement des positions relatives par rapport au coin supérieur gauche de la boîte (x=3, y=125)
-    // On centre l'icône sur la gauche de la boîte et le texte sur la droite.
+    // Position adjustments relative to the top-left corner of the box (x=3, y=125)
+    // The icon is centered on the left of the box and the text on the right.
     int16_t iconX = x + 15;
-    int16_t iconY = y + (72 - 32) / 2; // Centré verticalement dans la hauteur de 72px
+    int16_t iconY = y + (72 - 32) / 2; // Vertically centered in the 72px height
 
-    // Cercle de fond pour l'icône de la lune
+    // Background circle for the moon icon
     display->fillCircle(iconX + 16, iconY + 16, 18, GxEPD_BLACK);
-    // Icône 32x32 de la lune
+    // 32x32 moon icon
     display->drawBitmap(iconX, iconY, icon, 32, 32, GxEPD_WHITE);
 
-    // Texte de la phase de lune positionné proprement à droite de l'icône
+    // Moon phase text neatly positioned to the right of the icon
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
     display->setTextColor(GxEPD_BLACK);
-    display->setCursor(iconX + 50, iconY + 30); // Aligné verticalement au milieu de l'icône
+    display->setCursor(iconX + 50, iconY + 30); // Vertically aligned with the icon's middle
     display->print(moonPhaseText[moonPhase]);
 }

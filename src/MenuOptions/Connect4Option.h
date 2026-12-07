@@ -27,16 +27,16 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 class ArduinoNvs;
 
-// Puissance 4 contre la montre (ecran 200x200), au tour par tour.
+// Connect 4 against the watch (200x200 screen), turn-based.
 //
-//   Prev          : colonne a gauche
-//   Next          : colonne a droite
-//   Select        : lacher le jeton (ou nouvelle partie apres la fin)
-//   Prev + Next   : changer la difficulte (Easy / Medium / Hard)
-//   Back          : quitter (la partie est conservee en RTC)
+//   Prev          : column to the left
+//   Next          : column to the right
+//   Select        : drop the token (or new game after the end)
+//   Prev + Next   : change difficulty (Easy / Medium / Hard)
+//   Back          : quit (the game is kept in RTC)
 //
-// Le joueur est le jeton plein, la montre le jeton creux.
-// Le premier joueur alterne a chaque partie.
+// The player is the filled token, the watch the hollow one.
+// The first player alternates each game.
 class Connect4Option : public AbstractOption {
 public:
     explicit Connect4Option(ArduinoNvs *nvs);
@@ -50,7 +50,7 @@ public:
     void onBackButtonPressed() override;
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
-    // Appui simultane Prev+Next : change la difficulte.
+    // Simultaneous Prev+Next press: change difficulty.
     bool onPrevNextPressed();
 
     static bool isRunning();
@@ -90,7 +90,7 @@ private:
     RTC_DATA_ATTR static bool     _humanStarts;
     RTC_DATA_ATTR static bool     _started;
     RTC_DATA_ATTR static bool     _active;
-    RTC_DATA_ATTR static bool     _showHelp;   // ecran d'aide affiche a l'entree
+    RTC_DATA_ATTR static bool     _showHelp;   // help screen shown on entry
     RTC_DATA_ATTR static bool     _loaded;
 };
 

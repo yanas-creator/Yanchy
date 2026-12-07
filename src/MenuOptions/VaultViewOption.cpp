@@ -26,15 +26,15 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 static const char *TAG = "Vault-View";
 static const char *NVS_KEY = "vault";
 
-// Séquence de déverrouillage : S = Select, P = Prev, N = Next (uniquement ces lettres).
-// Plus elle est longue, mieux c'est : 4 touches parmi 3 = seulement 81 combinaisons.
-// Back n'en fait jamais partie : il quitte toujours l'écran.
+// Unlock sequence: S = Select, P = Prev, N = Next (only these letters).
+// The longer it is, the better: 4 keys among 3 = only 81 combinations.
+// Back is never part of it: it always leaves the screen.
 static const char *VAULT_CODE = "PPNPSP";
 
-// Mise en page (écran 200x200, police sans accents : ASCII 0x20-0x7E)
+// Layout (200x200 screen, font without accents: ASCII 0x20-0x7E)
 static const int16_t MARGIN_X       = 4;
 static const int16_t TEXT_MAX_W     = 200 - 2 * MARGIN_X;
-// Police du texte. Pour changer la taille, ajuster les 3 valeurs ensemble :
+// Text font. To change the size, adjust the 3 values together:
 //   REGULAR_8  : FIRST_BASELINE 12, LINE_STEP 14, LINES_PER_PAGE 12
 //   REGULAR_10 : FIRST_BASELINE 14, LINE_STEP 17, LINES_PER_PAGE 10
 //   REGULAR_12 : FIRST_BASELINE 17, LINE_STEP 21, LINES_PER_PAGE 8
@@ -68,8 +68,8 @@ std::string VaultViewOption::getDescription(const StackPage &stackPage) {
     return "Show stored text";
 }
 
-// Saisie d'une touche de la séquence. Le résultat n'est révélé qu'une fois la
-// séquence complète saisie (sinon chaque touche dirait si le début est bon).
+// Enter one key of the sequence. The result is only revealed once the
+// complete sequence is entered (otherwise each key would reveal whether the start is correct).
 void VaultViewOption::pressKey(char key) {
     if (!_active || _unlocked) return;
 
@@ -87,7 +87,7 @@ void VaultViewOption::pressKey(char key) {
         } else {
             _wrong = true;
             _fails++;
-            // Délai supprimé pour un enchaînement immédiat
+            // Delay removed for immediate chaining
         }
         _seqPos = 0;
         _seqBad = false;
@@ -114,7 +114,7 @@ void VaultViewOption::onPrevButtonPressed() {
 
 bool VaultViewOption::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
-        // Entrée dans l'option : toujours verrouillé au départ
+        // Entering the option: always locked at start
         _active = true;
         _unlocked = false;
         _seqPos = 0;
@@ -125,7 +125,7 @@ bool VaultViewOption::onSelectButtonPressed(const StackPage &stackPage) {
         return true;
     }
     if (_active && _unlocked) {
-        _dark = !_dark;     // Select : inverse les couleurs du texte
+        _dark = !_dark;     // Select: inverts the text colors
     } else {
         pressKey('S');
     }
@@ -151,12 +151,12 @@ void VaultViewOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y,
     }
 }
 
-// Écran verrouillé : cadenas fermé + une pastille par touche saisie
+// Locked screen: closed padlock + one dot per entered key
 void VaultViewOption::drawLock(Adafruit_GFX *display) {
     display->fillScreen(GxEPD_BLACK);
     display->setTextWrap(false);
 
-    // Pastilles de progression (en haut)
+    // Progress dots (at the top)
     const int len = (int)strlen(VAULT_CODE);
     const int shown = _seqPos < len ? _seqPos : len;
     const int dotStep = 16;
@@ -165,19 +165,19 @@ void VaultViewOption::drawLock(Adafruit_GFX *display) {
         display->fillCircle(startX + i * dotStep, 28, 5, GxEPD_WHITE);
     }
 
-    // Anse : anneau + deux montants
+    // Shackle: ring + two uprights
     display->fillCircle(100, 82, 30, GxEPD_WHITE);
     display->fillCircle(100, 82, 18, GxEPD_BLACK);
     display->fillRect(70, 82, 12, 22, GxEPD_WHITE);
     display->fillRect(118, 82, 12, 22, GxEPD_WHITE);
     display->fillRect(82, 82, 36, 22, GxEPD_BLACK);
 
-    // Corps + trou de serrure
+    // Body + keyhole
     display->fillRoundRect(58, 104, 84, 64, 8, GxEPD_WHITE);
     display->fillCircle(100, 130, 8, GxEPD_BLACK);
     display->fillRect(96, 134, 8, 20, GxEPD_BLACK);
 
-    // Texte centré en bas
+    // Text centered at the bottom
     const char *msg = _wrong ? "Wrong code" : "Locked";
     int16_t x1, y1;
     uint16_t w, h;
@@ -188,10 +188,10 @@ void VaultViewOption::drawLock(Adafruit_GFX *display) {
     display->print(msg);
 }
 
-// La police n'a que l'ASCII : on remplace les accents courants (UTF-8) par leur
-// équivalent sans accent. Le texte stocké en NVS reste intact.
+// The font only has ASCII: replace common accented characters (UTF-8) with their
+// unaccented equivalents. The text stored in NVS stays intact.
 std::string VaultViewOption::foldToAscii(const char *s) {
-    // U+00C0..U+00FF (lead byte 0xC3, 2e octet 0x80..0xBF)
+    // U+00C0..U+00FF (lead byte 0xC3, second byte 0x80..0xBF)
     static const char *LATIN1[64] = {
         "A","A","A","A","A","A","AE","C","E","E","E","E","I","I","I","I",
         "D","N","O","O","O","O","O","x","O","U","U","U","U","Y","Th","ss",
@@ -212,7 +212,7 @@ std::string VaultViewOption::foldToAscii(const char *s) {
         } else if (c == 0xC5 && (p[1] == 0x93 || p[1] == 0x92)) {      // œ Œ
             out += (p[1] == 0x93) ? "oe" : "OE";
             p += 2;
-        } else if (c == 0xE2 && p[1] == 0x80 && p[2]) {                // ponctuation
+        } else if (c == 0xE2 && p[1] == 0x80 && p[2]) {                // punctuation
             switch (p[2]) {
                 case 0x98: case 0x99: out += '\''; break;               // ‘ ’
                 case 0x9C: case 0x9D: out += '"';  break;               // “ ”
@@ -225,7 +225,7 @@ std::string VaultViewOption::foldToAscii(const char *s) {
             out += "EUR";
             p += 3;
         } else {
-            // Autre séquence UTF-8 : on saute l'octet de tête et ses suites
+            // Other UTF-8 sequence: skip the lead byte and its continuations
             p++;
             while ((*p & 0xC0) == 0x80) p++;
         }
@@ -233,7 +233,7 @@ std::string VaultViewOption::foldToAscii(const char *s) {
     return out;
 }
 
-// Retour à la ligne par mots ; \n respectés ; mots trop longs coupés.
+// Word wrapping; \n preserved; words too long are cut.
 void VaultViewOption::wrapText(Adafruit_GFX *display, const std::string &text,
                                int16_t maxW, std::vector<std::string> &lines) {
     auto widthOf = [&](const std::string &s) -> int {
@@ -254,7 +254,7 @@ void VaultViewOption::wrapText(Adafruit_GFX *display, const std::string &text,
                 lines.push_back(line);
                 line.clear();
             }
-            // Mot seul plus large que l'écran : découpe en morceaux
+            // Single word wider than the screen: split into chunks
             while (word.size() > 1 && widthOf(word) > maxW) {
                 size_t n = word.size();
                 while (n > 1 && widthOf(word.substr(0, n)) > maxW) n--;

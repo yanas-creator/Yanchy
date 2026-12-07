@@ -35,17 +35,17 @@ void DefaultFace::draw(const ScreenInfo &screenInfo) {
     drawSteps(screenInfo.steps);
 
     if (screenInfo.menuVisible) {
-        // 1. Fond du menu
+        // 1. Menu background
         _styledDisplay->fillRect(0, 122, 200, 78, GxEPD_BLACK);
         _styledDisplay->fillRoundRect(3, 125, 194, 72, 5, GxEPD_WHITE);
 
-        // 2. Dessin des éléments graphiques de l'option EN PREMIER (ex: jauge du timer, icônes)
+        // 2. Draw the option's graphical elements FIRST (e.g. timer gauge, icons)
         if (screenInfo.currentOption != nullptr && !screenInfo.title.empty()) {
             _styledDisplay->setTextColor(GxEPD_BLACK);
             screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true);
         }
 
-        // 3. Dessin du titre et de la description EN DERNIER pour garantir qu'ils restent visibles
+        // 3. Draw the title and description LAST to guarantee they stay visible
         drawMenuTitle(screenInfo.title);
         drawMenuDescription(screenInfo.description);
     }
@@ -58,14 +58,14 @@ void DefaultFace::draw(const ScreenInfo &screenInfo) {
     drawSteps(screenInfo.steps);
 
     if (screenInfo.menuVisible) {
-        // 1. Fond du menu principal
+        // 1. Main menu background
         _styledDisplay->fillRect(0, 122, 200, 78, GxEPD_BLACK);
         _styledDisplay->fillRoundRect(3, 125, 194, 72, 5, GxEPD_WHITE);
 
-        // 2. Dessin du titre général du menu en haut de la boîte
+        // 2. Draw the general menu title at the top of the box
         drawMenuTitle(screenInfo.title);
 
-        // 3. Dessin de l'option spécifique (qui dessine ses propres infos/graphismes)
+        // 3. Draw the specific option (which draws its own info/graphics)
         if (screenInfo.currentOption != nullptr && !screenInfo.title.empty()) {
             _styledDisplay->setTextColor(GxEPD_BLACK);
             screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true);
@@ -91,15 +91,15 @@ void DefaultFace::drawTime(const DateTime &time, bool hasAlarm) {
     int day   = time.day;
     int wday  = time.dayOfTheWeek;
 
-    // --- SÉCURISATION CONTRE LES VALEURS CORROMPUES (Anti-Crash) ---
+    // --- PROTECTION AGAINST CORRUPTED VALUES (Anti-Crash) ---
     if (month < 0 || month > 11) {
-        month = 0; // Par défaut Janvier si la RTC renvoie n'importe quoi
+        month = 0; // Default to January if the RTC returns garbage
     }
     if (wday < 0 || wday > 6) {
-        wday = 0;  // Par défaut Dimanche
+        wday = 0;  // Default to Sunday
     }
     if (day < 1 || day > 31) {
-        day = 1;   // Évite le jour 0 qui fait paniquer mktime
+        day = 1;   // Avoid day 0 which makes mktime panic
     }
     // ----------------------------------------------------------------
 
@@ -135,7 +135,7 @@ void DefaultFace::drawTime(const DateTime &time, bool hasAlarm) {
     _styledDisplay->setTextColor(GxEPD_WHITE);
     _styledDisplay->print(buffer);
 
-    // --- BLINDAGE DU CALCUL DU NUMÉRO DE SEMAINE ISO ---
+    // --- HARDENED ISO WEEK NUMBER COMPUTATION ---
     struct tm tm_time = {0};
     tm_time.tm_year  = year - 1900;
     tm_time.tm_mon   = month;
@@ -143,13 +143,13 @@ void DefaultFace::drawTime(const DateTime &time, bool hasAlarm) {
     tm_time.tm_hour  = time.hour;
     tm_time.tm_min   = time.minute;
     tm_time.tm_sec   = time.second;
-    tm_time.tm_isdst = -1; // Laisse le système calculer l'heure d'été locale
+    tm_time.tm_isdst = -1; // Let the system compute local DST
 
-    char weekStr[4] = "00"; // Valeur par défaut en cas d'échec
+    char weekStr[4] = "00"; // Default value on failure
     
-    // On n'appelle strftime QUE si mktime valide la structure avec succès
+    // Only call strftime if mktime validated the structure successfully
     if (mktime(&tm_time) != (time_t)-1) {
-        strftime(weekStr, sizeof(weekStr), "%V", &tm_time); // %V = semaine ISO (01-53)
+        strftime(weekStr, sizeof(weekStr), "%V", &tm_time); // %V = ISO week (01-53)
     }
 
     _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);

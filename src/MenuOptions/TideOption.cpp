@@ -51,7 +51,7 @@ bool TideOption::onSelectButtonPressed(const StackPage& stackPage) {
     yanchy.getScreen().update(true);
 
     if (!stackPage.selected) {
-        computeTideState();   // calcul uniquement à l'entrée plein écran
+        computeTideState();   // computed only on full-screen entry
         _active = true;
         return true;
     }
@@ -67,7 +67,7 @@ bool TideOption::isRunning() {
 }
 
 // ---------------------------------------------------------------------------
-// Conversion DateTime Yanchy → time_t (UTC direct)
+// Yanchy DateTime → time_t conversion (direct UTC)
 // ---------------------------------------------------------------------------
 time_t TideOption::toEpochUTC(const DateTime& dt) {
     tmElements_t tm;
@@ -114,7 +114,7 @@ void TideOption::computeTideState() {
     _morningCoefficient = ti.morningCoefficient;
     _afternoonCoefficient =  ti.afternoonCoefficient;
 
-    // Événements hier / aujourd'hui / demain (heures relatives à minuit du jour courant)
+    // Yesterday / today / tomorrow events (hours relative to midnight of the current day)
     struct Ev { float t; bool peak; };
     Ev evs[24];
     int nEv = 0;
@@ -126,7 +126,7 @@ void TideOption::computeTideState() {
         return d;
     };
 
-    // Hier
+    // Yesterday
     int y0 = year, m0 = month, d0 = day - 1;
     if (d0 < 1) {
         m0--;
@@ -137,18 +137,18 @@ void TideOption::computeTideState() {
     for (int i = 0; i < ti0.numEvents && nEv < 24; i++)
         evs[nEv++] = { ti0.events[i].time - 24.0f, ti0.events[i].isPeak };
 
-    // Aujourd'hui
+    // Today
     for (int i = 0; i < ti.numEvents && nEv < 24; i++)
         evs[nEv++] = { ti.events[i].time, ti.events[i].isPeak };
 
-    // Demain
+    // Tomorrow
     int y2 = year, m2 = month, d2 = day + 1;
     if (d2 > daysInMonth(y2, m2)) { d2 = 1; m2++; if (m2 > 12) { m2 = 1; y2++; } }
     TideInfo ti2 = tides(y2, m2, d2);
     for (int i = 0; i < ti2.numEvents && nEv < 24; i++)
         evs[nEv++] = { ti2.events[i].time + 24.0f, ti2.events[i].isPeak };
 
-    // Trier par temps croissant (insertion, n petit)
+    // Sort by ascending time (insertion, small n)
     for (int i = 1; i < nEv; i++) {
         Ev key = evs[i];
         int j = i - 1;
@@ -159,7 +159,7 @@ void TideOption::computeTideState() {
         evs[j + 1] = key;
     }
 
-    // Dernière et prochaine extrémité (tous types)
+    // Last and next extremum (all types)
     float lastT = -1e9f, nextT = 1e9f;
     bool lastPeak = false, nextPeak = false;
     float lastHigh = -1e9f, nextHigh = 1e9f;
@@ -184,7 +184,7 @@ void TideOption::computeTideState() {
     if (lastLow  < -1e8f) lastLow  = nextLow  - 12.42f;
     if (nextLow  >  1e8f) nextLow  = lastLow  + 12.42f;
 
-    // Cycle en cours (demi-période de l'aiguille) :
+    // Current cycle (half-period of the needle):
     float period = nextHigh - lastHigh;
     if (period < 6.0f || period > 15.0f) period = 12.42f;
     float elapsed = nowH - lastHigh;
@@ -199,10 +199,10 @@ void TideOption::computeTideState() {
         return t;
     };
 
-    // CORRECTION APPORTÉE ICI :
-    // On conserve votre logique (Alternance selon la phase du cycle) 
-    // mais sécurisée pour éviter les valeurs par défaut aberrantes (comme 00:30)
-    // en vérifiant que lastHigh / lastLow ont bien trouvé une valeur valide.
+    // FIX APPLIED HERE:
+    // Keeps the original logic (alternation based on the cycle phase)
+    // but hardened to avoid absurd default values (like 00:30) by checking
+    // that lastHigh / lastLow actually found a valid value.
     if (phase < 0.5f) {
         _nextHighHours = mod24(lastHigh > -1e8f ? lastHigh : (nextHigh - 12.42f));
         _nextLowHours  = mod24(nextLow  <  1e8f ? nextLow  : (lastLow  + 12.42f));
@@ -218,7 +218,7 @@ void TideOption::computeTideState() {
 }
 
 // ---------------------------------------------------------------------------
-// Dessin de l'horloge classique (plein écran 200×200 - Style fond noir)
+// Classic clock drawing (full screen 200×200 — black background style)
 // ---------------------------------------------------------------------------
 void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
     display->fillScreen(GxEPD_BLACK);
@@ -232,7 +232,7 @@ void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
     int16_t x1, y1;
     uint16_t w, h;
 
-    // --- MH : HH:mm centré au-dessus du cadran ---
+    // --- MH: HH:mm centered above the dial ---
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
     char highLabel[24];
     {
@@ -245,7 +245,7 @@ void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
     display->setCursor((200 - w) / 2, 30);
     display->print(highLabel);
 
-    // --- MB : HH:mm centré en-dessous du cadran ---
+    // --- MB: HH:mm centered below the dial ---
     char lowLabel[24];
     {
         int hh = (int)_nextLowHours;
@@ -257,7 +257,7 @@ void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
     display->setCursor((200 - w) / 2, 164);
     display->print(lowLabel);
 
-    // --- Station tout en bas (plus discret) ---
+    // --- Station at the very bottom (more discreet) ---
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
     const char* station = "Concarneau";
     display->getTextBounds(station, 0, 0, &x1, &y1, &w, &h);
@@ -265,24 +265,24 @@ void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
     display->print(station);
 
 
-   // --- Coefficients : Matin à gauche, Après-midi calé à droite ---
+   // --- Coefficients: Morning on the left, Afternoon aligned to the right ---
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
     char buf[16];
 
-    // Coefficient Matin à gauche (avec une petite marge de 10 pixels)
+    // Morning coefficient on the left (with a small 10-pixel margin)
     snprintf(buf, sizeof(buf), "%d", _morningCoefficient);
     display->setCursor(10, 194);
     display->print(buf);
 
-    // Coefficient Après-midi calé à droite (marge de 10 pixels par rapport au bord)
+    // Afternoon coefficient aligned to the right (10-pixel margin from the edge)
     snprintf(buf, sizeof(buf), "%d", _afternoonCoefficient);
     display->getTextBounds(buf, 0, 0, &x1, &y1, &w, &h);
     display->setCursor(200 - w - 10, 194);
     display->print(buf);
-    // --- Flèches circulaires tournantes avec pointes plus grandes ---
+    // --- Rotating circular arrows with larger heads ---
     int arrowRadius = radius + 7;
 
-    // Arc droit (descendant, s'arrête avant 06:00)
+    // Right arc (descending, stops before 06:00)
     for (float ang = -85.0f; ang <= 85.0f; ang += 1.0f) {
         float rad = ang * DEG_TO_RAD;
         int px = cx + (int)(arrowRadius * cosf(rad));
@@ -293,10 +293,10 @@ void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
         display->drawPixel(px + 2, py, GxEPD_WHITE);
         display->drawPixel(px, py + 2, GxEPD_WHITE);
     }
-    // Grande pointe de flèche en bas (pointe sur 06:00)
+    // Large arrowhead at the bottom (tip on 06:00)
     display->fillTriangle(cx, cy + arrowRadius, cx + 7, cy + arrowRadius - 7, cx + 9, cy + arrowRadius + 4, GxEPD_WHITE);
 
-    // Arc gauche (montant, s'arrête avant 12:00)
+    // Left arc (ascending, stops before 12:00)
     for (float ang = 100.0f; ang <= 265.0f; ang += 1.0f) {
         float rad = ang * DEG_TO_RAD;
         int px = cx + (int)(arrowRadius * cosf(rad));
@@ -307,10 +307,10 @@ void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
         display->drawPixel(px + 2, py, GxEPD_WHITE);
         display->drawPixel(px, py + 2, GxEPD_WHITE);
     }
-    // Grande pointe de flèche en haut (pointe sur 12:00)
+    // Large arrowhead at the top (tip on 12:00)
     display->fillTriangle(cx, cy - arrowRadius, cx - 7, cy - arrowRadius + 7, cx - 9, cy - arrowRadius - 4, GxEPD_WHITE);
 
-    // Repères (12 positions)
+    // Markers (12 positions)
     for (int i = 0; i < 12; i++) {
         float a = (i * 30.0f - 90.0f) * DEG_TO_RAD;
         float dx = cosf(a);
@@ -323,7 +323,7 @@ void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
         display->drawLine(px1, py1, px2, py2, GxEPD_WHITE);
     }
 
-    // --- Aiguille ---
+    // --- Needle ---
     float a = (_angleDeg - 90.0f) * DEG_TO_RAD;
     float length = 32.0f;
     float width  = 12.0f;
@@ -344,15 +344,15 @@ void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
 }
 
 // ---------------------------------------------------------------------------
-// Aperçu dans la boîte du menu (72 px de haut)
+// Preview in the menu box (72 px high)
 // ---------------------------------------------------------------------------
 void TideOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
     if (_active) {
-        // Données déjà calculées dans onSelectButtonPressed
+        // Data already computed in onSelectButtonPressed
         if (!_hasData) {
             computeTideState();
         }
         drawFullScreenClock(display);
     }
-    // Pas d'aperçu / pas de calcul dans la boîte du menu
+    // No preview / no computation in the menu box
 }

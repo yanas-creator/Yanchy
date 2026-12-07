@@ -89,7 +89,7 @@ static const char HTML_OK_B[] PROGMEM = R"rawliteral(
 </html>
 )rawliteral";
 
-// Assemble : début de page + logo commun (PortalLogo.h) + fin de page
+// Assemble: page head + common logo (PortalLogo.h) + page tail
 static String pageWithLogo(const char *head, const char *tail) {
     String page;
     page.reserve(strlen_P(head) + strlen_P(PORTAL_LOGO_SVG) + strlen_P(tail) + 1);
@@ -120,12 +120,12 @@ void GetQRCodeOption::runConfigPortal() {
 
     ESP_LOGI(TAG, "=== Demarrage portail QR ===");
 
-    // 1. Afficher le message AVANT de toucher au Wi-Fi
+    // 1. Show the message BEFORE touching the Wi-Fi
     _status = ">192.168.4.1";
     yanchy.updateMenu();
     yanchy.getScreen().update(true);   // partial update
 
-    // 2. SoftAP simple (comme la version qui marche)
+    // 2. Simple SoftAP (like the working version)
     ESP_LOGI(TAG, "Demarrage SoftAP '%s'...", AP_SSID);
     WiFi.mode(WIFI_AP);
     bool apOk = WiFi.softAP(AP_SSID);
@@ -139,7 +139,7 @@ void GetQRCodeOption::runConfigPortal() {
     if (!apOk) {
         ESP_LOGE(TAG, "Echec SoftAP");
         _status = "AP start failed";
-        // Pas d'update e-paper ici pour ne pas compliquer
+        // No e-paper update here to keep things simple
         delay(2000);
         _status.clear();
         WiFi.mode(WIFI_OFF);
@@ -153,12 +153,12 @@ void GetQRCodeOption::runConfigPortal() {
         server.send(200, "text/html", pageWithLogo(HTML_PAGE_A, HTML_PAGE_B));
     });
 
-    // POST pour supporter les vCard multi-lignes (GET tronque / casse les \n)
+    // POST to support multi-line vCards (GET truncates / breaks \n)
     server.on("/set", HTTP_POST, [this, &server]() {
         ESP_LOGI(TAG, "POST /set");
         if (server.hasArg("text")) {
             String text = server.arg("text");
-            // Garder les retours à la ligne de la vCard, juste strip début/fin
+            // Keep the vCard line breaks, just strip leading/trailing whitespace
             while (text.length() && (text[0] == ' ' || text[0] == '\r' || text[0] == '\n'))
                 text.remove(0, 1);
             while (text.length() && (text[text.length()-1] == ' ' || text[text.length()-1] == '\r' || text[text.length()-1] == '\n'))
@@ -175,7 +175,7 @@ void GetQRCodeOption::runConfigPortal() {
         }
     });
 
-    // Compat : ancien GET (URL / texte court)
+    // Compatibility: old GET (URL / short text)
     server.on("/set", HTTP_GET, [this, &server]() {
         ESP_LOGI(TAG, "GET /set");
         if (server.hasArg("text")) {

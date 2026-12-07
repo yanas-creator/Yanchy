@@ -18,8 +18,8 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 */
 // MoonIcons32.h
-// 8 phases lunaires réalistes en 32x32 pixels, 1-bit
-// Générées à partir d'un cercle parfait avec éclairage progressif
+// 8 realistic moon phases in 32x32 pixels, 1-bit
+// Generated from a perfect circle with progressive lighting
 #ifndef YANCHY_MOON_ICONS_32_H
 #define YANCHY_MOON_ICONS_32_H
 
@@ -164,7 +164,7 @@ const unsigned char MOON_WANING_GIBBOUS_IMAGE[] PROGMEM = {
 
 
 
-// Tableau des 8 phases
+// Table of the 8 phases
 const uint8_t* const MOON_ICONS_32[8] PROGMEM = {
     MOON_NEW_IMAGE,
     MOON_WAXING_CRESCENT_IMAGE,
@@ -173,6 +173,6 @@ const uint8_t* const MOON_ICONS_32[8] PROGMEM = {
     MOON_FULL_IMAGE,
     MOON_WANING_GIBBOUS_IMAGE,
     MOON_LAST_QUARTER_IMAGE,
-    MOON_WANING_CRESCENT_IMAGE  // 7: Dernier quartier
+    MOON_WANING_CRESCENT_IMAGE  // 7: Last quarter
 };
 #endif //YANCHY_MOON_ICONS_32_H

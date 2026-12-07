@@ -39,9 +39,9 @@ public:
     void onBackButtonPressed() override;
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
-    // true si la mesure est en cours (Select = start).
+    // True if the measurement is running (Select = start).
     static bool isRunning();
-    // true tant que l'ecran niveau est ouvert (boucle eveillee).
+    // True while the level screen is open (awake loop).
     static bool isActive();
 
 private:
@@ -51,8 +51,8 @@ private:
 
 private:
     BMA423* _accelerometer;
-    RTC_DATA_ATTR static bool _active;   // ecran plein ouvert
-    RTC_DATA_ATTR static bool _running;  // mesure en cours
+    RTC_DATA_ATTR static bool _active;   // full screen open
+    RTC_DATA_ATTR static bool _running;  // measurement running
     RTC_DATA_ATTR static int16_t _bubbleX;
     RTC_DATA_ATTR static int16_t _bubbleY;
 };

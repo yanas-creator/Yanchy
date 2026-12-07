@@ -27,19 +27,19 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 class ArduinoNvs;
 
-// Demineur 9x9 / 10 mines pour Watchy (ecran 200x200).
+// Minesweeper 9x9 / 10 mines for Watchy (200x200 screen).
 //
-//   Prev          : curseur a gauche (case precedente, ligne precedente au bord)
-//   Next          : curseur a droite (case suivante, ligne suivante au bord)
-//   Prev + Next   : curseur une ligne plus bas
-//   Next + Select : curseur une ligne plus haut
-//   Select        : decouvrir la case (sur un chiffre deja decouvert dont les
-//                   drapeaux sont corrects : decouvre les voisines)
-//   Prev + Select : poser / retirer un drapeau
-//   Back          : quitter (la partie est conservee en RTC)
+//   Prev          : cursor left (previous cell, previous row at the edge)
+//   Next          : cursor right (next cell, next row at the edge)
+//   Prev + Next   : cursor one row down
+//   Next + Select : cursor one row up
+//   Select        : reveal the cell (on an already revealed number whose
+//                   flags are correct: reveal the neighbors)
+//   Prev + Select : place / remove a flag
+//   Back          : quit (the game is kept in RTC)
 //
-// Le premier coup est toujours sur : les mines sont placees apres, en evitant
-// la case choisie et ses voisines.
+// The first move is always safe: mines are placed afterwards, avoiding
+// the chosen cell and its neighbors.
 class MinesweeperOption : public AbstractOption {
 public:
     explicit MinesweeperOption(ArduinoNvs *nvs);
@@ -53,11 +53,11 @@ public:
     void onBackButtonPressed() override;
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
-    // Appui simultane Prev+Next : curseur une ligne plus bas.
+    // Simultaneous Prev+Next press: cursor one row down.
     bool onPrevNextPressed();
 
-    // Appuis simultanes avec Select. Memes valeurs que SokobanOption::Chord
-    // (Prev+Select = 1, Next+Select = 2) : le dispatch se fait dans Menu.
+    // Simultaneous presses with Select. Same values as SokobanOption::Chord
+    // (Prev+Select = 1, Next+Select = 2): dispatch happens in Menu.
     enum Chord : uint8_t {
         CHORD_FLAG = 1,   // Prev + Select
         CHORD_UP   = 2    // Next + Select
@@ -77,7 +77,7 @@ public:
     enum State : uint8_t { ST_PLAYING = 0, ST_WON = 1, ST_LOST = 2 };
 
 private:
-    // Bits d'une case ; le nombre de mines voisines est stocke dans les bits 4..7.
+    // Cell bits; the number of neighboring mines is stored in bits 4..7.
     enum : uint8_t {
         F_MINE = 1,
         F_OPEN = 2,
@@ -113,7 +113,7 @@ private:
     RTC_DATA_ATTR static bool     _minesPlaced;
     RTC_DATA_ATTR static bool     _started;
     RTC_DATA_ATTR static bool     _active;
-    RTC_DATA_ATTR static bool     _showHelp;   // ecran d'aide affiche a l'entree
+    RTC_DATA_ATTR static bool     _showHelp;   // help screen shown on entry
     RTC_DATA_ATTR static bool     _loaded;
 };
 

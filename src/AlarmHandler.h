@@ -39,10 +39,10 @@ public:
     void handle(ScreenInfo const *screenInfo);
     void setNextAlarm(const DateTime &time);
 
-    // Recharge SLEEP_START / SLEEP_END depuis SettingsHelper (après portail Settings)
+    // Reload SLEEP_START / SLEEP_END from SettingsHelper (after the Settings portal)
     void reloadSystemAlarms();
 
-    // Ajoute une échéance système (utilisée par CronScheduler).
+    // Add a system deadline (used by CronScheduler).
     void addSystemAlarm(uint8_t hour, uint8_t minute);
 
 private:

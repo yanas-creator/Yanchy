@@ -105,9 +105,9 @@ bool AlarmSetOption::onSelectButtonPressed(const StackPage &stackPage) {
         _currentStep = HOURS_FIRST;
         return true;
     } else {
-        // Boucle en continu sur les 4 étapes sans jamais quitter le mode sélection tout seul
+        // Loop through the 4 steps continuously without ever leaving selection mode on its own
         _currentStep = static_cast<STEPS>((_currentStep + 1) % 4);
-        return true; // Restée bloqué en mode édition pour régler l'alarme
+        return true; // Stay in edit mode to set the alarm
     }
 }
 

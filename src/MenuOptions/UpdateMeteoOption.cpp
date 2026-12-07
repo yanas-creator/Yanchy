@@ -122,8 +122,8 @@ bool UpdateMeteoOption::fetchAndSave() {
     const float lat = SettingsHelper::getLatitude();
     const float lon = SettingsHelper::getLongitude();
     char path[180];
-    // cnt=40 pour récupérer 5 jours (40 créneaux de 3h)
-    // Cela permet d'exclure le jour courant et de garder 4 jours complets
+    // cnt=40 to fetch 5 days (40 slots of 3h)
+    // This allows excluding the current day and keeping 4 full days
     snprintf(path, sizeof(path),
              "/data/2.5/forecast?lat=%.5f&lon=%.5f&appid=%s&units=metric&lang=fr&cnt=40",
              lat, lon, OPENWEATHERMAP_API_KEY);
@@ -202,7 +202,7 @@ bool UpdateMeteoOption::fetchAndSave() {
         nowUtc = mktime(&t);
     }
 
-    // Calcul de la clé du jour courant pour l'exclure des prévisions 4j
+    // Compute the current-day key to exclude it from the 4-day forecast
     struct tm tm_now = {};
     localtime_r(&nowUtc, &tm_now);
     int todayKey = tm_now.tm_mon * 32 + tm_now.tm_mday;
@@ -253,7 +253,7 @@ bool UpdateMeteoOption::fetchAndSave() {
 
         if (dt + 5400 < (long)nowUtc) continue;
 
-        // Gestion température actuelle et prévisions horaires (inclut le jour courant)
+        // Current temperature and hourly forecast handling (includes the current day)
         if (cache.currentTemp < -900.0f && temp > -900.0f) {
             cache.currentTemp = temp;
             strncpy(cache.currentDesc, weatherLabel(weatherId), sizeof(cache.currentDesc) - 1);
@@ -267,7 +267,7 @@ bool UpdateMeteoOption::fetchAndSave() {
             hourlyTaken++;
         }
 
-        // Gestion prévisions journalières (EXCLUT le jour courant)
+        // Daily forecast handling (EXCLUDES the current day)
         int key = tm_local.tm_mon * 32 + tm_local.tm_mday;
         if (key == todayKey) continue;
 
@@ -276,7 +276,7 @@ bool UpdateMeteoOption::fetchAndSave() {
             if (days[i].yday == key) { di = i; break; }
         }
         if (di < 0) {
-            if (nDays >= 4) continue; // On limite strictement à 4 jours futurs
+            if (nDays >= 4) continue; // Strictly limited to 4 future days
             di = nDays++;
             days[di].yday = key;
             days[di].tMin = tMin;

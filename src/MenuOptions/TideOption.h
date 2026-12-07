@@ -44,18 +44,18 @@ private:
     void computeTideState();
     void drawFullScreenClock(Adafruit_GFX* display);
 
-    // Convertit DateTime locale Yanchy → time_t UTC approximatif
+    // Converts local Yanchy DateTime → approximate UTC time_t
     static time_t toEpochUTC(const DateTime& dt);
  
     int _morningCoefficient = 0;
     int _afternoonCoefficient = 0;
 
 
-    // Angle de l'aiguille (0° = PM en haut, 180° = BM en bas)
+    // Needle angle (0° = high tide at top, 180° = low tide at bottom)
     float _angleDeg = 0.0f;
     int   _coefficient = 0;
-    float _nextHighHours = 0.0f;   // heure décimale de la prochaine PM
-    float _nextLowHours  = 0.0f;   // heure décimale de la prochaine BM
+    float _nextHighHours = 0.0f;   // decimal hour of the next high tide
+    float _nextLowHours  = 0.0f;   // decimal hour of the next low tide
     bool  _hasData = false;
     bool  _stationOk = false;
     bool  _computing = false;

@@ -25,12 +25,12 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <string>
 #include "AbstractOption.h"
 
-// Impossible Snake (ecran 200x200).
+// Impossible Snake (200x200 screen).
 //
-//   Prev  : tourner a gauche (90°)
-//   Next  : tourner a droite (90°)
-//   Select: demarrer / rejouer
-//   Back  : quitter
+//   Prev  : turn left (90°)
+//   Next  : turn right (90°)
+//   Select: start / replay
+//   Back  : quit
 class SnakeOption : public AbstractOption {
 public:
     SnakeOption();
@@ -45,7 +45,7 @@ public:
 
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
-    // Avance le serpent si l'intervalle est ecoule. true si redessiner.
+    // Advance the snake if the interval elapsed. True if redraw needed.
     bool tick(uint32_t elapsedMs = 0);
 
     static bool isRunning();
@@ -54,16 +54,16 @@ public:
     enum : int {
         SCREEN_W = 200,
         SCREEN_H = 200,
-        GRID = 16,            // 16x16 cases
-        CELL = 11,            // pixels par case
+        GRID = 16,            // 16x16 cells
+        CELL = 11,            // pixels per cell
         ORIGIN_X = (SCREEN_W - GRID * CELL) / 2,  // 12
         ORIGIN_Y = 18,
         MAX_LEN = GRID * GRID,  // 256
-        STEP_MS = 180,        // vitesse de base
+        STEP_MS = 180,        // base speed
         START_LEN = 3
     };
 
-    // Directions : 0=haut, 1=droite, 2=bas, 3=gauche
+    // Directions: 0=up, 1=right, 2=down, 3=left
     enum Dir : int8_t { UP = 0, RIGHT = 1, DOWN = 2, LEFT = 3 };
 
 private:
@@ -80,19 +80,19 @@ private:
     static void unpack(int p, int &x, int &y) { x = p & 15; y = (p >> 4) & 15; }
 
 private:
-    RTC_DATA_ATTR static uint8_t  _body[MAX_LEN]; // positions packees
+    RTC_DATA_ATTR static uint8_t  _body[MAX_LEN]; // packed positions
     RTC_DATA_ATTR static uint16_t _len;
-    RTC_DATA_ATTR static uint16_t _head;          // index tete dans le ring
+    RTC_DATA_ATTR static uint16_t _head;          // head index in the ring
     RTC_DATA_ATTR static int8_t   _dir;
-    RTC_DATA_ATTR static int8_t   _pendingDir;    // -1 = aucun
-    RTC_DATA_ATTR static uint8_t  _food;          // position packee
+    RTC_DATA_ATTR static int8_t   _pendingDir;    // -1 = none
+    RTC_DATA_ATTR static uint8_t  _food;          // packed position
     RTC_DATA_ATTR static uint16_t _score;
     RTC_DATA_ATTR static uint32_t _lastStepMs;
     RTC_DATA_ATTR static bool     _started;
     RTC_DATA_ATTR static bool     _over;
     RTC_DATA_ATTR static bool     _active;
-    RTC_DATA_ATTR static bool     _showHelp;      // ecran d'aide affiche a l'entree
-    RTC_DATA_ATTR static bool     _waiting;       // pret a servir (Select)
+    RTC_DATA_ATTR static bool     _showHelp;      // help screen shown on entry
+    RTC_DATA_ATTR static bool     _waiting;       // ready to serve (Select)
 };
 
 #endif // YANCHY_SNAKEOPTION_H

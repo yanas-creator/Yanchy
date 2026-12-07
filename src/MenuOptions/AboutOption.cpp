@@ -22,11 +22,11 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "AboutOption.h"
 #include "resources.h"
 
-// Macro pour convertir une macro en chaîne (stringification)
+// Macro to stringify a macro
 #define STRINGIFY(x) #x
 #define TOSTRING(x) STRINGIFY(x)
 
-// Écrit un texte centré horizontalement sur l'écran 200x200, ligne de base à baselineY
+// Draw text horizontally centered on the 200x200 screen, baseline at baselineY
 static void drawCenteredText(Adafruit_GFX *display, const GFXfont *font, const char *text, int16_t baselineY) {
     int16_t x1, y1;
     uint16_t w, h;
@@ -43,7 +43,7 @@ std::string AboutOption::getTitle() {
 }
 
 std::string AboutOption::getDescription(const StackPage &stackPage) {
-    // En plein écran, on ne laisse rien dessiner par-dessus
+    // Full screen: draw nothing else over it
     if (_active) return "";
     return std::string("Yanchy ") + TOSTRING(RELEASE);
 }
@@ -63,24 +63,24 @@ void AboutOption::onBackButtonPressed() {
 void AboutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
     if (!_active) return;
 
-    // Plein écran : on efface tout (y compris l'heure et le cadre du menu)
+    // Full screen: erase everything (including the time and the menu frame)
     display->fillScreen(GxEPD_WHITE);
 
-    // 1. Logo 48x48 centré en haut
+    // 1. 48x48 logo centered at the top
     display->drawBitmap((200 - YANCHY80_IMAGE_WIDTH) / 2 + 10, 0,
                         resources::YANCHY80_IMAGE,
                         YANCHY80_IMAGE_WIDTH, YANCHY80_IMAGE_HEIGHT,
                         GxEPD_BLACK);
 
-    // 2. "Yanchy" centré sous le logo
+    // 2. "Yanchy" centered under the logo
     drawCenteredText(display, &resources::BLOGGERSANS_MEDIUM_18, "Yanchy", 100);
 
-    // 3. Sous-titre centré
+    // 3. Centered subtitle
     drawCenteredText(display, &resources::BLOGGERSANS_MEDIUM_10, "E-ink Watch Firmware", 123);
     drawCenteredText(display, &resources::BLOGGERSANS_MEDIUM_10, "Fork of TinyWatchy", 143);
     //drawCenteredText(display, &resources::ROBOTO_CONDENSED_BOLD_8, "done by Yanas.", 190);
 
-    // 4. Logo Done by Yanas 48x48 centré en bas
+    // 4. Done by Yanas 48x48 logo centered at the bottom
     display->drawBitmap((200 - YANAS_IMAGE_WIDTH) / 2, 203 - YANAS_IMAGE_HEIGHT,
                         resources::YANAS_IMAGE,
                         YANAS_IMAGE_WIDTH, YANAS_IMAGE_HEIGHT,

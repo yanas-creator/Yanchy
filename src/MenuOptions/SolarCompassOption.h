@@ -23,8 +23,8 @@ public:
 
 private:
     void drawFullScreen(Adafruit_GFX* display);
-    float computeSunAzimuthDeg();   // 0 = Nord, 90 = Est, 180 = Sud, 270 = Ouest
-    float computeSunAltitudeDeg();  // pour indiquer si le Soleil est assez haut
+    float computeSunAzimuthDeg();   // 0 = North, 90 = East, 180 = South, 270 = West
+    float computeSunAltitudeDeg();  // to check whether the Sun is high enough
 
     RTC_DATA_ATTR static bool _active;
 };

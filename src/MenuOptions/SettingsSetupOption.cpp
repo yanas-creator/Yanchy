@@ -234,7 +234,7 @@ void SettingsSetupOption::runConfigPortal() {
 
         if (SettingsHelper::saveSettings(lat, lon, tz, sleepStart, sleepEnd)) {
             SettingsHelper::applyTimezone();
-            // Recharger les alarmes système (SLEEP_START / SLEEP_END)
+            // Reload the system alarms (SLEEP_START / SLEEP_END)
             yanchy.getAlarmHandler().reloadSystemAlarms();
             ESP_LOGI(TAG, "Settings saved");
             char msg[160];

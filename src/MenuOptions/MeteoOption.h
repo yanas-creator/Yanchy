@@ -10,7 +10,7 @@ Copyright 2026, Yanas <sebastien.motala@gmail.com>
 #include <Adafruit_GFX.h>
 #include <string>
 
-// Affiche le cache météo offline (sans WiFi).
+// Displays the weather cache offline (no WiFi).
 class MeteoOption : public AbstractOption {
 public:
     MeteoOption() = default;

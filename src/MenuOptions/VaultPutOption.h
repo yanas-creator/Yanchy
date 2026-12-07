@@ -24,8 +24,8 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "ArduinoNvs.h"
 #include <string>
 
-// Portail WiFi (SoftAP "Yanchy", http://192.168.4.1) pour saisir le texte du Vault.
-// Le texte est stocké en NVS (clé "vault") et affiché par VaultViewOption.
+// WiFi portal (SoftAP "Yanchy", http://192.168.4.1) to enter the Vault text.
+// The text is stored in NVS (key "vault") and displayed by VaultViewOption.
 class VaultPutOption : public AbstractOption {
 public:
     explicit VaultPutOption(ArduinoNvs *nvs);
@@ -42,7 +42,7 @@ private:
     void runConfigPortal();
 
     ArduinoNvs *_nvs;
-    std::string _status;   // message affiché pendant le portail
+    std::string _status;   // message shown during the portal
 };
 
 #endif

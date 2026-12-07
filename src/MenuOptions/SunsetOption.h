@@ -22,7 +22,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 #include "AbstractOption.h"
 #include "Dusk2Dawn.h"
-// Ne PAS inclure Yanchy.h ici pour éviter les dépendances circulaires
+// Do NOT include Yanchy.h here to avoid circular dependencies
 
 class Yanchy; // forward declaration
 

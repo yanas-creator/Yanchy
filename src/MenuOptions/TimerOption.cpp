@@ -30,28 +30,28 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 extern Yanchy yanchy;
 
 namespace {
-    // Dessin
+    // Drawing
     constexpr int BAR_WIDTH   = 120;
     constexpr int BAR_HEIGHT  = 12;
     constexpr int BAR_OFFSET_X = 40;
     constexpr int BAR_OFFSET_Y = 55;
-    constexpr int EDIT_MARK_GAP = 3;   // espace entre ">" et la duree
+    constexpr int EDIT_MARK_GAP = 3;   // space between ">" and the duration
 
     // Timer
     constexpr uint16_t MAX_MINUTES   = 255;
-    constexpr uint32_t ROUND_SECONDS = 10;   // la mesure avance par pas de 10 s
+    constexpr uint32_t ROUND_SECONDS = 10;   // the measurement advances in 10 s steps
 }
 
-// === Variables persistantes ===
+// === Persistent variables ===
 bool TimerOption::_running = false;
 uint32_t TimerOption::_startEpoch = 0;
 uint16_t TimerOption::_minutes = 0;
 bool TimerOption::_editing = false;
 
-// === Constructeur ===
+// === Constructor ===
 TimerOption::TimerOption(SmallRTC *rtc) : _rtc(rtc) {}
 
-// === Interface utilisateur ===
+// === User interface ===
 std::string TimerOption::getTitle() {
     return ">Timer";
 }
@@ -74,7 +74,7 @@ void TimerOption::onPrevButtonPressed() {
 
 bool TimerOption::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
-        // 1er appui sur Select : on entre en mode edition
+        // First Select press: enter edit mode
         _editing = true;
         return true;
     }
@@ -94,7 +94,7 @@ void TimerOption::onBackButtonPressed() {
     if (STOP_ON_BACK && _running) stopTimer();
 }
 
-// === Gestion du timer ===
+// === Timer management ===
 uint32_t TimerOption::readEpoch() const {
     tmElements_t now;
     _rtc->read(now);
@@ -115,7 +115,7 @@ void TimerOption::finish() {
     stopTimer();
     _minutes = 0;
 
-    // Vibration de notification
+    // Notification vibration
     pinMode(VIB_MOTOR_PIN, OUTPUT);
     for (int i = 0; i < 5; i++) {
         digitalWrite(VIB_MOTOR_PIN, HIGH);
@@ -133,13 +133,13 @@ void TimerOption::tick() {
     if (remaining == 0) finish();
 }
 
-// === Calculs et formatage ===
+// === Computations and formatting ===
 uint32_t TimerOption::remainingSeconds(uint32_t now) {
     const uint32_t totalSeconds = static_cast<uint32_t>(_minutes) * 60;
     if (!_running) return totalSeconds;
 
-    // Difference signee : si l'heure recule (synchro NTP, correction de derive),
-    // on borne a 0 au lieu de deborder en unsigned (ce qui terminerait le timer).
+    // Signed difference: if the clock goes back (NTP sync, drift correction),
+    // clamp to 0 instead of underflowing in unsigned (which would end the timer).
     int32_t elapsed = static_cast<int32_t>(now - _startEpoch);
     if (elapsed < 0) elapsed = 0;
 
@@ -160,21 +160,21 @@ bool TimerOption::isRunning() {
     return _running;
 }
 
-// === Partie graphique ===
+// === Drawing ===
 void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
-    // Centrage de la barre
+    // Bar centering
     x += BAR_OFFSET_X;
     y += BAR_OFFSET_Y;
 
     if (selected) {
-        // --- Une seule lecture du RTC par image ---
+        // --- Single RTC read per frame ---
         uint32_t now = 0;
         if (_running) {
             now = readEpoch();
             if (remainingSeconds(now) == 0) finish();
         }
 
-        // --- Etat coherent pour tout le dessin ---
+        // --- Coherent state for the whole drawing ---
         const uint32_t totalSeconds = static_cast<uint32_t>(_minutes) * 60;
         const uint32_t remaining = _running ? remainingSeconds(now) : totalSeconds;
         const uint32_t elapsed = totalSeconds > 0 ? totalSeconds - remaining : 0;
@@ -183,16 +183,16 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
 
         const int filledWidth = (int)(BAR_WIDTH * ratio);
 
-        // --- Dessin du cadre et de la barre ---
+        // --- Draw the frame and the bar ---
         display->drawRect(x-1, y-1, BAR_WIDTH+2, BAR_HEIGHT+2, GxEPD_BLACK);
         display->fillRect(x, y, BAR_WIDTH, BAR_HEIGHT, GxEPD_BLACK);
         
-        // --- Effaçage progressif ---
+        // --- Progressive erasing ---
         if (filledWidth > 0) {
             display->fillRect(x, y, filledWidth, BAR_HEIGHT, GxEPD_WHITE);
         }
 
-        // --- Afficher le texte au-dessus ---
+        // --- Display the text above ---
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
         display->setTextColor(GxEPD_BLACK);
         const int16_t textX = x + BAR_WIDTH / 2 - 12;
@@ -200,11 +200,11 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
         display->setCursor(textX, textY);
         display->print(formatTime(remaining).c_str());
 
-        // Marqueur ">" devant la duree en mode edition (Select presse, decompte
-        // pas encore lance). Note : le parametre 'selected' vaut toujours true
-        // (DefaultFace), d'ou le drapeau _editing. Le marqueur est dessine a
-        // gauche du texte pour ne pas deplacer les chiffres, et disparait des
-        // que le decompte demarre.
+        // ">" marker in front of the duration in edit mode (Select pressed,
+        // countdown not started yet). Note: the 'selected' parameter is always
+        // true (DefaultFace), hence the _editing flag. The marker is drawn to
+        // the left of the text so as not to shift the digits, and disappears
+        // once the countdown starts.
         if (_editing && !_running) {
             int16_t bx, by;
             uint16_t bw, bh;

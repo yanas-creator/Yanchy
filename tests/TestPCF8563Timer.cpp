@@ -4,18 +4,18 @@
 #define PCF8563_ADDR 0x51
 #define RTC_INT_PIN 27
 
-// Variable persistante entre les deep sleep
+// Variable persistent across deep sleeps
 RTC_DATA_ATTR int countdown = 10;
 
-// === Configuration du timer du PCF8563 ===
+// === PCF8563 timer configuration ===
 void setupPCF8563Timer10s() {
-  // Désactiver le timer avant configuration
+  // Disable the timer before configuring
   Wire.beginTransmission(PCF8563_ADDR);
   Wire.write(0x0E);
   Wire.write(0x00);
   Wire.endTransmission();
 
-  // Régler la valeur du timer sur 10 (10 ticks à 1 Hz = 10 s)
+  // Set the timer value to 10 (10 ticks at 1 Hz = 10 s)
   Wire.beginTransmission(PCF8563_ADDR);
   Wire.write(0x0F);
   Wire.write(10);
@@ -27,7 +27,7 @@ void setupPCF8563Timer10s() {
   Wire.write(0b10000010);
   Wire.endTransmission();
 
-  // Effacer le flag TF (bit 2 de Control_Status2)
+  // Clear the TF flag (bit 2 of Control_Status2)
   Wire.beginTransmission(PCF8563_ADDR);
   Wire.write(0x01);
   Wire.endTransmission(false);
@@ -49,7 +49,7 @@ void setup() {
   Serial.println();
   Serial.println("=== PCF8563 TIMER COUNTDOWN TEST ===");
 
-  // Vérifier la cause du réveil
+  // Check the wake-up cause
   esp_sleep_wakeup_cause_t reason = esp_sleep_get_wakeup_cause();
   if (reason == ESP_SLEEP_WAKEUP_EXT0) {
     Serial.println("⏰ Wakeup cause: RTC timer interrupt");
@@ -61,16 +61,16 @@ void setup() {
 
   Serial.printf("⏳ Countdown: %d\n", countdown);
 
-  // Si compte à rebours terminé, on remet à 10 pour recommencer
+  // If the countdown is done, reset it to 10 to start over
   if (countdown <= 0) {
     countdown = 10;
     Serial.println("🔁 Countdown reset to 10");
   }
 
-  // Reconfigurer le timer pour 10 secondes
+  // Reconfigure the timer for 10 seconds
   setupPCF8563Timer10s();
 
-  // Activer le réveil via INT du PCF8563 (LOW active)
+  // Enable wake-up via PCF8563 INT (LOW active)
   esp_sleep_enable_ext0_wakeup((gpio_num_t)RTC_INT_PIN, 0);
 
   Serial.println("💤 Sleeping for 10 seconds...");
@@ -79,5 +79,5 @@ void setup() {
 }
 
 void loop() {
-  // jamais appelé
+  // never called
 }

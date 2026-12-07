@@ -57,7 +57,7 @@ private:
     SmallRTC* _rtc;
     BMA423* _accelerometer;
 
-    // Données persistantes
+    // Persistent data
     RTC_DATA_ATTR static bool     _running;
     RTC_DATA_ATTR static uint32_t _lastStepCount;
     RTC_DATA_ATTR static uint32_t _totalSteps;
@@ -65,7 +65,7 @@ private:
     RTC_DATA_ATTR static time_t _lastUpdateEpoch;
     RTC_DATA_ATTR static float    _lastSpeed;
 
-    // Dernier trip sauvegardé
+    // Last saved trip
     RTC_DATA_ATTR static float _finalAvgSpeed;
     RTC_DATA_ATTR static uint32_t _finalElapsed;
     RTC_DATA_ATTR static float _finalDistanceKm;

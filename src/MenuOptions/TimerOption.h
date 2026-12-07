@@ -38,15 +38,15 @@ public:
     void onBackButtonPressed() override;
     void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) override;
 
-    // A appeler une fois par reveil pour detecter la fin du timer (vibration).
-    // Appelee aussi depuis drawMenuEntry : sans appel externe, le timer n'est
-    // donc surveille que lorsque l'ecran Timer est affiche et selectionne.
+    // Call once per wake-up to detect the timer ending (vibration).
+    // Also called from drawMenuEntry: without an external call, the timer is
+    // only monitored while the Timer screen is displayed and selected.
     void tick();
 
     static bool isRunning();
 
-    // true  : quitter le menu (Back) arrete le timer (comportement d'origine)
-    // false : le timer continue en arriere-plan (il faut alors appeler tick())
+    // true  : leaving the menu (Back) stops the timer (original behavior)
+    // false : the timer continues in the background (tick() must then be called)
     static constexpr bool STOP_ON_BACK = true;
 
 private:
@@ -54,17 +54,17 @@ private:
     void stopTimer();
     void finish();
 
-    uint32_t readEpoch() const;                       // 1 seule lecture RTC
-    static uint32_t remainingSeconds(uint32_t now);   // calcul pur, sans I/O
+    uint32_t readEpoch() const;                       // single RTC read
+    static uint32_t remainingSeconds(uint32_t now);   // pure computation, no I/O
     static std::string formatTime(uint32_t remaining);
 
 private:
     SmallRTC *_rtc;
 
     RTC_DATA_ATTR static bool _running;
-    RTC_DATA_ATTR static uint32_t _startEpoch; // timestamp Unix du debut
+    RTC_DATA_ATTR static uint32_t _startEpoch; // Unix timestamp of the start
     RTC_DATA_ATTR static uint16_t _minutes;
-    RTC_DATA_ATTR static bool _editing;        // true apres le 1er appui sur Select
+    RTC_DATA_ATTR static bool _editing;        // true after the first Select press
 };
 
 #endif // YANCHY_TIMEROPTION_H

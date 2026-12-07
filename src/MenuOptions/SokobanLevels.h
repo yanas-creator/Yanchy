@@ -20,58 +20,58 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #ifndef YANCHY_SOKOBANLEVELS_H
 #define YANCHY_SOKOBANLEVELS_H
 
-// Niveaux Sokoban (max 12 colonnes x 10 lignes). Generes puis verifies
-// solvables par un solveur (poussees minimales indiquees en commentaire).
-//   '#' mur   ' ' sol   '.' cible   '$' caisse   '*' caisse sur cible
-//   '@' joueur   '+' joueur sur cible   lignes separees par '|'
+// Sokoban levels (max 12 columns x 10 rows). Generated then verified
+// solvable by a solver (minimum push counts given in comments).
+//   '#' wall   ' ' floor   '.' goal   '$' box   '*' box on goal
+//   '@' player   '+' player on goal   lines separated by '|'
 static const char *const SOKOBAN_LEVELS[] = {
-    // 1 caisse(s), >= 4 poussees
+    // 1 box(es), >= 4 pushes
     "############|# .    @   #|#  # #     #|#          #|#  $       #|#          #|#          #|#          #|#          #|############",
-    // 2 caisse(s), >= 5 poussees
+    // 2 box(es), >= 5 pushes
     "########|##  .  #|#    # #|#  $@# #|#  $ . #|########",
-    // 2 caisse(s), >= 6 poussees
+    // 2 box(es), >= 6 pushes
     "#######|#   # #|#$@  .#|#.    #|#   # #|#     #|#   $ #|#     #|#######",
-    // 3 caisse(s), >= 4 poussees
+    // 3 box(es), >= 4 pushes
     "#######|#  #*@#|#    $#|#     #|#     #|#  ##.#|#    ##|# $.  #|#######",
-    // 3 caisse(s), >= 4 poussees
+    // 3 box(es), >= 4 pushes
     "###########|#@        #|#  #  $   #|#  # .$  *#|#    # .  #|###########",
-    // 3 caisse(s), >= 5 poussees
+    // 3 box(es), >= 5 pushes
     "######|#@   #|# $ $#|#.$#.#|#  . #|######",
-    // 4 caisse(s), >= 4 poussees
+    // 4 box(es), >= 4 pushes
     "########|#.     #|#$ @   #|#    $ #|#  $ . #|#*  .  #|########",
-    // 4 caisse(s), >= 5 poussees
+    // 4 box(es), >= 5 pushes
     "#######|# .   #|# $.$ #|#    ##|#   * #|#  .$@#|#######",
-    // 4 caisse(s), >= 6 poussees
+    // 4 box(es), >= 6 pushes
     "######|#    #|#   @#|#. $.#|#*$$.#|#    #|######",
-    // 3 caisse(s), >= 9 poussees
+    // 3 box(es), >= 9 pushes
     "############|# #        #|#@     #   #|#  #   # $ #|# .  #     #|#    .   . #|# $        #|# $        #|#          #|############",
-    // 4 caisse(s), >= 7 poussees
+    // 4 box(es), >= 7 pushes
     "##########|#    .   #|#    $   #|#   $  * #|#       .#|#        #|#@     $.#|#        #|##########",
-    // 5 caisse(s), >= 6 poussees
+    // 5 box(es), >= 6 pushes
     "##########|# . $+$.*#|#    $$  #|#        #|#     .  #|##########",
-    // 4 caisse(s), >= 9 poussees
+    // 4 box(es), >= 9 pushes
     "#########|#   @   #|# $ .$  #|#   #  .#|#   #  $#|# $     #|#.      #|# .     #|#########",
-    // 4 caisse(s), >= 11 poussees
+    // 4 box(es), >= 11 pushes
     "############|##       # #|# #    . $ #|# $  $.    #|#.        .#|# # ###$#  #|#         @#|############",
-    // 3 caisse(s), >= 14 poussees
+    // 3 box(es), >= 14 pushes
     "#########|#      @#|#    $$ #|#  #   ##|#   $#  #|#     . #|#.   .  #|#########",
-    // 4 caisse(s), >= 14 poussees
+    // 4 box(es), >= 14 pushes
     "#######|# .   #|#    .#|#  $ .#|# # . #|# $$$@#|#     #|#######",
-    // 4 caisse(s), >= 14 poussees
+    // 4 box(es), >= 14 pushes
     "#########|#  . ## #|#       #|#  . .$ #|#+      #|# $  $$ #|#     # #|#########",
-    // 4 caisse(s), >= 15 poussees
+    // 4 box(es), >= 15 pushes
     "#########|#   @   #|#  $ * .#|#  ###  #|# $#.   #|#   # $.#|#########",
-    // 5 caisse(s), >= 14 poussees
+    // 5 box(es), >= 14 pushes
     "#######|#   . #|# $ $ #|#     #|##   @#|#   $*#|#   . #|# $  .#|#    .#|#######",
-    // 5 caisse(s), >= 14 poussees
+    // 5 box(es), >= 14 pushes
     "########|#     .#|# $    #|# $  $ #|# $ $ +#|#..   .#|########",
-    // 5 caisse(s), >= 14 poussees
+    // 5 box(es), >= 14 pushes
     "#########|#     ..#|#    $ .#|# $$*$  #|##@ .#  #|#########",
-    // 5 caisse(s), >= 15 poussees
+    // 5 box(es), >= 15 pushes
     "########|#      #|# $$$$ #|#+.    #|#.#    #|# .  * #|#      #|########",
-    // 5 caisse(s), >= 16 poussees
+    // 5 box(es), >= 16 pushes
     "#########|#       #|# *$$$$ #|#  .   @#|#    .  #|#..     #|#########",
-    // 6 caisse(s), >= 15 poussees
+    // 6 box(es), >= 15 pushes
     "########|#.     #|# $  $.#|#. #  .#|# $#$###|#.$@$ .#|########",
 };
 

@@ -25,13 +25,13 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <string>
 #include "AbstractOption.h"
 
-// Casse-briques (Breakout) sur ecran 200x200.
+// Breakout on a 200x200 screen.
 //
-//   Next / Prev : deplacer la raquette
-//   Select      : demarrer / servir / rejouer
-//   Back        : quitter (retour deep-sleep)
+//   Next / Prev : move the paddle
+//   Select      : start / serve / replay
+//   Back        : quit (return to deep sleep)
 //
-// Pendant la partie, Yanchy reste eveille (runBreakoutLoop).
+// During the game, Yanchy stays awake (runBreakoutLoop).
 class BreakoutOption : public AbstractOption {
 public:
     BreakoutOption();
@@ -46,7 +46,7 @@ public:
 
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
-    // 1 pas de physique. Retourne true si l'etat a change.
+    // One physics step. Returns true if the state changed.
     bool tick(uint32_t elapsedMs = 0);
 
     static bool isRunning();
@@ -78,7 +78,7 @@ private:
     void drawGame(Adafruit_GFX *display);
 
 private:
-    RTC_DATA_ATTR static uint8_t  _bricks[BRICK_ROWS]; // bit c = brique colonne c
+    RTC_DATA_ATTR static uint8_t  _bricks[BRICK_ROWS]; // bit c = brick in column c
     RTC_DATA_ATTR static int16_t  _paddleX;
     RTC_DATA_ATTR static int16_t  _ballX;
     RTC_DATA_ATTR static int16_t  _ballY;
@@ -91,8 +91,8 @@ private:
     RTC_DATA_ATTR static bool     _over;
     RTC_DATA_ATTR static bool     _won;
     RTC_DATA_ATTR static bool     _active;
-    RTC_DATA_ATTR static bool     _showHelp;   // ecran d'aide affiche a l'entree
-    RTC_DATA_ATTR static bool     _waiting; // attend Select pour servir
+    RTC_DATA_ATTR static bool     _showHelp;   // help screen shown on entry
+    RTC_DATA_ATTR static bool     _waiting; // waits for Select to serve
 };
 
 #endif // YANCHY_BREAKOUTOPTION_H

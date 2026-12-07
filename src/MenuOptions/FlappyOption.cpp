@@ -175,7 +175,7 @@ bool FlappyOption::onSelectButtonPressed(const StackPage &page) {
 
     if (_showHelp) {
         _showHelp = false;
-        _lastStep = millis();   // la physique repart de maintenant
+        _lastStep = millis();   // physics restarts from now
         return false;
     }
 
@@ -286,10 +286,10 @@ void FlappyOption::updateGame() {
             }
         }
 
-        // Recycle pipes after they leave the screen. Placement RELATIF a
-        // l'autre tuyau : les deux tuyaux sortent de l'ecran a des instants
-        // differents, donc un placement absolu ferait deriver l'espacement
-        // (jusqu'a deux tuyaux quasi superposes = mort inevitable).
+        // Recycle pipes after they leave the screen. Placement RELATIVE to
+        // the other pipe: the two pipes leave the screen at different times,
+        // so an absolute placement would make the spacing drift
+        // (up to two nearly overlapping pipes = inevitable death).
         if (_pipeX[i] + PIPE_W < 0) {
             _pipeX[i] = static_cast<int16_t>(_pipeX[1 - i] + PIPE_SPACING);
             _gapY[i] = 68 + (esp_random() % 65);

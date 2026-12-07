@@ -8,7 +8,7 @@
 
 class CronScheduler;
 
-// Déclare ici les tâches applicatives configurées dans defines.h.
+// Declare the application tasks configured in defines.h here.
 void configureCronJobs(CronScheduler &scheduler);
 
 #endif // YANCHY_CRONJOBS_H

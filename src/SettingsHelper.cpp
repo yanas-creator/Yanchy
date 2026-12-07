@@ -20,7 +20,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "SettingsHelper.h"
 #include "log.h"
 
-// Repli compile-time (facultatif)
+// Compile-time fallback (optional)
 #ifndef LATITUDE
 #define LATITUDE 0.0
 #endif
@@ -43,7 +43,7 @@ static const char *NVS_KEY_LON   = "set_lon";
 static const char *NVS_KEY_TZ    = "set_tz";
 static const char *NVS_KEY_SLEEP_S = "set_sleep_s";
 static const char *NVS_KEY_SLEEP_E = "set_sleep_e";
-static const char *NVS_KEY_FLAG  = "set_ok";   // 1 si le portail a déjà enregistré quelque chose
+static const char *NVS_KEY_FLAG  = "set_ok";   // 1 if the portal has already stored something
 
 static ArduinoNvs *s_nvs = nullptr;
 

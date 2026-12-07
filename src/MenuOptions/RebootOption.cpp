@@ -40,11 +40,11 @@ bool RebootOption::onSelectButtonPressed(const StackPage &stackPage) {
 
     _rebooting = true;
 
-    // 1. Met à jour le ScreenInfo pour que le menu affiche "Rebooting..."
+    // 1. Update the ScreenInfo so the menu shows "Rebooting..."
     extern Yanchy yanchy;
     yanchy.updateMenu(); 
 
-    // 2. Force l'affichage SANS attendre la fin du rafraîchissement
+    // 2. Force the display WITHOUT waiting for the refresh to finish
     yanchy.getScreen().update(true);
 
     tmElements_t now;

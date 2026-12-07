@@ -114,8 +114,8 @@ void SnakeOption::onBackButtonPressed() {
 }
 
 void SnakeOption::turnLeft() {
-    // Optimisation : si un mouvement est déjà en attente, on prend en compte 
-    // la direction en attente pour enchaîner les virages au lieu de bloquer l'appui.
+    // Optimization: if a move is already pending, use the pending
+    // direction to chain turns instead of blocking the press.
     int8_t refDir = (_pendingDir >= 0) ? _pendingDir : _dir;
     _pendingDir = static_cast<int8_t>((refDir + 3) & 3);
 }
@@ -134,7 +134,7 @@ void SnakeOption::newGame() {
     _over = false;
     _started = true;
     _waiting = true;
-    // Corps horizontal au centre : tete a droite
+    // Horizontal body at the center: head facing right
     const int cy = GRID / 2;
     const int cx = GRID / 2;
     for (int i = 0; i < START_LEN; i++) {
@@ -164,7 +164,7 @@ void SnakeOption::placeFood() {
 
 bool SnakeOption::stepOnce() {
     if (_pendingDir >= 0) {
-        // Interdit demi-tour direct
+        // Direct U-turn forbidden
         if (((_pendingDir + 2) & 3) != (_dir & 3)) {
             _dir = _pendingDir;
         }
@@ -176,7 +176,7 @@ bool SnakeOption::stepOnce() {
     int nx = hx + DX[_dir];
     int ny = hy + DY[_dir];
 
-    // Murs = game over
+    // Walls = game over
     if (nx < 0 || nx >= GRID || ny < 0 || ny >= GRID) {
         _over = true;
         return true;
@@ -184,7 +184,7 @@ bool SnakeOption::stepOnce() {
 
     const uint8_t np = static_cast<uint8_t>(pack(nx, ny));
 
-    // Collision corps (ignorer la queue qui va bouger si on ne grandit pas)
+    // Body collision (ignore the tail cell that will move if not growing)
     const bool grow = (np == _food);
     for (uint16_t i = 0; i < _len; i++) {
         // Skip tail cell if not growing
@@ -220,7 +220,7 @@ bool SnakeOption::tick(uint32_t /*elapsedMs*/) {
     if (!isRunning()) return false;
 
     const uint32_t now = millis();
-    // Vitesse : un peu plus rapide avec le score
+    // Speed: slightly faster as the score grows
     int interval = STEP_MS - static_cast<int>(_score / 5) * 10;
     if (interval < 90) interval = 90;
 
@@ -282,11 +282,11 @@ void SnakeOption::drawGame(Adafruit_GFX *display) {
     display->setCursor(4, 12);
     display->print(buf);
 
-    // Cadre
+    // Frame
     display->drawRect(ORIGIN_X - 1, ORIGIN_Y - 1,
                       GRID * CELL + 2, GRID * CELL + 2, GxEPD_BLACK);
 
-    // Corps
+    // Body
     for (uint16_t i = 0; i < _len; i++) {
         const uint16_t idx = (_head + MAX_LEN - i) % MAX_LEN;
         int x, y;
@@ -300,7 +300,7 @@ void SnakeOption::drawGame(Adafruit_GFX *display) {
         }
     }
 
-    // Nourriture
+    // Food
     {
         int fx, fy;
         unpack(_food, fx, fy);

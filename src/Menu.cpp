@@ -149,7 +149,7 @@ void Menu::pressNext()   { nextOption(); }
 void Menu::pressPrev()   { prevOption(); }
 
 bool Menu::tick(uint32_t elapsedMs) {
-    // Un seul jeu actif a la fois.
+    // Only one game active at a time.
     if (_tetrisOption.tick(elapsedMs)) return true;
     if (_pongOption.tick(elapsedMs)) return true;
     if (_snakeOption.tick(elapsedMs)) return true;
@@ -228,7 +228,7 @@ void Menu::nextOption() {
     const MenuPage& currentPage = getCurrentPage();
     if (currentPage.items.empty()) return;
 
-    // Incrément sécurisé de l'index avec bouclage
+    // Safe index increment with wrap-around
     if (page.itemIndex + 1 >= currentPage.items.size()) {
         page.itemIndex = 0;
     } else {
@@ -246,7 +246,7 @@ void Menu::prevOption() {
     const MenuPage& currentPage = getCurrentPage();
     if (currentPage.items.empty()) return;
 
-    // Décrément sécurisé de l'index avec bouclage
+    // Safe index decrement with wrap-around
     if (page.itemIndex == 0) {
         page.itemIndex = currentPage.items.size() - 1;
     } else {

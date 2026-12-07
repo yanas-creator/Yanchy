@@ -34,9 +34,9 @@ StepHistory Yanchy::_stepHistory;
 SmallRTC Yanchy::_smallRTC;
 static const char* TAG = "Yanchy";
 
-// Conversion en jour julien (nombre de jours depuis une époque fixe)
+// Conversion to Julian day (number of days since a fixed epoch)
 int32_t getJulianDay(int year, int month, int day) {
-    // Algorithme rapide (basé sur celui de Howard Hinnant)
+    // Fast algorithm (based on Howard Hinnant's)
     if (month <= 2) {
         year--;
         month += 10;
@@ -50,17 +50,17 @@ int32_t getJulianDay(int year, int month, int day) {
     return era * 146097 + static_cast<int32_t>(doe) - 719468;
 }
 
-// Conversion UTC (struct tm) → time_t SANS dépendre de la timezone système
-// Algorithme Howard Hinnant days_from_civil (CORRIGÉ)
+// UTC conversion (struct tm) → time_t WITHOUT relying on the system timezone
+// Howard Hinnant days_from_civil algorithm (FIXED)
 static time_t utc_mktime(const struct tm *tm_utc) {
-    int year = tm_utc->tm_year + 1900;      // ex: 126 pour 2026
+    int year = tm_utc->tm_year + 1900;      // e.g. 126 for 2026
     int month = tm_utc->tm_mon + 1;         // 0-based → 1..12
     int day = tm_utc->tm_mday;
     int hour = tm_utc->tm_hour;
     int min = tm_utc->tm_min;
     int sec = tm_utc->tm_sec;
 
-    // CORRECTION CRITIQUE : ajustement mois selon spec Howard Hinnant
+    // Critical fix: month adjustment per Howard Hinnant's spec
     year -= (month <= 2);
     int32_t era = (year >= 0 ? year : year - 399) / 400;
     unsigned yoe = static_cast<unsigned>(year - era * 400);  // [0, 399]
@@ -93,8 +93,8 @@ void Yanchy::setup() {
     SettingsHelper::setNvs(&_nvs);
     MeteoCache::setNvs(&_nvs);
 
-    // ⚠️ CRITIQUE : Configurer la timezone AVANT toute fonction time()
-    // (après NVS pour prendre en compte une valeur enregistrée via le portail)
+    // ⚠️ CRITICAL: configure the timezone BEFORE any time() call
+    // (after NVS so a portal-stored value is taken into account)
     SettingsHelper::applyTimezone();
     _alarmHandler.reloadSystemAlarms();
 
@@ -110,14 +110,14 @@ void Yanchy::setup() {
         ESP_LOGI(TAG,"RTC: Y=%d, M=%d, D=%d %02d:%02d:%02d",
             now.Year, now.Month, now.Day, now.Hour, now.Minute, now.Second);
         if (!_smallRTC.rtcClockValid()) {
-            // Bit VL du PCF8563 : horloge perdue (pile RTC déchargée),
-            // l'heure lue n'est pas fiable. On ne stocke rien et on laisse
-            // l'utilisateur resynchroniser via NTP.
+            // PCF8563 VL bit: clock lost (RTC battery drained),
+            // the read time is not reliable. Store nothing and let the
+            // user re-sync via NTP.
             ESP_LOGW(TAG,"RTC time invalid (PCF8563 VL bit): first_boot not saved, NTP sync required");
         } else {
             time_t bootTime = SmallRTC::doMakeTime(now);
 
-            // Stocke le premier démarrage dans la NVS (int64 : pas de retour 2038)
+            // Store the first boot in NVS (int64: no 2038 overflow)
             _nvs.setInt("first_boot", static_cast<int64_t>(bootTime));
             ESP_LOGI(TAG,"firstboot (saved to NVS) : %llu", (unsigned long long)bootTime);
         }
@@ -129,13 +129,13 @@ void Yanchy::setup() {
 
     updateData();
 
-    // Vérifier les tâches planifiées à chaque démarrage/réveil,
-    // quel que soit le motif (RTC, bouton, accéléromètre, timer...).
-    // updateData() doit être appelé avant runDue() pour disposer de
-    // l'heure locale et du niveau de batterie à jour.
+    // Check scheduled tasks on every boot/wake-up,
+    // regardless of the reason (RTC, button, accelerometer, timer...).
+    // updateData() must be called before runDue() so the local time and
+    // battery level are up to date.
     if (_cronScheduler.runDue(_screenInfo.time, _screenInfo.battery)) {
-        // Une tâche peut être longue (Wi-Fi / météo) : relire les données
-        // après son exécution avant de poursuivre l'initialisation.
+        // A task may be long (Wi-Fi / weather): re-read the data
+        // after it runs before continuing initialization.
         updateData();
     }
 
@@ -145,8 +145,8 @@ void Yanchy::setup() {
 
     handleWakeUp(wakeupReason);
 
-    // Pendant un jeu ou le Vault : rester eveille (polling boutons + frames continues).
-    // Sortie via Back (_active = false) puis deep sleep normal.
+    // During a game or the Vault: stay awake (button polling + continuous frames).
+    // Exit via Back (_active = false), then normal deep sleep.
     if (PongOption::isActive()) {
         runPongLoop();
     } else if (TetrisOption::isActive()) {
@@ -170,16 +170,16 @@ void Yanchy::setup() {
 void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
     switch (reason) {
         case ESP_SLEEP_WAKEUP_EXT0:
-            // === DÉTECTION FIN DE SOMMEIL ===
+            // === END-OF-SLEEP DETECTION ===
             if (_screenInfo.time.hour == SettingsHelper::getSleepEnd() && _screenInfo.time.minute == 0) {
                 if (_lastResetDay != _screenInfo.time.day) {
                     _accelerometer.resetStepCounter();
                     _lastResetDay = _screenInfo.time.day;
                 }
             }
-            _menu.tick(); // réveil RTC externe : aucun temps timer à ajouter
+            _menu.tick(); // external RTC wake-up: no timer time to add
             updateData();
-            updateMenu(); // Toujours afficher le menu au réveil RTC (optionnel)
+            updateMenu(); // Always show the menu on RTC wake-up (optional)
             _alarmHandler.handle(&_screenInfo);
             _screen.update(true);
             break;
@@ -188,9 +188,8 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
             uint64_t wakeupBit = esp_sleep_get_ext1_wakeup_status();
             bool bPartial = true;
 
-            // Fallback : le latch RTC EXT1 rate parfois (surtout sur appuis courts).
-            // Si le status est 0, on lit l'état actuel des pins tant que l'appui
-            // est encore maintenu.
+            // Fallback: the RTC EXT1 latch sometimes misses (especially short presses).
+            // If status is 0, read the current pin states while the press is still held.
             if (wakeupBit == 0) {
                 if (digitalRead(RIGHT_BTN_PIN)  == HIGH) wakeupBit |= RIGHT_BTN_MASK;
                 if (digitalRead(LEFT_BTN_PIN)   == HIGH) wakeupBit |= LEFT_BTN_MASK;
@@ -205,15 +204,15 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
 
             ESP_LOGE("Yanchy", "EXT1 wakeupBit=0x%llx button=%d", (unsigned long long)wakeupBit, wokeByButton);
 
-            // Réveil fantôme : rien à faire, on retourne en sleep sans refresh
+            // Ghost wake-up: nothing to do, go back to sleep without refresh
             if (wakeupBit == 0) {
                 return;
             }
 
             if (wakeupBit & ACC_INT_MASK) {
-                _accelerometer.getINT(); // lit ET acquitte l'interruption
-                // Un appui bouton est prioritaire : le choc de l'appui déclenche souvent
-                // aussi l'accéléromètre, il ne faut pas perdre le bouton.
+                _accelerometer.getINT(); // reads AND clears the interrupt
+                // A button press takes priority: the press shock often also
+                // triggers the accelerometer; don't lose the button event.
                 if (!wokeByButton && (_accelerometer.isTilt() || _accelerometer.isDoubleClick())) {
                     if (_screenInfo.menuVisible) {
                         if (_menu.tick()) {
@@ -232,10 +231,10 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
             updateData();
 
             if (wokeByButton) {
-                _menu.tick(); // applique les pas déjà accumulés avant l'appui
+                _menu.tick(); // apply steps already accumulated before the press
 
                 bool prevNextChord = false;
-                uint8_t selectChord = 0; // 1 = Prev+Select, 2 = Next+Select (Sokoban / Demineur)
+                uint8_t selectChord = 0; // 1 = Prev+Select, 2 = Next+Select (Sokoban / Minesweeper)
                 const bool selectChordGame = SokobanOption::isRunning() || MinesweeperOption::isRunning();
                 if ((TetrisOption::isRunning() || Game2048Option::isRunning() || selectChordGame ||
                      Connect4Option::isRunning() || LightsOutOption::isRunning()) &&
@@ -284,7 +283,7 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
 
         case ESP_SLEEP_WAKEUP_TIMER:
             ESP_LOGE("Yanchy", "ESP_SLEEP_WAKEUP_TIMER");
-            // Timer : TimerOption / TripOption (Tetris/Pong restent eveillés).
+            // Timer: TimerOption / TripOption (Tetris/Pong stay awake).
             updateData();
             updateMenu();
             _screen.update(true);
@@ -302,8 +301,8 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
 /***************************
  Apps loop
 ***************************/
-// Attend le relachement des boutons (1,5 s max) : l'appui qui vient d'ouvrir le jeu
-// ne doit pas etre relu comme un nouvel appui (ex. fermeture immediate de l'ecran d'aide).
+// Wait for buttons to be released (1.5 s max): the press that just opened the game
+// must not be read again as a new press (e.g. instantly closing the help screen).
 static void waitButtonsReleased() {
     const uint32_t t0 = millis();
     while ((digitalRead(RIGHT_BTN_PIN)  == HIGH || digitalRead(LEFT_BTN_PIN) == HIGH ||
@@ -423,7 +422,7 @@ void Yanchy::runVaultLoop() {
 }
 
 void Yanchy::runPongLoop() {
-    // Pins boutons en entree (deja le cas apres reveil, on force pour la boucle)
+    // Button pins as input (already the case after wake-up, forced here for the loop)
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
     pinMode(SELECT_BTN_PIN, INPUT);
@@ -445,7 +444,7 @@ void Yanchy::runPongLoop() {
         uint64_t bits = 0;
         const uint32_t now = millis();
 
-        // Prev/Next : repetition tant que maintenu (deplacement fluide de la raquette)
+        // Prev/Next: repeat while held (smooth paddle movement)
         if ((left || right) && (now - lastPadMs >= 60)) {
             if (right) bits |= RIGHT_BTN_MASK;
             else       bits |= LEFT_BTN_MASK;
@@ -462,7 +461,7 @@ void Yanchy::runPongLoop() {
             _menu.handleButtonPress(bits);
         }
 
-        // Physique balle + IA (1 pas par frame)
+        // Ball physics + AI (1 step per frame)
         if (PongOption::isRunning()) {
             _menu.tick();
         }
@@ -471,7 +470,7 @@ void Yanchy::runPongLoop() {
         _screenInfo.menuVisible = true;
         _screen.update(true);
 
-        // Court yield ; le callback BUSY de l'e-paper fait deja un light-sleep
+        // Short yield; the e-paper BUSY callback already does a light sleep
         delay(5);
     }
 
@@ -545,7 +544,7 @@ void Yanchy::runFlappyLoop() {
         const bool back=digitalRead(BACK_BTN_PIN)==HIGH;
         const uint32_t now=millis();
         uint64_t bits=0;
-        // Select, Prev ou Next font battre les ailes (anti-rebond logiciel).
+        // Select, Prev or Next flap the wings (software debouncing).
         if ((right||left||select) && now-lastFlapMs>=110) {
             if(select) bits|=SELECT_BTN_MASK;
             else if(right) bits|=RIGHT_BTN_MASK;
@@ -623,7 +622,7 @@ void Yanchy::runTetrisLoop() {
         const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
         const uint32_t now = millis();
 
-        // Prev+Next simultanés : chute instantanée (comme avant)
+        // Simultaneous Prev+Next: instant drop (as before)
         if (left && right) {
             if (!(prevLeft && prevRight)) {
                 _menu.onPrevNextPressed();
@@ -631,14 +630,14 @@ void Yanchy::runTetrisLoop() {
         } else {
             uint64_t bits = 0;
 
-            // Gauche / droite : répétition tant que maintenu
+            // Left / right: repeat while held
             if ((left || right) && (now - lastPadMs >= 70)) {
                 if (right) bits |= RIGHT_BTN_MASK;
                 else       bits |= LEFT_BTN_MASK;
                 lastPadMs = now;
             }
 
-            // Select (rotation / replay) et Back : front montant
+            // Select (rotate / replay) and Back: rising edge
             if (select && !prevSelect) bits |= SELECT_BTN_MASK;
             if (back   && !prevBack)   bits |= BACK_BTN_MASK;
 
@@ -652,7 +651,7 @@ void Yanchy::runTetrisLoop() {
         prevLeft   = left;
         prevRight  = right;
 
-        // Gravité en temps réel (millis continu en mode éveillé)
+        // Real-time gravity (continuous millis in awake mode)
         const uint32_t dt = now - lastMs;
         lastMs = now;
         if (TetrisOption::isRunning() && dt > 0) {
@@ -706,7 +705,7 @@ void Yanchy::deepSleep() {
     if (TimerOption::isRunning() || TripOption::isRunning()) {
         esp_sleep_enable_timer_wakeup(10ULL * 1000000ULL);
     }
-    // Jeux / Level restent eveillés via leurs run*Loop().
+    // Games / Level stay awake via their run*Loop().
 
     esp_deep_sleep_start();
 }

@@ -25,8 +25,8 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <GxEPD2_BW.h>
 #include "resources.h"
 
-// Ecran d'aide affiche a l'entree d'un jeu : rappelle le but et les commandes.
-// Un appui sur n'importe quel bouton (sauf Back, qui quitte) le ferme.
+// Help screen shown when entering a game: reminds the goal and the controls.
+// Any button press closes it (except Back, which quits).
 struct HelpRow {
     const char *keys;
     const char *action;
@@ -46,7 +46,7 @@ namespace HelpScreen {
         d->fillScreen(GxEPD_WHITE);
         d->setTextWrap(false);
 
-        // Bandeau : titre a gauche, "Controls" a droite
+        // Banner: title on the left, "Controls" on the right
         d->fillRect(0, 0, 200, 21, GxEPD_BLACK);
         d->setTextColor(GxEPD_WHITE);
         d->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
@@ -61,13 +61,13 @@ namespace HelpScreen {
         d->setCursor(200 - static_cast<int16_t>(tw) - 6, 14);
         d->print(tag);
 
-        // But du jeu
+        // Game goal
         d->setTextColor(GxEPD_BLACK);
         d->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
         printCentered(d, goal, 100, 40);
         d->drawFastHLine(10, 48, 180, GxEPD_BLACK);
 
-        // Commandes : touches a gauche, action a droite
+        // Controls: keys on the left, action on the right
         for (int i = 0; i < count; i++) {
             const int16_t y = static_cast<int16_t>(66 + i * 17);
             d->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
@@ -78,7 +78,7 @@ namespace HelpScreen {
             d->print(rows[i].action);
         }
 
-        // Pied de page
+        // Footer
         d->drawFastHLine(10, 178, 180, GxEPD_BLACK);
         d->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
         printCentered(d, "Press any button to start", 100, 192);

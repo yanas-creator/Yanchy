@@ -72,7 +72,7 @@ std::string SokobanOption::getDescription(const StackPage &stackPage) {
     return "";
 }
 
-// ---------------------------------------------------------------- boutons
+// ---------------------------------------------------------------- buttons
 
 void SokobanOption::onNextButtonPressed() {
     if (!_active) return;
@@ -84,7 +84,7 @@ void SokobanOption::onNextButtonPressed() {
 void SokobanOption::onPrevButtonPressed() {
     if (!_active) return;
     if (_showHelp) { _showHelp = false; return; }
-    if (_won) { loadLevel(_level); return; }   // rejouer le niveau resolu
+    if (_won) { loadLevel(_level); return; }   // replay the solved level
     tryMove(DIR_LEFT);
 }
 
@@ -129,7 +129,7 @@ bool SokobanOption::onSelectChord(uint8_t chord) {
 
     if (chord == CHORD_RESTART) {
         if (_histLen == 0 && _moves == 0) {
-            // Deja au depart : on passe au niveau suivant.
+            // Already at start: move to the next level.
             nextLevel();
         } else {
             loadLevel(_level);
@@ -171,7 +171,7 @@ void SokobanOption::nextLevel() {
     loadLevel(_level);
 }
 
-// ------------------------------------------------------------------ niveau
+// ------------------------------------------------------------------ level
 
 void SokobanOption::loadLevel(int level) {
     if (level < 0 || level >= SOKOBAN_LEVEL_COUNT) level = 0;
@@ -215,7 +215,7 @@ void SokobanOption::loadLevel(int level) {
     _w = static_cast<uint8_t>(maxC > MAX_W ? MAX_W : maxC);
     _h = static_cast<uint8_t>((r + 1) > MAX_H ? MAX_H : (r + 1));
 
-    // Un niveau peut theoriquement commencer deja resolu (ne devrait pas arriver).
+    // A level could theoretically start already solved (should not happen).
     _won = checkWon();
 }
 
@@ -262,7 +262,7 @@ bool SokobanOption::tryMove(Dir dir) {
     _py = static_cast<uint8_t>(ny);
     _moves++;
 
-    // Historique (les plus anciennes entrees sont oubliees quand il est plein)
+    // History (oldest entries are dropped when it is full)
     if (_histLen >= HIST_MAX) {
         memmove(_hist, _hist + 1, HIST_MAX - 1);
         _histLen = HIST_MAX - 1;
@@ -271,7 +271,7 @@ bool SokobanOption::tryMove(Dir dir) {
 
     if (checkWon()) {
         _won = true;
-        // Au prochain lancement on reprendra sur le niveau suivant.
+        // Next launch will resume at the following level.
         const int next = (static_cast<int>(_level) + 1 >= SOKOBAN_LEVEL_COUNT) ? 0 : _level + 1;
         if (_nvs) _nvs->setInt(NVS_LEVEL_KEY, static_cast<int32_t>(next));
     }
@@ -288,7 +288,7 @@ bool SokobanOption::undo() {
     const int dy = dirDy(dir);
 
     if (pushed) {
-        // La caisse est maintenant devant le joueur : on la remet sous lui.
+        // The box is now in front of the player: put it back under him.
         const int bx = static_cast<int>(_px) + dx;
         const int by = static_cast<int>(_py) + dy;
         _grid[by][bx] &= static_cast<uint8_t>(~CELL_BOX);
@@ -302,11 +302,11 @@ bool SokobanOption::undo() {
     return true;
 }
 
-// ----------------------------------------------------------------- dessin
+// ----------------------------------------------------------------- drawing
 
 bool SokobanOption::wallVisible(int r, int c) const {
-    // Un mur n'est dessine que s'il touche (8 voisins) une case non-mur :
-    // evite les gros masses noires inutiles en dehors de la piece.
+    // A wall is only drawn if it touches (8 neighbors) a non-wall cell:
+    // avoids large useless black masses outside the room.
     for (int dr = -1; dr <= 1; dr++) {
         for (int dc = -1; dc <= 1; dc++) {
             const int rr = r + dr;
@@ -363,7 +363,7 @@ void SokobanOption::drawGame(Adafruit_GFX *display) {
     display->fillScreen(GxEPD_WHITE);
     display->setTextWrap(false);
 
-    // --- Bandeau superieur (fond noir, texte blanc) ---
+    // --- Top banner (black background, white text) ---
     display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
     display->setTextColor(GxEPD_WHITE);
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
@@ -381,7 +381,7 @@ void SokobanOption::drawGame(Adafruit_GFX *display) {
 
     if (_w == 0 || _h == 0) return;
 
-    // --- Taille de case adaptee au niveau ---
+    // --- Cell size adapted to the level ---
     int cs = (SCREEN_W - 4) / _w;
     const int csH = (SCREEN_H - HEADER_H - 4) / _h;
     if (csH < cs) cs = csH;
@@ -404,7 +404,7 @@ void SokobanOption::drawGame(Adafruit_GFX *display) {
             if (cell & CELL_WALL) {
                 if (wallVisible(r, c)) {
                     display->fillRect(cx, cy, cs, cs, GxEPD_BLACK);
-                    // petit joint blanc pour donner un effet "brique"
+                    // small white mortar line for a "brick" effect
                     display->drawFastHLine(cx + 1, my, cs - 2, GxEPD_WHITE);
                     display->drawPixel(mx, cy + 1, GxEPD_WHITE);
                     display->drawPixel(cx + cs / 4, my + cs / 4, GxEPD_WHITE);
@@ -417,19 +417,19 @@ void SokobanOption::drawGame(Adafruit_GFX *display) {
 
             if (box) {
                 if (goal) {
-                    // Caisse posee sur une cible : pleine, croix blanche
+                    // Box on a goal: filled, white cross
                     display->fillRect(cx + 1, cy + 1, cs - 2, cs - 2, GxEPD_BLACK);
                     display->drawLine(cx + 3, cy + 3, cx + cs - 4, cy + cs - 4, GxEPD_WHITE);
                     display->drawLine(cx + cs - 4, cy + 3, cx + 3, cy + cs - 4, GxEPD_WHITE);
                 } else {
-                    // Caisse : cadre double et croix noire
+                    // Box: double frame and black cross
                     display->drawRect(cx + 1, cy + 1, cs - 2, cs - 2, GxEPD_BLACK);
                     display->drawRect(cx + 2, cy + 2, cs - 4, cs - 4, GxEPD_BLACK);
                     display->drawLine(cx + 3, cy + 3, cx + cs - 4, cy + cs - 4, GxEPD_BLACK);
                     display->drawLine(cx + cs - 4, cy + 3, cx + 3, cy + cs - 4, GxEPD_BLACK);
                 }
             } else if (goal) {
-                // Cible : petit losange / point
+                // Goal: small diamond / dot
                 const int rad = cs / 5 < 2 ? 2 : cs / 5;
                 display->fillCircle(mx, my, rad, GxEPD_BLACK);
                 display->fillCircle(mx, my, rad - 1 > 0 ? rad - 1 : 0, GxEPD_WHITE);
@@ -445,12 +445,12 @@ void SokobanOption::drawGame(Adafruit_GFX *display) {
         const int rad = cs / 2 - 2 < 3 ? 3 : cs / 2 - 2;
         display->fillCircle(mx, my, rad, GxEPD_BLACK);
         display->drawCircle(mx, my, rad + 1, GxEPD_WHITE);
-        // yeux
+        // eyes
         display->drawPixel(mx - rad / 3, my - rad / 4, GxEPD_WHITE);
         display->drawPixel(mx + rad / 3, my - rad / 4, GxEPD_WHITE);
     }
 
-    // --- Niveau resolu ---
+    // --- Level solved ---
     if (_won) {
         constexpr int bw = 150;
         constexpr int bh = 56;

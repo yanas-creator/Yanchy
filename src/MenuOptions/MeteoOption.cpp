@@ -16,14 +16,14 @@ extern Yanchy yanchy;
 bool MeteoOption::_active = false;
 
 // ---------------------------------------------------------------------------
-// Mapping OpenWeatherMap weather id → icônes 32x32 (meteo_resources.h)
-// Bit 0 = trait (noir sur blanc) → on dessine les bits à 0 en blanc sur fond noir
+// OpenWeatherMap weather id → 32x32 icon mapping (meteo_resources.h)
+// Bit 0 = stroke (black on white) → we draw zero bits in white on a black background
 // ---------------------------------------------------------------------------
 static const unsigned char* iconForWeatherId(int id, bool night) {
     if (id >= 200 && id < 300) return WEATHER_LIGHTNING_IMAGE;
-    if (id >= 300 && id < 400) return WEATHER_RAINY_IMAGE;      // bruine
+    if (id >= 300 && id < 400) return WEATHER_RAINY_IMAGE;      // drizzle
     if (id >= 500 && id < 502) return WEATHER_RAINY_IMAGE;
-    if (id >= 502 && id < 600) return WEATHER_POURING_IMAGE;    // pluie forte
+    if (id >= 502 && id < 600) return WEATHER_POURING_IMAGE;    // heavy rain
     if (id >= 600 && id < 700) return WEATHER_SNOWY_IMAGE;
     if (id >= 700 && id < 800) return WEATHER_FOG_IMAGE;
     if (id == 800) return night ? WEATHER_NIGHT_IMAGE : WEATHER_SUNNY_IMAGE;
@@ -33,12 +33,12 @@ static const unsigned char* iconForWeatherId(int id, bool night) {
     return WEATHER_CLOUDS_IMAGE;
 }
 
-// Dessine icône 32x32 (bits 0 = trait) en blanc sur fond noir.
-// Réduction par moyenne pondérée des surfaces (box filter) puis seuillage :
-// un pixel destination est allumé si les pixels "trait" couvrent au moins
-// ICON_INK_THRESHOLD % de sa surface. Bien meilleur que le plus proche voisin
-// (traits réguliers, pas de pixels fins perdus). Calcul 100 % entier.
-static constexpr int ICON_INK_THRESHOLD = 40; // % ; plus bas = traits plus épais
+// Draw a 32x32 icon (bit 0 = stroke) in white on a black background.
+// Downscaling by area-weighted average (box filter) then thresholding:
+// a destination pixel is lit if "stroke" pixels cover at least
+// ICON_INK_THRESHOLD % of its area. Much better than nearest neighbor
+// (even strokes, no thin pixels lost). 100% integer math.
+static constexpr int ICON_INK_THRESHOLD = 40; // % ; lower = thicker strokes
 
 static void drawMeteoIcon(Adafruit_GFX* d, int16_t x, int16_t y,
                           const unsigned char* bmp,
@@ -52,7 +52,7 @@ static void drawMeteoIcon(Adafruit_GFX* d, int16_t x, int16_t y,
         return (b & (0x80 >> (sx & 7))) == 0; // bit 0 = trait
     };
 
-    // Taille native : copie directe
+    // Native size: direct copy
     if (dstW == SRC_W && dstH == SRC_H) {
         for (int dy = 0; dy < SRC_H; dy++)
             for (int dx = 0; dx < SRC_W; dx++)
@@ -60,13 +60,13 @@ static void drawMeteoIcon(Adafruit_GFX* d, int16_t x, int16_t y,
         return;
     }
 
-    // Unités : en x, un pixel source = dstW, un pixel destination = SRC_W
-    // (idem en y avec dstH / SRC_H). La surface d'un pixel destination vaut
-    // donc SRC_W * SRC_H dans ces unités.
+    // Units: in x, one source pixel = dstW, one destination pixel = SRC_W
+    // (same in y with dstH / SRC_H). The area of a destination pixel is
+    // therefore SRC_W * SRC_H in these units.
     const long full = (long)SRC_W * SRC_H;
     for (int dy = 0; dy < dstH; dy++) {
-        const int y0 = dy * SRC_H;          // bord haut du pixel dest.
-        const int y1 = y0 + SRC_H;          // bord bas
+        const int y0 = dy * SRC_H;          // top edge of the dest pixel
+        const int y1 = y0 + SRC_H;          // bottom edge
         const int syFirst = y0 / dstH;
         const int syLast  = (y1 - 1) / dstH;
         for (int dx = 0; dx < dstW; dx++) {
@@ -157,7 +157,7 @@ const char* MeteoOption::weatherLabel(int id) {
     return "Meteo";
 }
 
-// Bandeau de section : pastille blanche (texte noir) + filet jusqu'au bord droit
+// Section banner: white pill (black text) + rule up to the right edge
 static void drawSectionHeader(Adafruit_GFX* d, const char* label, int16_t baseline) {
     int16_t x1, y1;
     uint16_t w, h;
@@ -177,7 +177,7 @@ static void drawSectionHeader(Adafruit_GFX* d, const char* label, int16_t baseli
     d->drawFastHLine(lx, ry + rh / 2, 198 - lx, GxEPD_WHITE);
 }
 
-// Affiche s avec la plus grande police qui tient dans maxW, sinon tronque.
+// Print s with the largest font that fits in maxW, otherwise truncate.
 static void printFitted(Adafruit_GFX* d, const char* src, int16_t x, int16_t baseline, int16_t maxW) {
     char buf[24];
     strncpy(buf, src, sizeof(buf) - 1);
@@ -199,7 +199,7 @@ static void printFitted(Adafruit_GFX* d, const char* src, int16_t x, int16_t bas
             return;
         }
     }
-    // Trop long même avec la plus petite police : on tronque
+    // Too long even with the smallest font: truncate
     size_t len = strlen(buf);
     while (len > 1 && (int16_t)w > maxW) {
         buf[--len] = '\0';
@@ -217,7 +217,7 @@ void MeteoOption::drawFullScreen(Adafruit_GFX* display) {
     char buf[34];
 
     // =====================================================================
-    // En-tête : température | icône | ville + heure de mise à jour
+    // Header: temperature | icon | city + update time
     // =====================================================================
     int currentId = 800;
     int currentHour = yanchy.getScreenInfo().time.hour;
@@ -227,7 +227,7 @@ void MeteoOption::drawFullScreen(Adafruit_GFX* display) {
         if (sscanf(_data.hourly[0].timeStr, "%d:%d", &hh, &mm) == 2) currentHour = hh;
     }
 
-    // Température courante, grande, à gauche
+    // Current temperature, large, on the left
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_15);
     if (_data.currentTemp > -900.0f) {
         snprintf(buf, sizeof(buf), "%d C", (int)lroundf(_data.currentTemp));
@@ -237,11 +237,11 @@ void MeteoOption::drawFullScreen(Adafruit_GFX* display) {
     display->setCursor(4, 27);
     display->print(buf);
 
-    // Icône courante
+    // Current icon
     drawMeteoIcon(display, 60, 2, iconForWeatherId(currentId, isNightHour(currentHour)),
                   32, 32, GxEPD_WHITE);
 
-    // Ville (haut) + heure de mise à jour (bas), à droite de l'icône
+    // City (top) + update time (bottom), to the right of the icon
     const int16_t rightX = 98;
     if (_data.city[0]) {
         printFitted(display, _data.city, rightX, 21, 198 - rightX);
@@ -254,7 +254,7 @@ void MeteoOption::drawFullScreen(Adafruit_GFX* display) {
     display->print(buf);
 
     // =====================================================================
-    // 12h : 4 colonnes — icône 32x32 / heure / température (en gras)
+    // 12h: 4 columns — 32x32 icon / hour / temperature (bold)
     // =====================================================================
     const int colW = 50;
     const int baseX = 0;
@@ -285,7 +285,7 @@ void MeteoOption::drawFullScreen(Adafruit_GFX* display) {
     }
 
     // =====================================================================
-    // 4 jours : 4 colonnes — icône 32x32 / jour / min-max (en gras)
+    // 4 days: 4 columns — 32x32 icon / day / min-max (bold)
     // =====================================================================
     drawSectionHeader(display, "4d", 132);
 
@@ -319,8 +319,8 @@ void MeteoOption::drawFullScreen(Adafruit_GFX* display) {
 
 void MeteoOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
     if (_active) {
-        // _active survit au deep sleep (RTC_DATA_ATTR) mais pas _data (RAM) :
-        // après un réveil par bouton, on recharge le cache depuis la NVS.
+        // _active survives deep sleep (RTC_DATA_ATTR) but not _data (RAM):
+        // after a button wake-up, reload the cache from NVS.
         if (!_hasData) {
             _hasData = MeteoCache::load(_data);
         }

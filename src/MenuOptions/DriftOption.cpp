@@ -43,16 +43,16 @@ void DriftOption::onPrevButtonPressed() {}
 bool DriftOption::onSelectButtonPressed(const StackPage &stackPage) {
    bool correctionInProgress = _nvs->getInt("drift_status", 0);
 
-   // Réinitialisation des erreurs au début de l'action
+   // Reset errors at the start of the action
    _wifiError = false;
    _ntpError = false;
 
-   // Rafraîchissement immédiat pour effacer l'ancienne erreur à l'écran
+   // Immediate refresh to clear the old error from the screen
    extern Yanchy yanchy;
    yanchy.updateMenu();
    yanchy.getScreen().update(true);
 
-   // 1. Vérification unifiée du Wi-Fi via WiFiHelper
+   // 1. Unified Wi-Fi check via WiFiHelper
    if (!WiFiHelper::hasStoredCredentials()) {
       _wifiError = true;
       yanchy.updateMenu();
@@ -62,7 +62,7 @@ bool DriftOption::onSelectButtonPressed(const StackPage &stackPage) {
 
    time_t ntpTime = _ntp->getTime();
 
-   // 2. Vérification du succès de la récupération NTP
+   // 2. Check that the NTP fetch succeeded
    if (ntpTime == 0 || ntpTime < 946684800) { // Before 01/01/2000 00:00:00
       ESP_LOGE("Drift", "ntp time failed!");
       _ntpError = true;

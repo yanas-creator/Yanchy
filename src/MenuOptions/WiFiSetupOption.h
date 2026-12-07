@@ -23,10 +23,10 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "AbstractOption.h"
 #include <string>
 
-// Portail de configuration Wi-Fi façon WiFiManager :
-// la montre ouvre un point d'accès "Yanchy-Setup", un portail captif
-// affiche les réseaux visibles, et les identifiants choisis sont
-// enregistrés dans la NVS (voir WiFiHelper).
+// WiFiManager-style Wi-Fi configuration portal:
+// the watch opens an access point "Yanchy-Setup", a captive portal
+// lists the visible networks, and the chosen credentials are
+// stored in NVS (see WiFiHelper).
 class WiFiSetupOption : public AbstractOption {
 public:
     WiFiSetupOption() = default;
@@ -42,7 +42,7 @@ public:
 private:
     void runConfigPortal();
 
-    std::string _status;   // message affiché pendant / après le portail
+    std::string _status;   // message shown during / after the portal
 };
 
 #endif // YANCHY_WIFISETUPOPTION_H

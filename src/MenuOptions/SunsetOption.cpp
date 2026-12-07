@@ -22,7 +22,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "SettingsHelper.h"
 #include "defines_private.h"
 
-extern Yanchy yanchy;  // déclaration de l'instance globale
+extern Yanchy yanchy;  // global instance declaration
 
 std::string SunsetOption::getTitle() {
     return ">Sunrise/Sunset";
@@ -47,7 +47,7 @@ std::string SunsetOption::getDescription(const StackPage& stackPage) {
     return std::string(buffer);
 }
 
-// ... implémentations vides ...
+// ... empty implementations ...
 void SunsetOption::onNextButtonPressed() {}
 void SunsetOption::onPrevButtonPressed() {}
 bool SunsetOption::onSelectButtonPressed(const StackPage&) { return false; }

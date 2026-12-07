@@ -34,7 +34,7 @@ namespace {
     constexpr int PADDLE_Y = COURT_BOTTOM - BreakoutOption::PADDLE_H - 1;
     constexpr int BALL_HALF = BreakoutOption::BALL_SIZE / 2;
 
-    // Zone briques
+    // Brick area
     constexpr int BRICK_AREA_TOP = COURT_TOP + 4;
     constexpr int BRICK_W =
         (COURT_RIGHT - COURT_LEFT - BreakoutOption::BRICK_GAP * (BreakoutOption::BRICK_COLS - 1))
@@ -162,7 +162,7 @@ void BreakoutOption::movePaddle(int dx) {
 }
 
 bool BreakoutOption::hitBrickAt(int bx, int by) {
-    // bx, by = centre balle
+    // bx, by = ball center
     if (by < BRICK_AREA_TOP || by > BRICK_AREA_TOP + BRICK_ROWS * (BRICK_H + BRICK_GAP)) {
         return false;
     }
@@ -174,7 +174,7 @@ bool BreakoutOption::hitBrickAt(int bx, int by) {
     const int row = (by - BRICK_AREA_TOP) / (BRICK_H + BRICK_GAP);
     if (col < 0 || col >= BRICK_COLS || row < 0 || row >= BRICK_ROWS) return false;
 
-    // Verifier que le point est bien dans la brique (pas dans le gap)
+    // Check the point is really inside the brick (not in the gap)
     const int localX = (bx - BRICK_AREA_LEFT) % (BRICK_W + BRICK_GAP);
     const int localY = (by - BRICK_AREA_TOP) % (BRICK_H + BRICK_GAP);
     if (localX >= BRICK_W || localY >= BRICK_H) return false;
@@ -183,9 +183,9 @@ bool BreakoutOption::hitBrickAt(int bx, int by) {
 
     _bricks[row] = static_cast<uint8_t>(_bricks[row] & ~(1u << col));
     if (_bricksLeft > 0) _bricksLeft--;
-    _score += static_cast<uint16_t>(10 * (BRICK_ROWS - row)); // rangées hautes = plus de points
+    _score += static_cast<uint16_t>(10 * (BRICK_ROWS - row)); // higher rows = more points
 
-    // Rebond : privilégier l'axe de pénétration
+    // Bounce: favor the penetration axis
     const int brickLeft = BRICK_AREA_LEFT + col * (BRICK_W + BRICK_GAP);
     const int brickTop  = BRICK_AREA_TOP  + row * (BRICK_H + BRICK_GAP);
     const int brickRight  = brickLeft + BRICK_W;
@@ -235,7 +235,7 @@ void BreakoutOption::updateBall() {
             leftY--;
         }
 
-        // Murs
+        // Walls
         if (_ballX - BALL_HALF <= COURT_LEFT) {
             _ballX = static_cast<int16_t>(COURT_LEFT + BALL_HALF);
             _ballVX = static_cast<int8_t>(abs(static_cast<int>(_ballVX)));
@@ -248,13 +248,13 @@ void BreakoutOption::updateBall() {
             _ballVY = static_cast<int8_t>(abs(static_cast<int>(_ballVY)));
         }
 
-        // Briques (test centre + coins approx via centre)
+        // Bricks (center test + corners approximated via center)
         if (hitBrickAt(_ballX, _ballY)) {
             if (_over) return;
-            // un seul rebond brique par sous-pas
+            // only one brick bounce per sub-step
         }
 
-        // Raquette
+        // Paddle
         if (_ballVY > 0 &&
             _ballY + BALL_HALF >= PADDLE_Y &&
             _ballY - BALL_HALF <= PADDLE_Y + PADDLE_H &&
@@ -266,7 +266,7 @@ void BreakoutOption::updateBall() {
             if (_ballVX == 0) _ballVX = (esp_random() & 1) ? 2 : -2;
         }
 
-        // Perte de balle
+        // Ball lost
         if (_ballY > COURT_BOTTOM) {
             if (_lives > 0) _lives--;
             if (_lives == 0) {
@@ -344,12 +344,12 @@ void BreakoutOption::drawGame(Adafruit_GFX *display) {
     char buf[24];
     display->fillScreen(GxEPD_WHITE);
 
-    // Bordure
+    // Border
     display->drawRect(COURT_LEFT - 1, COURT_TOP - 1,
                       COURT_RIGHT - COURT_LEFT + 2,
                       COURT_BOTTOM - COURT_TOP + 2, GxEPD_BLACK);
 
-    // Score / vies
+    // Score / lives
     display->setTextColor(GxEPD_BLACK);
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
     snprintf(buf, sizeof(buf), "S:%u", _score);
@@ -359,7 +359,7 @@ void BreakoutOption::drawGame(Adafruit_GFX *display) {
     display->setCursor(COURT_RIGHT - 28, 12);
     display->print(buf);
 
-    // Briques
+    // Bricks
     for (int r = 0; r < BRICK_ROWS; r++) {
         if (_bricks[r] == 0) continue;
         for (int c = 0; c < BRICK_COLS; c++) {
@@ -370,12 +370,12 @@ void BreakoutOption::drawGame(Adafruit_GFX *display) {
         }
     }
 
-    // Raquette
+    // Paddle
     display->fillRect(_paddleX - PADDLE_W / 2, PADDLE_Y, PADDLE_W, PADDLE_H, GxEPD_BLACK);
 
-    // Balle
+    // Ball
     if (!_waiting || _over) {
-        // en waiting on montre quand même la balle sur la raquette
+        // while waiting, still show the ball on the paddle
     }
     display->fillRect(_ballX - BALL_HALF, _ballY - BALL_HALF, BALL_SIZE, BALL_SIZE, GxEPD_BLACK);
 

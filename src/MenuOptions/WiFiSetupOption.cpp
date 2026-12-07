@@ -32,7 +32,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 static const char *TAG = "WIFI-SETUP";
 static const char *AP_SSID = "Yanchy";
-static const uint32_t PORTAL_TIMEOUT_MS = 5UL * 60UL * 1000UL;   // évite de vider la batterie si on oublie
+static const uint32_t PORTAL_TIMEOUT_MS = 5UL * 60UL * 1000UL;   // avoids draining the battery if forgotten
 
 static const char HTML_HEAD[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
@@ -69,7 +69,7 @@ static const char HTML_HEAD[] PROGMEM = R"rawliteral(
 
 static const char HTML_TAIL[] PROGMEM = "</body></html>";
 
-// Champ mot de passe avec œil SVG afficher / masquer
+// Password field with show/hide eye SVG
 static const char HTML_PASSWORD_FIELD[] PROGMEM = R"rawliteral(
 <div class="password-group">
  <input type="password" id="p" name="pass" class="password-input" maxlength="63" placeholder="Password" autocapitalize="none" autocorrect="off">
@@ -124,14 +124,14 @@ struct ScannedNet {
     bool open;
 };
 
-// Scan bloquant (~2-3 s), doublons fusionnés (on garde le meilleur signal), triés par RSSI
+// Blocking scan (~2-3 s), duplicates merged (keep the best signal), sorted by RSSI
 static std::vector<ScannedNet> scanNetworks() {
     std::vector<ScannedNet> nets;
     int n = WiFi.scanNetworks(false, false);
     ESP_LOGI(TAG, "Scan: %d network(s)", n);
     for (int i = 0; i < n; i++) {
         String ssid = WiFi.SSID(i);
-        if (ssid.length() == 0) continue;                 // réseau caché
+        if (ssid.length() == 0) continue;                 // hidden network
         bool found = false;
         for (auto &e : nets) {
             if (e.ssid == ssid) {
@@ -226,22 +226,22 @@ void WiFiSetupOption::runConfigPortal() {
 
     extern Yanchy yanchy;
 
-    // 1. Afficher l'URL AVANT d'allumer le Wi-Fi.
-    //    Jamais de refresh e-ink pendant que l'AP tourne (casse la radio).
+    // 1. Show the URL BEFORE turning on the Wi-Fi.
+    //    Never do an e-ink refresh while the AP is running (breaks the radio).
     _status = "-> 192.168.4.1";
     yanchy.updateMenu();
     yanchy.getScreen().update(true);
 
-    // 2. Scan en mode STA (bloquant ~3 s), puis on repart de zéro en AP seul :
-    //    c'est la séquence de GetQRCodeOption, dont l'AP est bien visible
+    // 2. Scan in STA mode (blocking ~3 s), then start over with AP only:
+    //    this is the GetQRCodeOption sequence, where the AP is clearly visible
     WiFi.mode(WIFI_STA);
     delay(100);
     std::vector<ScannedNet> nets = scanNetworks();
     WiFi.mode(WIFI_OFF);
     delay(100);
 
-    // 3. SoftAP en 192.168.4.1 (comme WiFiManager) pour que le navigateur
-    //    ouvre automatiquement le portail captif.
+    // 3. SoftAP at 192.168.4.1 (like WiFiManager) so the browser
+    //    automatically opens the captive portal.
     const IPAddress apIp(192, 168, 4, 1);
     const IPAddress apGw(192, 168, 4, 1);
     const IPAddress apMask(255, 255, 255, 0);
@@ -258,7 +258,7 @@ void WiFiSetupOption::runConfigPortal() {
 
     if (!apOk) {
         _status = "AP start failed";
-        // Safe: AP n'a pas demarre, on peut rafraichir l'ecran
+        // Safe: AP did not start, we can refresh the screen
         yanchy.updateMenu();
         yanchy.getScreen().update(true);
         delay(2000);
@@ -267,9 +267,9 @@ void WiFiSetupOption::runConfigPortal() {
         return;
     }
 
-    // Pas de refresh e-ink ici : SPI display + radio AP = WiFi instable.
+    // No e-ink refresh here: SPI display + AP radio = unstable WiFi.
 
-    // DNS : toute requête de nom → 192.168.4.1 (comme WiFiManager::setupDNSD)
+    // DNS: any hostname request → 192.168.4.1 (like WiFiManager::setupDNSD)
     DNSServer dns;
     dns.setErrorReplyCode(DNSReplyCode::NoError);
     dns.start(53, "*", apIp);
@@ -279,21 +279,21 @@ void WiFiSetupOption::runConfigPortal() {
     bool forgotten = false;
     String savedSsid;
 
-    // IP du portail (fixe, evite le bug 0.0.0.0 de client().localIP() sur certains cores)
+    // Portal IP (fixed, avoids the 0.0.0.0 bug of client().localIP() on some cores)
     const String apIpStr = "192.168.4.1";
     const String portalUrl = "http://192.168.4.1/";
 
-    // Comme WiFiManager::captivePortal() :
-    // si le Host n'est pas déjà l'IP de l'AP → 302 vers http://192.168.4.1/ puis client.stop()
-    // retourne true si une redirection a été envoyée.
+    // Like WiFiManager::captivePortal():
+    // if the Host is not already the AP IP → 302 to http://192.168.4.1/ then client.stop()
+    // returns true if a redirect was sent.
     auto captivePortal = [&]() -> bool {
         String host = server.hostHeader();
-        // Retirer un éventuel ":port"
+        // Remove a possible ":port"
         const int colon = host.indexOf(':');
         if (colon > 0) host = host.substring(0, colon);
 
         if (host.length() == 0 || host == apIpStr) {
-            return false; // déjà sur l'IP → servir la page
+            return false; // already on the IP → serve the page
         }
 
         ESP_LOGI(TAG, "Captive redirect: Host=%s -> %s", host.c_str(), portalUrl.c_str());
@@ -311,7 +311,7 @@ void WiFiSetupOption::runConfigPortal() {
         server.send(200, F("text/html"), buildPage(nets));
     };
 
-    // / et sondes : d'abord captivePortal(), sinon page du portail
+    // / and probes: first captivePortal(), otherwise the portal page
     auto handleRootOrProbe = [&]() {
         if (captivePortal()) return;
         sendPortalPage();
@@ -348,8 +348,8 @@ void WiFiSetupOption::runConfigPortal() {
         saved = false;
     });
 
-    // Sondes de connectivité OS (Android / iOS / Windows / Firefox…)
-    // Même traitement que handleRoot : redirect si Host ≠ IP, sinon page.
+    // OS connectivity probes (Android / iOS / Windows / Firefox...)
+    // Same handling as handleRoot: redirect if Host ≠ IP, otherwise page.
     static const char *const PROBE_URIS[] = {
         "/generate_204", "/gen_204",
         "/hotspot-detect.html", "/library/test/success.html",
@@ -363,7 +363,7 @@ void WiFiSetupOption::runConfigPortal() {
 
     server.on("/favicon.ico", HTTP_ANY, [&]() { server.send(204); });
 
-    // 404 : comme WiFiManager::handleNotFound → captivePortal puis 404 minimal
+    // 404: like WiFiManager::handleNotFound → captivePortal then minimal 404
     server.onNotFound([&]() {
         if (captivePortal()) return;
         server.send(404, F("text/plain"), F("Not Found"));
@@ -407,14 +407,14 @@ void WiFiSetupOption::runConfigPortal() {
     WiFi.softAPdisconnect(true);
     WiFi.mode(WIFI_OFF);
     delay(100);
-    // Test de connexion APRÈS la fermeture de l'AP (on ne mélange jamais AP et rafraîchissement e-ink)
+    // Connection test AFTER closing the AP (never mix AP and e-ink refresh)
     if (saved) {
         _status = "Testing WiFi...";
         yanchy.updateMenu();
         yanchy.getScreen().update(true);
 
-        // La radio vient de couper l'AP : on la laisse se stabiliser, puis 2 tentatives
-        // (~10 s chacune, mêmes identifiants et même code que pour le NTP)
+        // The radio just closed the AP: let it stabilize, then 2 attempts
+        // (~10 s each, same credentials and same code as for NTP)
         delay(500);
         bool ok = false;
         for (int attempt = 1; attempt <= 2 && !ok; attempt++) {
@@ -434,7 +434,7 @@ void WiFiSetupOption::runConfigPortal() {
     } else if (forgotten) {
         _status = "WiFi forgotten";
     } else {
-        _status.clear();   // le menu montre "Net: <ssid>" ou "AP: Yanchy-Setup"
+        _status.clear();   // the menu shows "Net: <ssid>" or "AP: Yanchy-Setup"
     }
     ESP_LOGI(TAG, "=== Portal ended (%s) ===", saved ? "saved" : "unchanged");
 }

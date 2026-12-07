@@ -14,12 +14,12 @@
 class AlarmHandler;
 
 /*
- * Petit ordonnanceur quotidien inspiré de crontab.
+ * Small daily scheduler inspired by crontab.
  *
- * Une tâche est déclarée avec une heure/minute, une batterie minimale
- * (0 = aucune condition) et une fonction à exécuter.
- * L'ordonnanceur enregistre aussi l'heure dans AlarmHandler pour réveiller
- * la montre depuis son Deep Sleep.
+ * A task is declared with an hour/minute, a minimum battery level
+ * (0 = no condition) and a function to run.
+ * The scheduler also registers the time in AlarmHandler so the watch
+ * wakes up from Deep Sleep.
  */
 class CronScheduler {
 public:
@@ -33,7 +33,7 @@ public:
 
     void registerAlarms(AlarmHandler &alarmHandler) const;
 
-    // Retourne true si au moins une tâche a été exécutée.
+    // Returns true if at least one task was executed.
     bool runDue(const DateTime &now, uint8_t batteryPercent);
 
 private:

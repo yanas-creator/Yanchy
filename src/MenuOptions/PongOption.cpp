@@ -28,7 +28,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 namespace {
     constexpr int COURT_LEFT   = PongOption::COURT_MARGIN;
     constexpr int COURT_RIGHT  = PongOption::SCREEN_W - PongOption::COURT_MARGIN;
-    constexpr int COURT_TOP    = 18;   // place pour le score
+    constexpr int COURT_TOP    = 18;   // room for the score
     constexpr int COURT_BOTTOM = PongOption::SCREEN_H - 4;
 
     constexpr int PLAYER_Y = COURT_BOTTOM - PongOption::PADDLE_H - 2;
@@ -61,7 +61,7 @@ namespace {
     }
 }
 
-// === Variables persistantes (survivent au deep sleep) ===
+// === Persistent variables (survive deep sleep) ===
 int16_t  PongOption::_playerX = 100;
 int16_t  PongOption::_aiX = 100;
 int16_t  PongOption::_ballX = 100;
@@ -78,7 +78,7 @@ bool     PongOption::_waiting = false;
 
 PongOption::PongOption() {}
 
-// === Interface menu ===
+// === Menu interface ===
 std::string PongOption::getTitle() {
     return ">Pong";
 }
@@ -118,14 +118,14 @@ bool PongOption::onSelectButtonPressed(const StackPage &stackPage) {
     }
 
     if (_waiting) {
-        // Relancer le service apres un point
-        const bool towardPlayer = (_scoreAI > _scorePlayer); // avantage le perdant
+        // Restart the serve after a point
+        const bool towardPlayer = (_scoreAI > _scorePlayer); // favors the loser
         serve(towardPlayer);
         _waiting = false;
         return false;
     }
 
-    // Pendant le jeu : pas d'action speciale sur Select
+    // During the game: no special action on Select
     return false;
 }
 
@@ -133,7 +133,7 @@ void PongOption::onBackButtonPressed() {
     _active = false;
 }
 
-// === Moteur ===
+// === Engine ===
 void PongOption::newGame() {
     _scorePlayer = 0;
     _scoreAI = 0;
@@ -142,13 +142,13 @@ void PongOption::newGame() {
     _over = false;
     _started = true;
     _waiting = false;
-    serve(true);  // premiere balle vers le joueur
+    serve(true);  // first ball toward the player
 }
 
 void PongOption::serve(bool towardPlayer) {
     _ballX = SCREEN_W / 2;
     _ballY = SCREEN_H / 2;
-    // Angle legerement aleatoire (VX non nul)
+    // Slightly random angle (non-zero VX)
     int vx = 3 + static_cast<int>(esp_random() % 4);  // 3..6
     if (esp_random() & 1) vx = -vx;
     _ballVX = static_cast<int8_t>(vx);
@@ -162,13 +162,13 @@ void PongOption::movePlayer(int dx) {
 }
 
 void PongOption::updateAI() {
-    // Suit la balle avec une vitesse limitee (et un peu de "retard" pour rester jouable)
+    // Follows the ball with a limited speed (and a bit of "lag" to stay playable)
     const int target = _ballX;
     int dx = target - _aiX;
     if (dx > AI_SPEED) dx = AI_SPEED;
     else if (dx < -AI_SPEED) dx = -AI_SPEED;
 
-    // Petite erreur aleatoire occasionnelle pour ne pas etre parfait
+    // Occasional small random error so it is not perfect
     if ((esp_random() % 8) == 0) {
         dx += (esp_random() & 1) ? 1 : -1;
     }
@@ -179,8 +179,8 @@ void PongOption::updateAI() {
 }
 
 void PongOption::updateBall() {
-    // Deplacement en sous-pas de 1 px pour eviter le tunneling
-    // (balle qui traverse la raquette quand |V| est grand).
+    // Movement in 1 px sub-steps to avoid tunneling
+    // (ball passing through the paddle when |V| is large).
     int leftX = abs(static_cast<int>(_ballVX));
     int leftY = abs(static_cast<int>(_ballVY));
     if (leftX == 0 && leftY == 0) return;
@@ -200,7 +200,7 @@ void PongOption::updateBall() {
             leftY--;
         }
 
-        // Murs gauche / droite
+        // Left / right walls
         if (_ballX - BALL_HALF <= COURT_LEFT) {
             _ballX = static_cast<int16_t>(COURT_LEFT + BALL_HALF);
             _ballVX = static_cast<int8_t>(abs(static_cast<int>(_ballVX)));
@@ -209,7 +209,7 @@ void PongOption::updateBall() {
             _ballVX = static_cast<int8_t>(-abs(static_cast<int>(_ballVX)));
         }
 
-        // Raquette IA (haut) — uniquement si on monte
+        // AI paddle (top) — only when moving up
         if (_ballVY < 0 &&
             _ballY - BALL_HALF <= AI_Y + PADDLE_H &&
             _ballY + BALL_HALF >= AI_Y &&
@@ -221,7 +221,7 @@ void PongOption::updateBall() {
             if (_ballVX == 0) _ballVX = (esp_random() & 1) ? 3 : -3;
         }
 
-        // Raquette joueur (bas) — uniquement si on descend
+        // Player paddle (bottom) — only when moving down
         if (_ballVY > 0 &&
             _ballY + BALL_HALF >= PLAYER_Y &&
             _ballY - BALL_HALF <= PLAYER_Y + PADDLE_H &&
@@ -233,7 +233,7 @@ void PongOption::updateBall() {
             if (_ballVX == 0) _ballVX = (esp_random() & 1) ? 3 : -3;
         }
 
-        // Point marque → on sort tout de suite
+        // Point scored → exit right away
         if (_ballY < COURT_TOP) {
             _scorePlayer++;
             if (_scorePlayer >= WIN_SCORE) {
@@ -278,7 +278,7 @@ bool PongOption::tick(uint32_t /*elapsedMs*/) {
     return true;
 }
 
-// === Dessin ===
+// === Drawing ===
 void PongOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
     if (_active) {
         if (_showHelp) {
@@ -324,12 +324,12 @@ void PongOption::drawGame(Adafruit_GFX *display) {
 
     display->fillScreen(GxEPD_WHITE);
 
-    // Bordure du terrain
+    // Court border
     display->drawRect(COURT_LEFT - 1, COURT_TOP - 1,
                       COURT_RIGHT - COURT_LEFT + 2,
                       COURT_BOTTOM - COURT_TOP + 2, GxEPD_BLACK);
 
-    // Ligne centrale pointillee
+    // Dashed center line
     for (int y = COURT_TOP + 4; y < COURT_BOTTOM - 4; y += 10) {
         display->drawFastVLine(SCREEN_W / 2, y, 5, GxEPD_BLACK);
     }
@@ -342,14 +342,14 @@ void PongOption::drawGame(Adafruit_GFX *display) {
     snprintf(buf, sizeof(buf), "%u", _scorePlayer);
     printCentered(display, buf, 3 * SCREEN_W / 4, 14);
 
-    // Raquettes + balle
+    // Paddles + ball
     drawPaddle(display, _aiX, AI_Y);
     drawPaddle(display, _playerX, PLAYER_Y);
     if (!_waiting && !_over) {
         drawBall(display, _ballX, _ballY);
     }
 
-    // Message entre deux points
+    // Message between points
     if (_waiting && !_over) {
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
         printCentered(display, "Select : serve", SCREEN_W / 2, SCREEN_H / 2 + 4);

@@ -58,7 +58,7 @@ namespace {
         d->print(s);
     }
 
-    // Mine : disque + 4 piques
+    // Mine: disc + 4 spikes
     void drawMine(Adafruit_GFX *d, int16_t mx, int16_t my, uint16_t color) {
         d->fillCircle(mx, my, 4, color);
         d->drawFastHLine(mx - 7, my, 15, color);
@@ -67,7 +67,7 @@ namespace {
         d->drawLine(mx - 5, my + 5, mx + 5, my - 5, color);
     }
 
-    // Drapeau (dessine sur fond noir : triangle blanc + hampe)
+    // Flag (drawn on black background: white triangle + pole)
     void drawFlag(Adafruit_GFX *d, int16_t cx, int16_t cy, uint16_t color) {
         d->fillTriangle(cx + 5, cy + 4, cx + 5, cy + 11, cx + 13, cy + 7, color);
         d->drawFastVLine(cx + 5, cy + 4, 12, color);
@@ -98,7 +98,7 @@ std::string MinesweeperOption::getDescription(const StackPage &stackPage) {
     return "";
 }
 
-// ---------------------------------------------------------------- boutons
+// ---------------------------------------------------------------- buttons
 
 void MinesweeperOption::onNextButtonPressed() {
     if (!_active) return;
@@ -167,7 +167,7 @@ bool MinesweeperOption::isActive() {
     return _active;
 }
 
-// ------------------------------------------------------------------ jeu
+// ------------------------------------------------------------------ game
 
 void MinesweeperOption::loadStats() {
     if (_loaded) return;
@@ -210,7 +210,7 @@ int MinesweeperOption::neighbors(int idx, int out[8]) const {
 }
 
 void MinesweeperOption::placeMines(int safeIdx) {
-    // Cases candidates : tout sauf la case jouee et ses voisines
+    // Candidate cells: everything except the played cell and its neighbors
     bool excluded[CELLS] = {false};
     excluded[safeIdx] = true;
     int nb[8];
@@ -223,7 +223,7 @@ void MinesweeperOption::placeMines(int safeIdx) {
         if (!excluded[i]) cand[nc++] = static_cast<uint8_t>(i);
     }
 
-    // Melange partiel de Fisher-Yates : MINES premieres cases
+    // Partial Fisher-Yates shuffle: first MINES cells
     for (int i = 0; i < MINES && i < nc; i++) {
         const int j = i + static_cast<int>(esp_random() % static_cast<uint32_t>(nc - i));
         const uint8_t t = cand[i];
@@ -232,7 +232,7 @@ void MinesweeperOption::placeMines(int safeIdx) {
         _cells[cand[i]] |= F_MINE;
     }
 
-    // Nombre de mines voisines
+    // Number of neighboring mines
     for (int i = 0; i < CELLS; i++) {
         if (_cells[i] & F_MINE) continue;
         const int n = neighbors(i, nb);
@@ -246,7 +246,7 @@ void MinesweeperOption::placeMines(int safeIdx) {
     _minesPlaced = true;
 }
 
-// Ouvre une case ; si elle n'a aucune mine voisine, l'empile pour propager.
+// Open a cell; if it has no neighboring mine, push it on the stack to propagate.
 void MinesweeperOption::openCell(int idx, int *stack, int &sp) {
     if (_cells[idx] & (F_OPEN | F_FLAG | F_MINE)) return;
     _cells[idx] |= F_OPEN;
@@ -269,8 +269,8 @@ void MinesweeperOption::floodFrom(int idx) {
 void MinesweeperOption::reveal(int idx) {
     const uint8_t c = _cells[idx];
 
-    if (c & F_FLAG) return;                       // il faut d'abord retirer le drapeau
-    if (c & F_OPEN) { chordOpen(idx); return; }   // chiffre deja ouvert
+    if (c & F_FLAG) return;                       // the flag must be removed first
+    if (c & F_OPEN) { chordOpen(idx); return; }   // already opened number
 
     if (!_minesPlaced) placeMines(idx);
 
@@ -284,7 +284,7 @@ void MinesweeperOption::reveal(int idx) {
     if (_opened >= CELLS - MINES) finish(true);
 }
 
-// Sur un chiffre dont le nombre de drapeaux voisins est correct : ouvre les autres voisines.
+// On a number whose neighboring flag count is correct: open the other neighbors.
 void MinesweeperOption::chordOpen(int idx) {
     const int count = _cells[idx] >> 4;
     if (count == 0) return;
@@ -332,7 +332,7 @@ void MinesweeperOption::finish(bool won) {
     if (won) {
         _state = ST_WON;
         _wins++;
-        // Pose les drapeaux restants sur les mines
+        // Place the remaining flags on the mines
         for (int i = 0; i < CELLS; i++) {
             if ((_cells[i] & F_MINE) && !(_cells[i] & F_FLAG)) _cells[i] |= F_FLAG;
         }
@@ -344,7 +344,7 @@ void MinesweeperOption::finish(bool won) {
     saveStats();
 }
 
-// ----------------------------------------------------------------- dessin
+// ----------------------------------------------------------------- drawing
 
 void MinesweeperOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
     if (_active) {
@@ -389,7 +389,7 @@ void MinesweeperOption::drawGame(Adafruit_GFX *display) {
     display->fillScreen(GxEPD_WHITE);
     display->setTextWrap(false);
 
-    // --- Bandeau superieur ---
+    // --- Top banner ---
     display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
     display->setTextColor(GxEPD_WHITE);
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
@@ -408,7 +408,7 @@ void MinesweeperOption::drawGame(Adafruit_GFX *display) {
     display->setCursor(SCREEN_W - static_cast<int16_t>(tw) - 6, 14);
     display->print(buf);
 
-    // --- Plateau ---
+    // --- Board ---
     display->drawRect(BOARD_X - 1, BOARD_Y - 1, BOARD_W + 2, BOARD_H + 2, GxEPD_BLACK);
 
     for (int r = 0; r < H; r++) {
@@ -424,7 +424,7 @@ void MinesweeperOption::drawGame(Adafruit_GFX *display) {
             const bool isCursor = (_state == ST_PLAYING) && idx == _cursor;
 
             if (open && mine) {
-                // Mine declenchee : case noire, mine blanche
+                // Triggered mine: black cell, white mine
                 display->fillRect(cx + 1, cy + 1, CELL - 2, CELL - 2, GxEPD_BLACK);
                 drawMine(display, cx + CELL / 2, cy + CELL / 2, GxEPD_WHITE);
             } else if (open) {
@@ -436,10 +436,10 @@ void MinesweeperOption::drawGame(Adafruit_GFX *display) {
                     printCenteredInBox(display, buf, cx, cy, CELL, CELL);
                 }
             } else if (lostReveal) {
-                // Fin de partie perdue : on montre les autres mines
+                // Lost game: reveal the other mines
                 drawMine(display, cx + CELL / 2, cy + CELL / 2, GxEPD_BLACK);
             } else {
-                // Case fermee : carre noir (+ drapeau blanc eventuel)
+                // Closed cell: black square (+ possible white flag)
                 display->fillRect(cx + 1, cy + 1, CELL - 2, CELL - 2, GxEPD_BLACK);
                 if (flag) drawFlag(display, cx, cy, GxEPD_WHITE);
             }

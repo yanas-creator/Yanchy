@@ -10,12 +10,12 @@ Copyright 2026, Yanas <sebastien.motala@gmail.com>
 
 extern Yanchy yanchy;
 
-// Stocké dans la mémoire RTC pour survivre au deep-sleep de l'ESP32
+// Stored in RTC memory to survive the ESP32 deep sleep
 RTC_DATA_ATTR int DiceOption::_currentRoll = 6;
 
 DiceOption::DiceOption() {
-    // Évite de réinitialiser randomSeed à chaque instanciation si ce n'est pas nécessaire,
-    // ou laisse-le si c'est déjà géré globalement.
+    // Avoids re-seeding randomSeed on every instantiation when unnecessary,
+    // or leaves it alone if already handled globally.
 }
 
 std::string DiceOption::getTitle() {
@@ -27,25 +27,25 @@ std::string DiceOption::getDescription(const StackPage& stackPage) {
 }
 
 bool DiceOption::onSelectButtonPressed(const StackPage &stackPage) {
-   // Utilisation directe du générateur matériel de l'ESP32 (vrai aléas)
+   // Direct use of the ESP32 hardware generator (true randomness)
     _currentRoll = (esp_random() % 6) + 1;
-    // 2. Rafraîchit l'affichage de la montre pour redessiner le dé
+    // 2. Refresh the watch display to redraw the die
     yanchy.updateMenu();
     yanchy.getScreen().update(true);
 
-    return false; // Reste sur l'option
+    return false; // Stay on the option
 }
 
 void DiceOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
     x += 10;
     y += 25;
 
-    const int size = 38; // Taille du dé (carré 38x38 pixels)
+    const int size = 38; // Die size (38x38 pixel square)
 
-    // --- 1. Dessiner le contour du dé avec des coins arrondis ---
+    // --- 1. Draw the die outline with rounded corners ---
     display->drawRoundRect(x, y, size, size, 6, GxEPD_BLACK);
 
-    // --- 2. Dessiner les points (dots) selon la valeur du dé ---
+    // --- 2. Draw the dots according to the die value ---
     drawDiceFace(display, x, y, size, _currentRoll);
 }
 

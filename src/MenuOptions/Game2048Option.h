@@ -27,13 +27,13 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 class ArduinoNvs;
 
-// Jeu 2048 pour Watchy (ecran 200x200).
+// 2048 game for Watchy (200x200 screen).
 //
-//   Prev          : glisser a gauche
-//   Next          : glisser a droite
-//   Select        : glisser en haut (ou nouvelle partie apres game over)
-//   Prev + Next   : glisser en bas (appui simultane)
-//   Back          : quitter (la partie est conservee en RTC)
+//   Prev          : slide left
+//   Next          : slide right
+//   Select        : slide up (or new game after game over)
+//   Prev + Next   : slide down (simultaneous press)
+//   Back          : quit (the game is kept in RTC)
 class Game2048Option : public AbstractOption {
 public:
     explicit Game2048Option(ArduinoNvs *nvs);
@@ -47,7 +47,7 @@ public:
     void onBackButtonPressed() override;
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
-    // Appui simultane Prev+Next : glisser vers le bas.
+    // Simultaneous Prev+Next press: slide down.
     bool onPrevNextPressed();
 
     static bool isRunning();
@@ -86,7 +86,7 @@ private:
     RTC_DATA_ATTR static bool     _over;
     RTC_DATA_ATTR static bool     _won;
     RTC_DATA_ATTR static bool     _active;
-    RTC_DATA_ATTR static bool     _showHelp;   // ecran d'aide affiche a l'entree
+    RTC_DATA_ATTR static bool     _showHelp;   // help screen shown on entry
     RTC_DATA_ATTR static bool     _bestLoaded;
 };
 

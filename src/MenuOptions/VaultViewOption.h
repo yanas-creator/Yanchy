@@ -25,12 +25,12 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <string>
 #include <vector>
 
-// Affiche en plein écran le texte stocké en NVS (clé "vault") par VaultPutOption.
-// Le contenu est protégé : un cadenas s'affiche d'abord, et il faut saisir la
-// séquence de touches secrète (S = Select, P = Prev, N = Next) pour le voir.
-// Une fois déverrouillé, Prev / Next font défiler les pages si le texte est long
-// et Select inverse les couleurs (blanc sur noir / noir sur blanc).
-// Back quitte et reverrouille toujours.
+// Displays full-screen the text stored in NVS (key "vault") by VaultPutOption.
+// The content is protected: a padlock is shown first, and the secret key
+// sequence (S = Select, P = Prev, N = Next) must be entered to see it.
+// Once unlocked, Prev / Next scroll the pages if the text is long
+// and Select inverts the colors (white on black / black on white).
+// Back always quits and re-locks.
 class VaultViewOption : public AbstractOption {
 public:
     explicit VaultViewOption(ArduinoNvs *nvs);
@@ -57,15 +57,15 @@ private:
 
     ArduinoNvs *_nvs;
 
-    // Conservés pendant le deep sleep : la montre se rendort après chaque appui,
-    // l'objet est reconstruit au réveil mais l'écran doit rester actif / à la bonne page.
+    // Kept across deep sleep: the watch goes back to sleep after each press,
+    // the object is rebuilt on wake-up but the screen must stay active / on the right page.
     RTC_DATA_ATTR static bool _active;
     RTC_DATA_ATTR static bool _unlocked;
-    RTC_DATA_ATTR static bool _dark;     // texte affiché blanc sur noir (Select inverse)
-    RTC_DATA_ATTR static int  _seqPos;   // nombre de touches saisies
-    RTC_DATA_ATTR static bool _seqBad;   // une touche saisie est fausse
-    RTC_DATA_ATTR static bool _wrong;    // dernière tentative complète fausse
-    RTC_DATA_ATTR static int  _fails;    // échecs consécutifs (ralentit les essais)
+    RTC_DATA_ATTR static bool _dark;     // text shown white on black (Select inverts)
+    RTC_DATA_ATTR static int  _seqPos;   // number of keys entered
+    RTC_DATA_ATTR static bool _seqBad;   // one entered key is wrong
+    RTC_DATA_ATTR static bool _wrong;    // last complete attempt was wrong
+    RTC_DATA_ATTR static int  _fails;    // consecutive failures (slows down attempts)
     RTC_DATA_ATTR static int  _page;
     RTC_DATA_ATTR static int  _pageCount;
 };

@@ -37,7 +37,7 @@ bool NTP::sync() {
         return false;
     }
 
-    // Vérification minimale : après 1er janvier 2000
+    // Minimal sanity check: after January 1st, 2000
     if (epochTime < 946684800) { // 2000-01-01 00:00:00 UTC
         ESP_LOGE(TAG,"invalid NTP time received: %llu (too old)", epochTime);
         return false;
@@ -71,7 +71,7 @@ time_t NTP::getTime() {
         return 0;
     }
 
-    // Attendre une IP valide (max 3s)
+    // Wait for a valid IP (max 3s)
     unsigned long start = millis();
     while (WiFi.localIP() == INADDR_NONE && (millis() - start) < 3000) {
         delay(100);
@@ -93,7 +93,7 @@ time_t NTP::getTime() {
         while (attempts < MAX_ATTEMPTS) {
             if (sNTP.Query()) {
                 result = sNTP.Results;
-                if (result > 946684800) { // Valide après 2000
+                if (result > 946684800) { // Valid after year 2000
                     success = true;
                     ESP_LOGI(TAG,"Response received: %llu", result);
                     break;
@@ -206,26 +206,26 @@ void NTP::doBreakTime(time_t timeInput, tmElements_t &tm) {
 //              ,tm.Wday,tm.Day,tm.Month,tm.Year,tm.Hour,tm.Minute,tm.Second);
 }
 
-// Conversion fiable : tmElements_t → time_t (UTC)
+// Reliable conversion: tmElements_t → time_t (UTC)
 time_t NTP::doMakeTime(const tmElements_t &tm) {
-    uint16_t year = tm.Year + 2000;  // ✅ remettre l'année absolue
+    uint16_t year = tm.Year + 2000;  // restore the absolute year
     uint32_t days = 0;
 
-    // Jours complets des années précédentes
+    // Full days of previous years
     for (uint16_t y = 1970; y < year; y++) {
         days += ( (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0) ) ? 366 : 365;
     }
 
-    // Jours complets des mois précédents de l'année en cours
+    // Full days of the months preceding the current one
     const uint8_t daysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
     for (uint8_t m = 1; m < tm.Month; m++) {
         days += daysInMonth[m - 1];
         if (m == 2 && ( (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0) )) {
-            days++; // année bissextile
+            days++; // leap year
         }
     }
 
-    // Jours écoulés dans le mois courant (tm.Day commence à 1)
+    // Days elapsed in the current month (tm.Day starts at 1)
     days += (tm.Day - 1);
 
     // Calcul final en secondes

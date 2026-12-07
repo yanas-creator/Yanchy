@@ -57,7 +57,7 @@ namespace {
         d->print(s);
     }
 
-    // Ligne la plus basse libre d'une colonne (ROWS-1 = bas), -1 si pleine.
+    // Lowest free row of a column (ROWS-1 = bottom), -1 if full.
     int topRow(const uint8_t b[ROWS][COLS], int col) {
         for (int r = ROWS - 1; r >= 0; r--) {
             if (b[r][col] == Connect4Option::EMPTY) return r;
@@ -65,7 +65,7 @@ namespace {
         return -1;
     }
 
-    // Le jeton pose en (r,c) forme-t-il une ligne de 4 ?
+    // Does the token placed at (r,c) form a line of 4?
     bool winsAt(const uint8_t b[ROWS][COLS], int r, int c, uint8_t who) {
         static const int DR[4] = { 0, 1, 1, 1 };
         static const int DC[4] = { 1, 0, 1, -1 };
@@ -86,7 +86,7 @@ namespace {
         return false;
     }
 
-    // Cherche une ligne gagnante complete pour affichage. Remplit cells[4][2] (r,c).
+    // Find a complete winning line for display. Fills cells[4][2] (r,c).
     bool findWinLine(const uint8_t b[ROWS][COLS], uint8_t who, int cells[4][2]) {
         static const int DR[4] = { 0, 1, 1, 1 };
         static const int DC[4] = { 1, 0, 1, -1 };
@@ -111,7 +111,7 @@ namespace {
         return false;
     }
 
-    // Heuristique du point de vue de 'side' (fenetres de 4 + bonus central).
+    // Heuristic from 'side's point of view (windows of 4 + center bonus).
     int evaluate(const uint8_t b[ROWS][COLS], uint8_t side) {
         static const int DR[4] = { 0, 1, 1, 1 };
         static const int DC[4] = { 1, 0, 1, -1 };
@@ -182,7 +182,7 @@ namespace {
         return n;
     }
 
-    // Choisit la colonne de l'IA.
+    // Choose the AI column.
     int chooseAiColumn(const uint8_t board[ROWS][COLS], uint8_t level) {
         uint8_t b[ROWS][COLS];
         memcpy(b, board, sizeof(b));
@@ -194,7 +194,7 @@ namespace {
         }
         if (nValid == 0) return -1;
 
-        // Gagner tout de suite si possible, toujours.
+        // Win immediately if possible, always.
         for (int i = 0; i < nValid; i++) {
             const int c = valid[i], r = topRow(b, c);
             b[r][c] = Connect4Option::AI;
@@ -203,7 +203,7 @@ namespace {
             if (w) return c;
         }
 
-        // Facile : 30% du temps, un coup valide au hasard.
+        // Easy: 30% of the time, a random valid move.
         if (level == Connect4Option::EASY && (esp_random() % 100) < 30) {
             return valid[esp_random() % static_cast<uint32_t>(nValid)];
         }
@@ -247,7 +247,7 @@ uint8_t  Connect4Option::_level = Connect4Option::MEDIUM;
 uint16_t Connect4Option::_wins = 0;
 uint16_t Connect4Option::_losses = 0;
 uint16_t Connect4Option::_draws = 0;
-bool     Connect4Option::_humanStarts = false;   // newGame() l'inverse : le joueur commence la 1ere partie
+bool     Connect4Option::_humanStarts = false;   // toggled by newGame(): the player starts the first game
 bool     Connect4Option::_started = false;
 bool     Connect4Option::_active = false;
 bool     Connect4Option::_showHelp = false;
@@ -263,7 +263,7 @@ std::string Connect4Option::getDescription(const StackPage &stackPage) {
     return "";
 }
 
-// ---------------------------------------------------------------- boutons
+// ---------------------------------------------------------------- buttons
 
 void Connect4Option::onNextButtonPressed() {
     if (!_active) return;
@@ -319,7 +319,7 @@ bool Connect4Option::isActive() {
     return _active;
 }
 
-// ------------------------------------------------------------------ jeu
+// ------------------------------------------------------------------ game
 
 void Connect4Option::loadSettings() {
     if (_loaded) return;
@@ -354,7 +354,7 @@ void Connect4Option::newGame() {
 }
 
 void Connect4Option::finishIfOver(uint8_t lastWho) {
-    // Appele apres chaque pose de jeton
+    // Called after each token drop
     int cells[4][2];
     if (findWinLine(_board, lastWho, cells)) {
         if (lastWho == HUMAN) { _state = ST_HUMAN_WON; _wins++; }
@@ -371,7 +371,7 @@ void Connect4Option::finishIfOver(uint8_t lastWho) {
 
 void Connect4Option::humanMove() {
     const int r = topRow(_board, _cursor);
-    if (r < 0) return;   // colonne pleine : rien ne se passe
+    if (r < 0) return;   // full column: nothing happens
 
     _board[r][_cursor] = HUMAN;
     finishIfOver(HUMAN);
@@ -388,7 +388,7 @@ void Connect4Option::aiMove() {
     finishIfOver(AI);
 }
 
-// ----------------------------------------------------------------- dessin
+// ----------------------------------------------------------------- drawing
 
 void Connect4Option::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
     if (_active) {
@@ -438,7 +438,7 @@ void Connect4Option::drawGame(Adafruit_GFX *display) {
     display->fillScreen(GxEPD_WHITE);
     display->setTextWrap(false);
 
-    // --- Bandeau superieur ---
+    // --- Top banner ---
     display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
     display->setTextColor(GxEPD_WHITE);
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
@@ -456,7 +456,7 @@ void Connect4Option::drawGame(Adafruit_GFX *display) {
 
     display->setTextColor(GxEPD_BLACK);
 
-    // --- Ligne du curseur / message de fin ---
+    // --- Cursor row / end-of-game message ---
     if (_state == ST_PLAYING) {
         const int16_t cx = static_cast<int16_t>(BOARD_X + _cursor * CELL + CELL / 2);
         display->fillTriangle(cx - 8, 27, cx + 8, 27, cx, 40, GxEPD_BLACK);
@@ -470,7 +470,7 @@ void Connect4Option::drawGame(Adafruit_GFX *display) {
         printCentered(display, "Select: new game", 150, 37);
     }
 
-    // --- Plateau ---
+    // --- Board ---
     display->drawRect(BOARD_X - 2, BOARD_Y - 2, BOARD_W + 4, BOARD_H + 4, GxEPD_BLACK);
 
     int win[4][2];
@@ -500,7 +500,7 @@ void Connect4Option::drawGame(Adafruit_GFX *display) {
         }
     }
 
-    // Ligne gagnante : carre autour de chaque jeton
+    // Winning line: square around each token
     if (hasWin) {
         for (int i = 0; i < 4; i++) {
             const int16_t cx = static_cast<int16_t>(BOARD_X + win[i][1] * CELL);

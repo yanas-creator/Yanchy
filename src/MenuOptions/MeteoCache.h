@@ -11,8 +11,8 @@ Copyright 2026, Yanas <sebastien.motala@gmail.com>
 #include <cstring>
 #include <ctime>
 
-// Cache météo partagé (View offline + Fetch OpenWeatherMap).
-// Sentinelle temp invalide : -999.f (isnan cassé avec -ffast-math sur ESP32).
+// Shared weather cache (offline View + OpenWeatherMap Fetch).
+// Invalid temperature sentinel: -999.f (isnan broken with -ffast-math on ESP32).
 
 struct MeteoHourlySlot {
     char timeStr[6];
@@ -32,7 +32,7 @@ struct MeteoDailySlot {
 struct MeteoCacheData {
     uint32_t magic;          // 0x4D45544F "METO"
     uint32_t version;        // 2
-    time_t   fetchedAt;      // epoch UTC du fetch
+    time_t   fetchedAt;      // UTC epoch of the fetch
     float    currentTemp;
     char     currentDesc[28];
     char     city[24];       // city.name OpenWeatherMap
@@ -70,7 +70,7 @@ public:
         MeteoCacheData copy = data;
         copy.magic = MAGIC;
         copy.version = VERSION;
-        // ArduinoNvs::setBlob prend uint8_t* non-const
+        // ArduinoNvs::setBlob takes a non-const uint8_t*
         return s_nvs->setBlob(NVS_KEY, reinterpret_cast<uint8_t*>(&copy), sizeof(copy));
     }
 
@@ -79,7 +79,7 @@ public:
         return load(d);
     }
 
-    // Format "JJ/MM HH:MM" local pour l'affichage
+    // Local "DD/MM HH:MM" format for display
     static void formatTimestamp(time_t fetchedAt, char* buf, size_t buflen) {
         if (!buf || buflen < 12) return;
         if (fetchedAt < 1000000000L) {

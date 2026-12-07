@@ -28,11 +28,11 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 static const char *TAG = "VAULT-PUT";
 static const char *AP_SSID = "Yanchy";
-// nullptr = réseau ouvert (comme GetQRCode). Mettre un mot de passe de 8 caractères
-// minimum pour chiffrer la liaison en WPA2 (recommandé : le texte transite en HTTP).
+// nullptr = open network (like GetQRCode). Set an 8-character password
+// minimum to encrypt the link with WPA2 (recommended: the text travels over HTTP).
 static const char *AP_PASSWORD = nullptr;
 static const char *NVS_KEY = "vault";
-// Limite d'une chaîne NVS ESP32 : ~4000 octets. On garde de la marge.
+// ESP32 NVS string limit: ~4000 bytes. Keep some margin.
 static const size_t MAX_TEXT_BYTES = 2000;
 
 static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
@@ -102,7 +102,7 @@ static const char HTML_OK_CLEARED_B[] PROGMEM = R"rawliteral(
 </html>
 )rawliteral";
 
-// Assemble : début de page + logo commun (PortalLogo.h) + fin de page
+// Assemble: page header + common logo (PortalLogo.h) + page footer
 static String pageWithLogo(const char *head, const char *tail) {
     String page;
     page.reserve(strlen_P(head) + strlen_P(PORTAL_LOGO_SVG) + strlen_P(tail) + 1);
@@ -133,7 +133,7 @@ void VaultPutOption::runConfigPortal() {
 
     ESP_LOGI(TAG, "=== Demarrage portail Vault ===");
 
-    // 1. Afficher le message AVANT de toucher au Wi-Fi
+    // 1. Show the message BEFORE touching the Wi-Fi
     _status = ">192.168.4.1";
     yanchy.updateMenu();
     yanchy.getScreen().update(true);   // partial update
@@ -162,21 +162,21 @@ void VaultPutOption::runConfigPortal() {
         server.send(200, "text/html", pageWithLogo(HTML_PAGE_A, HTML_PAGE_B));
     });
 
-    // POST uniquement : le texte ne doit pas passer dans l'URL
+    // POST only: the text must not go through the URL
     server.on("/set", HTTP_POST, [this, &server]() {
         if (!server.hasArg("text")) {
             server.send(400, "text/plain", "Missing text");
             return;
         }
         String text = server.arg("text");
-        // Strip début/fin, on garde les retours à la ligne internes
+        // Strip start/end, keep internal line breaks
         while (text.length() && (text[0] == ' ' || text[0] == '\r' || text[0] == '\n'))
             text.remove(0, 1);
         while (text.length() && (text[text.length() - 1] == ' ' || text[text.length() - 1] == '\r' ||
                                  text[text.length() - 1] == '\n'))
             text.remove(text.length() - 1);
 
-        // On ne logue jamais le contenu, seulement la longueur
+        // Never log the content, only its length
         ESP_LOGI(TAG, "POST /set len=%d", text.length());
 
         if (text.length() > MAX_TEXT_BYTES) {

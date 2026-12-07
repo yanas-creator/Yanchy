@@ -27,24 +27,24 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "defines.h"
 #include "defines_private.h"
 
-// Paramètres "locaux" (GPS, fuseau, plage de sommeil) :
-// valeurs enregistrées via le portail Settings (NVS), sinon repli
-// sur les #define de defines_private.h.
+// "Local" settings (GPS, timezone, sleep window):
+// values stored via the Settings portal (NVS), otherwise fallback
+// to the #defines in defines_private.h.
 class SettingsHelper {
 public:
-    // À appeler une fois, juste après _nvs.begin()
+    // Call once, right after _nvs.begin()
     static void setNvs(ArduinoNvs *nvs);
 
-    // Applique le fuseau horaire courant (NVS ou define) via setenv/tzset
+    // Apply the current timezone (NVS or define) via setenv/tzset
     static void applyTimezone();
 
     static float getLatitude();
     static float getLongitude();
     static String getTimezone();
-    static int getSleepStart();   // heure 0..23
-    static int getSleepEnd();     // heure 0..24 (exclusive)
+    static int getSleepStart();   // hour 0..23
+    static int getSleepEnd();     // hour 0..24 (exclusive)
 
-    // true si au moins une valeur a été enregistrée via le portail
+    // True if at least one value was stored via the portal
     static bool hasStoredSettings();
 
     static bool saveSettings(float latitude, float longitude,

@@ -27,19 +27,19 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 class ArduinoNvs;
 
-// Lights Out 5x5 pour Watchy (ecran 200x200).
-// Appuyer sur une case inverse son etat et celui de ses 4 voisines :
-// le but est d'eteindre toutes les lumieres (cases noires = allumees).
+// Lights Out 5x5 for Watchy (200x200 screen).
+// Pressing a cell toggles its state and that of its 4 neighbors:
+// the goal is to turn all lights off (black cells = on).
 //
-//   Prev          : curseur a la case precedente (gauche, ligne precedente au bord)
-//   Next          : curseur a la case suivante (droite, ligne suivante au bord)
-//   Prev + Next   : curseur une ligne plus bas
-//   Select        : inverser la case (ou niveau suivant apres victoire)
-//   Back          : quitter (la partie est conservee en RTC)
+//   Prev          : cursor to the previous cell (left, previous row at the edge)
+//   Next          : cursor to the next cell (right, next row at the edge)
+//   Prev + Next   : cursor one row down
+//   Select        : toggle the cell (or next level after winning)
+//   Back          : quit (the game is kept in RTC)
 //
-// Les puzzles sont generes en partant de la grille eteinte puis en appuyant
-// sur quelques cases : ils sont donc toujours solvables, et toute suite
-// d'appuis du joueur reste solvable.
+// Puzzles are generated from the all-off grid by pressing a few cells:
+// they are therefore always solvable, and any sequence of player
+// presses keeps them solvable.
 class LightsOutOption : public AbstractOption {
 public:
     explicit LightsOutOption(ArduinoNvs *nvs);
@@ -53,7 +53,7 @@ public:
     void onBackButtonPressed() override;
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
-    // Appui simultane Prev+Next : curseur une ligne plus bas.
+    // Simultaneous Prev+Next press: cursor one row down.
     bool onPrevNextPressed();
 
     static bool isRunning();
@@ -86,7 +86,7 @@ private:
     RTC_DATA_ATTR static bool     _started;
     RTC_DATA_ATTR static bool     _won;
     RTC_DATA_ATTR static bool     _active;
-    RTC_DATA_ATTR static bool     _showHelp;   // ecran d'aide affiche a l'entree
+    RTC_DATA_ATTR static bool     _showHelp;   // help screen shown on entry
     RTC_DATA_ATTR static bool     _loaded;
 };
 

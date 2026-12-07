@@ -27,28 +27,28 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "resources.h"
 
 namespace {
-    // --- Geometrie (ecran 200x200) ---
-    constexpr int CELL    = 9;     // 10 colonnes x 9 px = 90 px, 20 lignes x 9 px = 180 px
+    // --- Geometry (200x200 screen) ---
+    constexpr int CELL    = 9;     // 10 columns x 9 px = 90 px, 20 rows x 9 px = 180 px
     constexpr int GRID_X  = 5;
     constexpr int GRID_Y  = 9;
-    constexpr int PANEL_X = 108;   // panneau score a droite de la grille
+    constexpr int PANEL_X = 108;   // score panel to the right of the grid
 
-    // --- Regles ---
-    constexpr uint16_t FULL_ROW = 0x3FF;   // 10 colonnes pleines
+    // --- Rules ---
+    constexpr uint16_t FULL_ROW = 0x3FF;   // 10 full columns
     constexpr int SPAWN_X = 3;
 
-    // Rattrapage maximal de la gravite en un seul tick : evite qu'une piece
-    // s'ecrase d'un coup apres une longue pause (reveil tardif, etc.).
+    // Maximum gravity catch-up in a single tick: prevents a piece from
+    // dropping all at once after a long pause (late wake-up, etc.).
     constexpr int MAX_CATCHUP_STEPS = 4;
 
     constexpr const char *NVS_BEST_KEY = "tetris_hi";
 
-    // Points pour 0..4 lignes completees, multiplies par (niveau + 1)
+    // Points for 0..4 completed lines, multiplied by (level + 1)
     constexpr uint16_t LINE_POINTS[5] = {0, 40, 100, 300, 1200};
 
-    // 7 pieces x 4 rotations, chacune dans une grille 4x4 codee sur 16 bits.
-    // Le nibble de poids fort = ligne 0 (haut) ; dans un nibble, bit 3 = colonne 0.
-    // Ordre : I, O, T, S, Z, J, L
+    // 7 pieces x 4 rotations, each in a 4x4 grid encoded in 16 bits.
+    // The most significant nibble = row 0 (top); within a nibble, bit 3 = column 0.
+    // Order: I, O, T, S, Z, J, L
     constexpr uint16_t SHAPES[7][4] = {
         {0x0F00, 0x2222, 0x00F0, 0x4444},   // I
         {0x6600, 0x6600, 0x6600, 0x6600},   // O
@@ -65,7 +65,7 @@ namespace {
 
 
     inline void drawBlock(Adafruit_GFX *d, int px, int py, uint16_t color = GxEPD_BLACK) {
-        d->fillRect(px, py, CELL - 1, CELL - 1, color);   // 1 px d'écart entre les blocs
+        d->fillRect(px, py, CELL - 1, CELL - 1, color);   // 1 px gap between blocks
     }
 
 
@@ -78,7 +78,7 @@ namespace {
     }
 }
 
-// === Variables persistantes (survivent au deep sleep) ===
+// === Persistent variables (survive deep sleep) ===
 uint16_t TetrisOption::_rows[TetrisOption::GRID_H] = {0};
 uint8_t  TetrisOption::_cur = 0;
 uint8_t  TetrisOption::_next = 0;
@@ -97,19 +97,19 @@ bool     TetrisOption::_bestLoaded = false;
 
 TetrisOption::TetrisOption(ArduinoNvs *nvs) : _nvs(nvs) {}
 
-// === Interface menu ===
+// === Menu interface ===
 std::string TetrisOption::getTitle() {
     return ">Tetris";
 }
 
 std::string TetrisOption::getDescription(const StackPage &stackPage) {
-    return "";   // vide : l'option dessine tout elle-meme
+    return "";   // empty: the option draws everything itself
 }
 
 void TetrisOption::onNextButtonPressed() {
     if (_active && _showHelp) { _showHelp = false; return; }
     if (!_active || _over) return;
-    tryMove(+1);   // la gravite est geree par tick()
+    tryMove(+1);   // gravity is handled by tick()
 }
 
 void TetrisOption::onPrevButtonPressed() {
@@ -120,18 +120,18 @@ void TetrisOption::onPrevButtonPressed() {
 
 bool TetrisOption::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
-        // 1er appui sur Select : on entre dans le jeu (et Menu passe selected = true)
+        // First Select press: enter the game (and Menu sets selected = true)
         _active = true;
         _showHelp = true;
         loadBest();
         if (!_started) newGame();
-        _gravityElapsedMs = 0;     // reprise : repartir avec une periode complete
+        _gravityElapsedMs = 0;     // resume: start with a full period
         return true;
     }
 
     if (_showHelp) {
         _showHelp = false;
-        _gravityElapsedMs = 0;   // la chute repart avec une periode complete
+        _gravityElapsedMs = 0;   // the drop restarts with a full period
         return false;
     }
 
@@ -145,13 +145,13 @@ bool TetrisOption::onSelectButtonPressed(const StackPage &stackPage) {
 }
 
 void TetrisOption::onBackButtonPressed() {
-    // Pause : la partie reste en RTC et sera reprise au prochain Select.
-    // Menu::backOption() appelle aussi ceci quand on parcourt simplement le menu.
+    // Pause: the game stays in RTC and will resume on the next Select.
+    // Menu::backOption() also calls this when simply browsing the menu.
     _active = false;
     saveBest();
 }
 
-// === Moteur de jeu ===
+// === Game engine ===
 bool TetrisOption::collides(uint8_t piece, uint8_t rot, int px, int py) {
     for (int r = 0; r < 4; r++) {
         for (int c = 0; c < 4; c++) {
@@ -197,7 +197,7 @@ bool TetrisOption::tryMove(int dx) {
 
 void TetrisOption::rotate() {
     const uint8_t nr = (_rot + 1) & 3;
-    // Wall kick simple : on tente la rotation sur place, puis decalee de 1 ou 2 colonnes
+    // Simple wall kick: try rotating in place, then offset by 1 or 2 columns
     static const int8_t KICKS[] = {0, -1, 1, -2, 2};
     for (size_t i = 0; i < sizeof(KICKS); i++) {
         if (!collides(_cur, nr, _px + KICKS[i], _py)) {
@@ -223,11 +223,11 @@ bool TetrisOption::step() {
 bool TetrisOption::onPrevNextPressed() {
     if (!isRunning()) return false;
 
-    // Chute instantanee : step() retourne true des que la piece se verrouille
-    // (au plus GRID_H pas), la piece suivante est alors deja apparue.
+    // Instant drop: step() returns true as soon as the piece locks
+    // (at most GRID_H steps); the next piece has then already appeared.
     while (!step()) {}
 
-    _gravityElapsedMs = 0;     // la nouvelle piece repart avec une periode complete
+    _gravityElapsedMs = 0;     // the new piece starts with a full period
     return true;
 }
 
@@ -303,10 +303,10 @@ void TetrisOption::saveBest() {
     if (_nvs) _nvs->setInt(NVS_BEST_KEY, static_cast<int32_t>(_best));
 }
 
-// === Partie graphique ===
+// === Drawing ===
 void TetrisOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
-    // Note : 'selected' vaut toujours true avec DefaultFace (cf. TimerOption),
-    // d'ou le drapeau _active pour distinguer "option parcourue" et "en jeu".
+    // Note: 'selected' is always true with DefaultFace (see TimerOption),
+    // hence the _active flag to distinguish "browsed option" from "in game".
     if (_active) {
         if (_showHelp) {
             drawHelp(display);
@@ -318,7 +318,7 @@ void TetrisOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bo
     }
 }
 
-// Apercu dans la boite du menu (option simplement parcourue)
+// Preview in the menu box (option just browsed)
 void TetrisOption::drawHelp(Adafruit_GFX *display) {
     static const HelpRow ROWS_HELP[] = {
         { "P", "Move left" },
@@ -343,21 +343,21 @@ void TetrisOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
     printCentered(display, _started && !_over ? "Select: continue" : "Select: play", 100, y + 60);
 }
 
-// Ecran de jeu plein ecran (recouvre l'heure et le titre dessines avant)
+// Full-screen game view (covers the time and title drawn before)
 void TetrisOption::drawGame(Adafruit_GFX *display) {
     loadBest();
     char buf[24];
 
-    // Fond global blanc (grille)
+    // Global white background (grid)
     display->fillScreen(GxEPD_WHITE);
 
-    // --- Panneau de droite : fond noir ---
+    // --- Right panel: black background ---
     display->fillRect(PANEL_X - 6, 0, 200 - (PANEL_X - 6), 200, GxEPD_BLACK);
 
-    // --- Grille (fond blanc, bordure noire) ---
+    // --- Grid (white background, black border) ---
     display->drawRect(GRID_X - 2, GRID_Y - 2, GRID_W * CELL + 3, GRID_H * CELL + 3, GxEPD_BLACK);
 
-    // Blocs déjà posés (noirs)
+    // Already-placed blocks (black)
     for (int r = 0; r < GRID_H; r++) {
         if (_rows[r] == 0) continue;
         for (int c = 0; c < GRID_W; c++) {
@@ -366,7 +366,7 @@ void TetrisOption::drawGame(Adafruit_GFX *display) {
         }
     }
 
-    // Pièce courante (noire)
+    // Current piece (black)
     if (!_over) {
         for (int r = 0; r < 4; r++) {
             for (int c = 0; c < 4; c++) {
@@ -378,7 +378,7 @@ void TetrisOption::drawGame(Adafruit_GFX *display) {
         }
     }
 
-    // --- Texte du panneau de droite (blanc sur noir) ---
+    // --- Right panel text (white on black) ---
     display->setTextColor(GxEPD_WHITE);
     display->setTextWrap(false);
 
@@ -402,7 +402,7 @@ void TetrisOption::drawGame(Adafruit_GFX *display) {
         display->print(buf);
     }
 
-    // --- Pièce suivante (blocs blancs sur fond noir) ---
+    // --- Next piece (white blocks on black background) ---
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
     display->setCursor(PANEL_X, 146);
     display->print("Next");

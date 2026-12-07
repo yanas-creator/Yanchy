@@ -27,16 +27,16 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 class ArduinoNvs;
 
-// Tetris avec gravite temporelle (mode eveille).
+// Tetris with real-time gravity (awake mode).
 //
-//   Droite / Gauche : deplacer la piece
-//   Select          : rotation (ou nouvelle partie apres un game over)
-//   Prev + Next     : chute instantanee (appui simultane)
-//   Back            : quitter (la partie est conservee en RTC)
+//   Right / Left    : move the piece
+//   Select          : rotate (or new game after game over)
+//   Prev + Next     : instant drop (simultaneous press)
+//   Back            : quit (the game is kept in RTC)
 //
-// Pendant la partie, Yanchy reste eveille (runTetrisLoop) : pas de deep-sleep.
-// L'etat de la partie est en RTC_DATA_ATTR (survit a un deep sleep hors jeu).
-// Le record est en NVS.
+// During the game, Yanchy stays awake (runTetrisLoop): no deep sleep.
+// The game state is in RTC_DATA_ATTR (survives a deep sleep outside the game).
+// The high score is stored in NVS.
 class TetrisOption : public AbstractOption {
 public:
     explicit TetrisOption(ArduinoNvs *nvs);
@@ -50,23 +50,23 @@ public:
     void onBackButtonPressed() override;
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
-    // Applique la gravite pour elapsedMs millisecondes.
-    // Retourne true si l'etat a change (il faut redessiner).
+    // Apply gravity for elapsedMs milliseconds.
+    // Returns true if the state changed (redraw needed).
     bool tick(uint32_t elapsedMs = 0);
 
-    // Appui simultane Prev+Next : chute instantanee.
+    // Simultaneous Prev+Next press: instant drop.
     bool onPrevNextPressed();
 
-    // true tant qu'une partie est en cours (pas game over).
+    // True while a game is in progress (not game over).
     static bool isRunning();
 
-    // true tant que l'ecran Tetris est ouvert : Yanchy reste eveille.
+    // True while the Tetris screen is open: Yanchy stays awake.
     static bool isActive();
 
     enum : int {
         GRID_W = 10,
         GRID_H = 20,
-        GRAVITY_MS = 320   // intervalle de chute en ms (temps reel)
+        GRAVITY_MS = 320   // drop interval in ms (real time)
     };
 
 private:
@@ -101,7 +101,7 @@ private:
     RTC_DATA_ATTR static bool     _started;
     RTC_DATA_ATTR static bool     _over;
     RTC_DATA_ATTR static bool     _active;
-    RTC_DATA_ATTR static bool     _showHelp;   // ecran d'aide affiche a l'entree
+    RTC_DATA_ATTR static bool     _showHelp;   // help screen shown on entry
     RTC_DATA_ATTR static bool     _bestLoaded;
 };
 

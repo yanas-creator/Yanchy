@@ -174,7 +174,7 @@ bool Game2048Option::move(Dir dir) {
     for (int i = 0; i < GRID_SIZE; i++) {
         uint16_t line[GRID_SIZE] = {0};
 
-        // Extraire la ligne ou colonne dans l'ordre du mouvement
+        // Extract the row or column in move order
         for (int j = 0; j < GRID_SIZE; j++) {
             int r = 0, c = 0;
             switch (dir) {
@@ -186,7 +186,7 @@ bool Game2048Option::move(Dir dir) {
             line[j] = _board[r][c];
         }
 
-        // Compacter les cases non nulles
+        // Compact non-zero cells
         uint16_t compact[GRID_SIZE] = {0};
         int pos = 0;
         for (int j = 0; j < GRID_SIZE; j++) {
@@ -195,7 +195,7 @@ bool Game2048Option::move(Dir dir) {
             }
         }
 
-        // Fusionner les paires adjacentes identiques
+        // Merge identical adjacent pairs
         uint16_t merged[GRID_SIZE] = {0};
         int mPos = 0;
         for (int j = 0; j < pos; j++) {
@@ -210,7 +210,7 @@ bool Game2048Option::move(Dir dir) {
             }
         }
 
-        // Reecrire dans la grille et detecter tout changement
+        // Write back to the grid and detect any change
         for (int j = 0; j < GRID_SIZE; j++) {
             int r = 0, c = 0;
             switch (dir) {
@@ -304,7 +304,7 @@ void Game2048Option::drawGame(Adafruit_GFX *display) {
     display->fillScreen(GxEPD_WHITE);
     display->setTextWrap(false);
 
-    // --- Bandeau superieur (fond noir, texte blanc) ---
+    // --- Top banner (black background, white text) ---
     display->fillRect(0, 0, SCREEN_W, 21, GxEPD_BLACK);
     display->setTextColor(GxEPD_WHITE);
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
@@ -320,7 +320,7 @@ void Game2048Option::drawGame(Adafruit_GFX *display) {
     display->setCursor(SCREEN_W - static_cast<int16_t>(w) - 6, 14);
     display->print(buf);
 
-    // --- Cadre de la grille 4x4 ---
+    // --- 4x4 grid frame ---
     display->drawRect(BOARD_X, BOARD_Y, BOARD_W, BOARD_W, GxEPD_BLACK);
 
     for (int r = 0; r < GRID_SIZE; r++) {
@@ -330,12 +330,12 @@ void Game2048Option::drawGame(Adafruit_GFX *display) {
             const int16_t cy = BOARD_Y + CELL_GAP + r * (CELL_SIZE + CELL_GAP);
 
             if (val == 0) {
-                // Case vide : simple point central discret
+                // Empty cell: subtle center dot
                 display->drawPixel(cx + CELL_SIZE / 2, cy + CELL_SIZE / 2, GxEPD_BLACK);
                 continue;
             }
 
-            // Tuiles >= 128 en fond noir inverse pour un meilleur contraste visuel
+            // Tiles >= 128 on inverted black background for better visual contrast
             const bool inverted = (val >= 128);
             if (inverted) {
                 display->fillRoundRect(cx, cy, CELL_SIZE, CELL_SIZE, 3, GxEPD_BLACK);

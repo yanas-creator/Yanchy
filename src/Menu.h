@@ -77,21 +77,21 @@ public:
          AlarmHandler *alarmHandler);
     void handleButtonPress(uint64_t wakeupBit);
 
-    // Appels directs sans filtre d'orientation (boucles jeux / level inclinees).
+    // Direct calls without orientation filtering (game loops / tilted level).
     void pressSelect();
     void pressBack();
     void pressNext();
     void pressPrev();
 
-    // Gravite Tetris : a appeler a chaque reveil. true => il faut redessiner.
+    // Tetris gravity: call on every wake-up. true => redraw needed.
     bool tick(uint32_t elapsedMs = 0);
 
-    // Appui simultane Prev+Next pendant une partie de Tetris.
-    // true => la piece a ete instantanement deposee et il faut redessiner.
+    // Simultaneous Prev+Next press during a Tetris game.
+    // true => the piece was instantly dropped and redraw is needed.
     bool onPrevNextPressed();
 
-    // Appui simultane avec Select pendant Sokoban / Demineur :
-    // 1 = Prev+Select, 2 = Next+Select (voir SokobanOption::Chord / MinesweeperOption::Chord).
+    // Simultaneous press with Select during Sokoban / Minesweeper:
+    // 1 = Prev+Select, 2 = Next+Select (see SokobanOption::Chord / MinesweeperOption::Chord).
     bool onSelectChord(uint8_t chord);
 
     std::string getTitle();
@@ -116,9 +116,9 @@ private:
 
     NTPOption _ntpOption;
     BMA423 *_accelerometer;
-    MenuOption _menuOption; // Point d'entrée du sous-menu Watchy
+    MenuOption _menuOption; // Entry point of the Watchy submenu
 
-    // Sous-menus principaux
+    // Main submenus
     SubMenuOption _watchySubmenu;
     SubMenuOption _alarmSubmenu;
     SubMenuOption _driftSubmenu;
@@ -127,7 +127,7 @@ private:
     SubMenuOption _gamesSubmenu;
     SubMenuOption _meteoSubmenu;
 
-    // Options individuelles
+    // Individual options
     AboutOption _aboutOption;
     UptimeOption _uptimeOption;
     RebootOption _rebootOption;
@@ -167,7 +167,7 @@ private:
     MeteoOption _meteoOption;
     UpdateMeteoOption _updateMeteoOption;
 
-    // Organisation des pages et sous-menus
+    // Pages and submenus organization
     const MenuPage _pages[8] = {
         { // page 0 - principal
             .items = {

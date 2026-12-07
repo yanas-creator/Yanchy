@@ -28,7 +28,7 @@ public:
     
     void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) override;
 
-    // Implémentations vides
+    // Empty implementations
     void onNextButtonPressed() override {}
     void onPrevButtonPressed() override {}
     bool onSelectButtonPressed(const StackPage&) override { return false; }

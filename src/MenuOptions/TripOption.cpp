@@ -26,7 +26,7 @@ static constexpr float STEP_LENGTH_M = 0.75f;
 static constexpr uint32_t SAMPLE_INTERVAL_S = 10;
 static constexpr float KMH_FACTOR = 3.6f;
 
-// === Variables persistantes ===
+// === Persistent variables ===
 bool     TripOption::_running = false;
 uint32_t TripOption::_lastStepCount = 0;
 uint32_t TripOption::_totalSteps = 0;
@@ -34,12 +34,12 @@ time_t   TripOption::_startEpoch = 0;
 time_t   TripOption::_lastUpdateEpoch = 0;
 float    TripOption::_lastSpeed = 0.0f;
 
-// === Valeurs finales du dernier trip ===
+// === Final values of the last trip ===
 float    TripOption::_finalAvgSpeed = 0.0f;
 uint32_t TripOption::_finalElapsed = 0;
 float    TripOption::_finalDistanceKm = 0.0f;
 
-// === Variables globales ===
+// === Global variables ===
 bool tbSelected = false;
 
 TripOption::TripOption(SmallRTC *rtc,BMA423 *accelerometer) : _rtc(rtc),_accelerometer(accelerometer) {}
@@ -69,7 +69,7 @@ void TripOption::onBackButtonPressed() {
     if (_running) stopTrip();
 }
 
-// === Gestion du trip ===
+// === Trip management ===
 void TripOption::startTrip() {
     tmElements_t now;
     _rtc->read(now);
@@ -82,7 +82,7 @@ void TripOption::startTrip() {
     _totalSteps = 0;
     _lastSpeed = 0.0f;
 
-    // reset des anciennes valeurs finales
+    // reset the old final values
     _finalAvgSpeed = 0.0f;
     _finalElapsed = 0;
     _finalDistanceKm = 0.0f;
@@ -93,17 +93,17 @@ void TripOption::startTrip() {
 void TripOption::stopTrip() {
     if (!_running) return;
 
-    // Calculer les valeurs avant de passer _running à false
-    uint32_t elapsed = getElapsedTime();  // encore en "running"
+    // Compute the values before setting _running to false
+    uint32_t elapsed = getElapsedTime();  // still "running"
     float distKm = (_totalSteps * STEP_LENGTH_M) / 1000.0f;
     float avg = (elapsed > 0) ? (distKm * 3600.0f / elapsed) : 0.0f;
 
-    // Sauvegarder les valeurs finales
+    // Save the final values
     _finalElapsed = elapsed;
     _finalDistanceKm = distKm;
     _finalAvgSpeed = avg;
 
-    // Arrêter le trip
+    // Stop the trip
     _running = false;
 
     ESP_LOGI("Trip", "Trip stopped. Distance=%.2f km Avg=%.2f km/h Time=%lu s",
@@ -135,7 +135,7 @@ void TripOption::updateTripData() {
              (unsigned long)deltaSteps, (long)(epochNow - _lastUpdateEpoch), _lastSpeed);
 }
 
-// === Calculs ===
+// === Computations ===
 uint32_t TripOption::getElapsedTime() const {
     if (_running) {
         tmElements_t now;
@@ -181,7 +181,7 @@ void TripOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool
           display->drawBitmap(x, y, resources::HUMAN_STAND_IMAGE, 32, 32, GxEPD_BLACK);
           }
 
-        // vitesse instantanée
+        // instantaneous speed
         display->setFont(&resources::ROBOTO_CONDENSED_BOLD_22);
         display->setCursor(bx + 10, by + 30);
         char buf[64];
@@ -192,7 +192,7 @@ void TripOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool
         display->print("Km/h");
 
 
-        // vitesse moyenne 
+        // average speed 
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
         display->setCursor(bx + 100, by );
         snprintf(buf, sizeof(buf), "%.2f", getAverageSpeed());
@@ -206,7 +206,7 @@ void TripOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool
         display->print(buf);
 
 
-        // durée
+        // duration
         uint32_t elapsed = getElapsedTime();
         uint16_t mins = elapsed / 60;
         uint8_t secs = elapsed % 60;

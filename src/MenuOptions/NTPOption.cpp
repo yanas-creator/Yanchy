@@ -38,7 +38,7 @@ bool NTPOption::onSelectButtonPressed(const StackPage& stackPage) {
 
     if (_synced || _syncing) return false;
 
-    // Vérification unifiée du Wi-Fi
+    // Unified Wi-Fi check
     if (!WiFiHelper::hasStoredCredentials()) {
         _error = true;
         extern Yanchy yanchy;

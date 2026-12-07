@@ -41,7 +41,7 @@ void BubbleLevelOption::onPrevButtonPressed() {}
 
 bool BubbleLevelOption::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
-        // Entree plein ecran, mesure arretee (icone play)
+        // Full-screen entry, measurement stopped (play icon)
         _active = true;
         _running = false;
         _bubbleX = 100;
@@ -67,7 +67,7 @@ bool BubbleLevelOption::isActive() {
 }
 
 void BubbleLevelOption::drawPlayIcon(Adafruit_GFX *display, int16_t cx, int16_t cy) {
-    // Triangle play pointe vers la droite
+    // Play triangle points right
     const int16_t s = 8;
     display->fillTriangle(
         cx - s / 2, cy - s,
@@ -77,7 +77,7 @@ void BubbleLevelOption::drawPlayIcon(Adafruit_GFX *display, int16_t cx, int16_t 
 }
 
 void BubbleLevelOption::drawStopIcon(Adafruit_GFX *display, int16_t cx, int16_t cy) {
-    // Carre stop
+    // Stop square
     const int16_t s = 12;
     display->fillRect(cx - s / 2, cy - s / 2, s, s, GxEPD_WHITE);
 }
@@ -104,7 +104,7 @@ void BubbleLevelOption::drawLevel(Adafruit_GFX *display) {
     const int targetRadius = 30;
     const int maxRadius = 85;
 
-    // Icone Start/Stop en haut a droite (pres du bouton Select)
+    // Start/Stop icon at the top right (near the Select button)
     constexpr int16_t iconX = 185;
     constexpr int16_t iconY = 18;
     if (_running) {

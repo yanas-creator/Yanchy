@@ -67,7 +67,7 @@ std::string LightsOutOption::getDescription(const StackPage &stackPage) {
     return "";
 }
 
-// ---------------------------------------------------------------- boutons
+// ---------------------------------------------------------------- buttons
 
 void LightsOutOption::onNextButtonPressed() {
     if (!_active || _won) return;
@@ -129,7 +129,7 @@ bool LightsOutOption::isActive() {
     return _active;
 }
 
-// ------------------------------------------------------------------ jeu
+// ------------------------------------------------------------------ game
 
 void LightsOutOption::loadProgress() {
     if (_loaded) return;
@@ -168,14 +168,14 @@ int LightsOutOption::litCount() const {
 }
 
 void LightsOutOption::newLevel() {
-    // Niveau 1 : 3 appuis, +1 appui par niveau, plafonne a 16.
+    // Level 1: 3 presses, +1 press per level, capped at 16.
     int presses = 2 + static_cast<int>(_level);
     if (presses > 16) presses = 16;
 
     do {
         memset(_cells, 0, sizeof(_cells));
 
-        // Tirage de 'presses' cases distinctes (melange partiel de Fisher-Yates)
+        // Pick 'presses' distinct cells (partial Fisher-Yates shuffle)
         uint8_t order[CELLS];
         for (int i = 0; i < CELLS; i++) order[i] = static_cast<uint8_t>(i);
         for (int i = 0; i < presses; i++) {
@@ -185,7 +185,7 @@ void LightsOutOption::newLevel() {
             order[j] = t;
             toggle(order[i]);
         }
-    } while (allOff());   // improbable (motifs "silencieux") : on retire
+    } while (allOff());   // unlikely ("silent" patterns): retry
 
     _cursor = CELLS / 2;
     _moves = 0;
@@ -193,7 +193,7 @@ void LightsOutOption::newLevel() {
     _started = true;
 }
 
-// ----------------------------------------------------------------- dessin
+// ----------------------------------------------------------------- drawing
 
 void LightsOutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
     if (_active) {
@@ -237,7 +237,7 @@ void LightsOutOption::drawGame(Adafruit_GFX *display) {
     display->fillScreen(GxEPD_WHITE);
     display->setTextWrap(false);
 
-    // --- Bandeau superieur ---
+    // --- Top banner ---
     display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
     display->setTextColor(GxEPD_WHITE);
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
@@ -253,7 +253,7 @@ void LightsOutOption::drawGame(Adafruit_GFX *display) {
     display->setCursor(SCREEN_W - static_cast<int16_t>(tw) - 6, 14);
     display->print(buf);
 
-    // --- Grille ---
+    // --- Grid ---
     for (int r = 0; r < SIZE; r++) {
         for (int c = 0; c < SIZE; c++) {
             const int idx = r * SIZE + c;
@@ -264,7 +264,7 @@ void LightsOutOption::drawGame(Adafruit_GFX *display) {
 
             if (lit) {
                 display->fillRoundRect(cx + 2, cy + 2, CELL - 4, CELL - 4, 4, GxEPD_BLACK);
-                // "ampoule" : petit disque blanc au centre
+                // "bulb": small white disc at the center
                 display->fillCircle(cx + CELL / 2, cy + CELL / 2, 4, GxEPD_WHITE);
             } else {
                 display->drawRoundRect(cx + 3, cy + 3, CELL - 6, CELL - 6, 4, GxEPD_BLACK);
@@ -281,7 +281,7 @@ void LightsOutOption::drawGame(Adafruit_GFX *display) {
         }
     }
 
-    // --- Niveau resolu ---
+    // --- Level solved ---
     if (_won) {
         constexpr int bw = 150;
         constexpr int bh = 56;

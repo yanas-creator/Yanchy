@@ -26,22 +26,22 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 class GreyStyle : public Adafruit_GFX {
 public:
-    // Constructeur : prend une référence vers ton vrai display
+    // Constructor: takes a pointer to the real display
     GreyStyle(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display)
         : Adafruit_GFX(WatchyDisplay::WIDTH, WatchyDisplay::HEIGHT), _display(display) {}
 
-    // Redéfinition obligatoire de drawPixel
+    // Mandatory override of drawPixel
     void drawPixel(int16_t x, int16_t y, uint16_t color) override;
 
-    // Tu peux aussi redéfinir d'autres méthodes si besoin (drawLine, fillRect, etc.)
+    // You can also override other methods if needed (drawLine, fillRect, etc.)
 
-    // Méthodes utilitaires pour utiliser le vrai display (rafraîchissement, etc.)
+    // Utility methods to use the real display (refresh, etc.)
     void refresh(bool partial = true) {
         _display->display(partial);
     }
 
     void fillScreen(uint16_t color) {
-        // Tu peux implémenter une version compatible avec ton drawPixel
+        // Simple implementation built on top of drawPixel
         for (int16_t y = 0; y < height(); y++) {
             for (int16_t x = 0; x < width(); x++) {
                 drawPixel(x, y, color);
@@ -49,14 +49,14 @@ public:
         }
     }
 
-    // Accès au display sous-jacent si nécessaire
+    // Access to the underlying display if needed
     GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT>* getDisplay() { return _display; }
 
 private:
     GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *_display;
 };
 
-// Définis ta "couleur grise"
-#define GREY 0xFEED  // valeur arbitraire non utilisée par GxEPD_BLACK/WHITE
+// Define your "grey" color
+#define GREY 0xFEED  // arbitrary value not used by GxEPD_BLACK/WHITE
 
 #endif

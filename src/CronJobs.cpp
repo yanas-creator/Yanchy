@@ -19,7 +19,7 @@ void configureCronJobs(CronScheduler &scheduler) {
     );
 #endif
 
-    // Ajouter ici les futures tâches planifiées :
+    // Add future scheduled tasks here:
     // #define CRON_NTP_ENABLED ...
     // scheduler.addDailyJob("ntp", ..., []() { return ...; });
 }

@@ -23,9 +23,9 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 extern Yanchy yanchy;
 
-// Renvoie l'initiale française du jour de la semaine (0 = dim, 1 = lun, ..., 6 = sam)
+// Returns the French initial of the weekday (0 = Sun, 1 = Mon, ..., 6 = Sat)
 const char* getDayInitialFR(uint8_t wday) {
-    // wday = 0 → dim, 1 → lun, ..., 6 → sam
+    // wday = 0 → Sun, 1 → Mon, ..., 6 → Sat
     static const char* initials[7] = {"D", "L", "M", "M", "J", "V", "S"};
     return initials[wday];
 }
@@ -33,36 +33,36 @@ const char* getDayInitialFR(uint8_t wday) {
 void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
     const int WIDTH = 100;
     const int HEIGHT = 20;
-    const int BAR_WIDTH = WIDTH / 7 - 2; // espace entre barres
+    const int BAR_WIDTH = WIDTH / 7 - 2; // space between bars
     x+=50;
     y+=32;
     const int LABEL_Y = y + HEIGHT + 12;
     
-    // --- 1. Trouver le max des 7 derniers jours ---
+    // --- 1. Find the max of the last 7 days ---
     uint32_t maxSteps = 1;
     for (int i = 0; i < 7; ++i) {
         if (yanchy.getStepHistory().steps[i] > maxSteps)
             maxSteps = yanchy.getStepHistory().steps[i];
     }
 
-    // --- 2. S'assurer que l'échelle montre au moins 10 000 pas ---
+    // --- 2. Make sure the scale shows at least 10,000 steps ---
     if (maxSteps < 10000) {
         maxSteps = 10000;
     }
 
-    // --- 3. Calculer la position de la ligne à 10 000 pas ---
+    // --- 3. Compute the position of the 10,000-step line ---
     int targetY = y + HEIGHT - (10000 * HEIGHT) / maxSteps;
-    if (targetY < y) targetY = y; // évite de dépasser le haut (au cas où maxSteps < 10000, mais on l'a empêché)
+    if (targetY < y) targetY = y; // avoid going above the top (in case maxSteps < 10000, though we prevented it)
 
-    // --- 4. Dessiner la ligne ---
+    // --- 4. Draw the line ---
     display->drawFastHLine(x-5, targetY, WIDTH+5, GxEPD_BLACK);
     
-    // --- Jour de la semaine d'aujourd'hui (0 = dim, 1 = lun, ...) ---
+    // --- Today's weekday (0 = Sun, 1 = Mon, ...) ---
     int todayWday = yanchy.getScreenInfo().time.dayOfTheWeek;
 
-    // --- 5. Dessiner les barres (normalisées avec le même maxSteps) ---
+    // --- 5. Draw the bars (normalized with the same maxSteps) ---
     for (int i = 0; i < 7; ++i) {
-        int daysAgo = 6 - i; // du plus ancien au plus récent
+        int daysAgo = 6 - i; // from oldest to most recent
         uint32_t steps = yanchy.getStepHistory().steps[daysAgo];
         int barHeight = (steps * HEIGHT) / maxSteps;
         if (barHeight > HEIGHT) barHeight = HEIGHT;
@@ -71,13 +71,13 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
         int barY = y + HEIGHT - barHeight;
         display->drawRect(barX, barY, BAR_WIDTH, barHeight, GxEPD_BLACK);
         
-        // Calcul du jour de la semaine pour "il y a i jours"
-        int wday = (todayWday - daysAgo + 700) % 7; // +700 pour éviter les négatifs
+        // Weekday computation for "i days ago"
+        int wday = (todayWday - daysAgo + 700) % 7; // +700 to avoid negatives
 
         const char* initial = getDayInitialFR(wday);
 
-        // Centrer l'initiale sous la barre
-        int textX = barX + BAR_WIDTH / 2 - 3; // -2 pour centrer le caractère
+        // Center the initial under the bar
+        int textX = barX + BAR_WIDTH / 2 - 3; // -2 to center the character
         if (i == 6) {
            display->fillRect(x + 6 * (BAR_WIDTH + 2), y + HEIGHT + 2 , BAR_WIDTH, 14, GxEPD_BLACK);
            display->setCursor(textX, LABEL_Y);
@@ -99,7 +99,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
     display->setTextColor(GxEPD_BLACK);
     display->setCursor(x - 20, targetY - 3);
     display->print("10k");
-    // Optionnel : afficher le titre en dessous
+    // Optional: display the title below
     // display->setCursor(x, y + HEIGHT + 5);
     // display->print(getTitle().c_str());
 }

@@ -24,10 +24,10 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "GreyStyle.h"
 #include <memory>
 
-// Horloge à aiguilles : cadran blanc sur fond noir, chiffres 12-3-6-9,
-// date et cloche d'alarme au centre. Podomètre (en bas à gauche) et batterie (en bas à droite)
-// sont les mêmes que sur DefaultFace, l'horloge est donc un peu réduite et remontée.
-// Quand le menu est ouvert, l'horloge est réduite dans la moitié haute de l'écran.
+// Analog clock: white dial on black background, 12-3-6-9 numerals,
+// date and alarm bell in the center. Pedometer (bottom left) and battery (bottom right)
+// are the same as on DefaultFace, so the clock is slightly smaller and raised.
+// When the menu is open, the clock shrinks into the upper half of the screen.
 class AnalogFace : public AbstractFace {
 public:
     explicit AnalogFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display);
@@ -48,7 +48,7 @@ private:
 
     static int weekdayOf(int year, int month, int day);
 
-    std::unique_ptr<GreyStyle> _styledDisplay;   // pour le gris de la jauge de batterie
+    std::unique_ptr<GreyStyle> _styledDisplay;   // for the grey battery gauge
 };
 
 #endif //YANCHY_ANALOGFACE_H

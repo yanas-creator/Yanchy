@@ -29,14 +29,14 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 class WiFiHelper {
 public:
-    // A appeler une fois, juste après _nvs.begin()
+    // Call once, right after _nvs.begin()
     static void setNvs(ArduinoNvs *nvs);
 
-    // Identifiants enregistrés via le portail (NVS), sinon repli sur
-    // WIFI_SSID / WIFI_PASS de defines_private.h s'ils sont définis.
+    // Credentials stored via the portal (NVS), otherwise fallback to
+    // WIFI_SSID / WIFI_PASS from defines_private.h if defined.
     static bool hasCredentials();
-    static String getSsid();                       // SSID effectivement utilisé ("" si aucun)
-    static bool hasStoredCredentials();            // true si des identifiants sont dans la NVS
+    static String getSsid();                       // SSID actually used ("" if none)
+    static bool hasStoredCredentials();            // true if credentials are stored in NVS
     static bool saveCredentials(const String &ssid, const String &pass);
     static void clearCredentials();
 

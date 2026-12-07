@@ -52,7 +52,7 @@ public:
 
         BIRD_X = 48,
 
-        // Dimensions du sprite / dessin.
+        // Sprite / drawing dimensions.
         BIRD_SIZE = 34,
 
         // Hitbox de collision.
@@ -92,7 +92,7 @@ private:
     RTC_DATA_ATTR static bool _started;
     RTC_DATA_ATTR static bool _over;
     RTC_DATA_ATTR static bool _active;
-    RTC_DATA_ATTR static bool     _showHelp;   // ecran d'aide affiche a l'entree
+    RTC_DATA_ATTR static bool     _showHelp;   // help screen shown on entry
 
     RTC_DATA_ATTR static uint32_t _lastStep;
 };

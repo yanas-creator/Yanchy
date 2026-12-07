@@ -51,17 +51,17 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #define RTC_INT_MASK   (1ULL << RTC_INT_PIN)
 
 // =====================================================
-// CRON JOBS — planification quotidienne (heure locale)
-// Syntaxe volontairement simple : activation + heure/minute.
-// Les tâches sont exécutées au réveil RTC correspondant.
+// CRON JOBS — daily scheduling (local time)
+// Deliberately simple syntax: enable flag + hour/minute.
+// Tasks run at the corresponding RTC wake-up.
 // =====================================================
 
 #define CRON_MAX_JOBS 8
 
-// Mise à jour météo : tous les jours à 07:00
+// Weather update: every day at 07:00
 #define CRON_METEO_ENABLED       1
 #define CRON_METEO_HOUR          7
 #define CRON_METEO_MINUTE        0
-#define CRON_METEO_MIN_BATTERY   10   // % minimum pour autoriser le WiFi
+#define CRON_METEO_MIN_BATTERY   10   // minimum % required to allow WiFi
 
 #endif //YANCHY_DEFINES_H

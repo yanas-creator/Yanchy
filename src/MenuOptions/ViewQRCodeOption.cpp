@@ -19,13 +19,13 @@ along with Yanchy. If not, see [http://www.gnu.org/licenses/].
 #include <qrcode.h>
 #include "log.h"
 
-// Version maximale supportée : au-delà, les modules feraient moins de 2 px
-// sur l'écran 200x200 et le QR ne serait plus scannable.
-// Version 19 : size=93 → 200 / (93 + 2*2) = échelle 2 minimum.
+// Maximum supported version: beyond it, modules would be under 2 px
+// on the 200x200 screen and the QR would no longer be scannable.
+// Version 19: size=93 → 200 / (93 + 2*2) = minimum scale 2.
 static const uint8_t QR_MAX_VERSION = 19;
 
-// Buffer QR en BSS (pas pile).
-// Version 19 : size=93 → buf = ((93*93)+7)/8 + 93 = 1174 octets
+// QR buffer in BSS (not stack).
+// Version 19: size=93 → buf = ((93*93)+7)/8 + 93 = 1174 bytes
 static uint8_t s_qrcodeData[1280];
 
 ViewQRCodeOption::ViewQRCodeOption(ArduinoNvs *nvs) : _nvs(nvs) {}
@@ -59,8 +59,8 @@ void ViewQRCodeOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y
     }
 }
 
-// Capacités mode octet, correction d'erreur M (ECC_MEDIUM), versions 1 à QR_MAX_VERSION
-// (ricmoo/qrcode). Retourne 0 si le texte est trop long pour la version maximale.
+// Byte-mode capacities, error correction M (ECC_MEDIUM), versions 1 to QR_MAX_VERSION
+// (ricmoo/qrcode). Returns 0 if the text is too long for the maximum version.
 static uint8_t versionForLength(size_t len) {
     if (len <= 14  ) return 1;
     if (len <= 26  ) return 2;
@@ -110,10 +110,10 @@ void ViewQRCodeOption::drawQRCode(Adafruit_GFX *display) {
     ESP_LOGI("QR-View", "trying version=%u", version);
     QRCode qrcode;
     
-    // Une seule init — évite N appels coûteux / stack-heavy
+    // Single init — avoids N costly / stack-heavy calls
     int8_t err = qrcode_initText(&qrcode, s_qrcodeData, version, ECC_MEDIUM, text.c_str());
     
-    // Si la table de capacité est un peu optimiste, tenter +1 / +2
+    // If the capacity table is slightly optimistic, try +1 / +2
     if (err != 0 && version < QR_MAX_VERSION) {
         version++;
         ESP_LOGW("QR-View", "retry version=%u", version);
@@ -156,7 +156,7 @@ void ViewQRCodeOption::drawQRCode(Adafruit_GFX *display) {
                                   GxEPD_BLACK);
             }
         }
-        // Laisse respirer le watchdog sur les grosses versions
+        // Let the watchdog breathe on large versions
         if ((y & 7) == 0) {
             yield();
         }

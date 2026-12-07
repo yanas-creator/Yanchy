@@ -23,7 +23,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "WiFiHelper.h"
 #include "log.h"
 
-// Repli compile-time (facultatif) : on peut supprimer ces défines de defines_private.h
+// Compile-time fallback (optional): these defines can be removed from defines_private.h
 #ifndef WIFI_SSID
 #define WIFI_SSID ""
 #endif
@@ -47,7 +47,7 @@ bool WiFiHelper::hasStoredCredentials() {
     return ssid.length() > 0;
 }
 
-// Renvoie true si on utilise les identifiants NVS, false si repli sur defines_private.h
+// Returns true if NVS credentials are used, false when falling back to defines_private.h
 static bool loadCredentials(String &ssid, String &pass) {
     if (s_nvs) {
         ssid = s_nvs->getString(NVS_KEY_SSID);

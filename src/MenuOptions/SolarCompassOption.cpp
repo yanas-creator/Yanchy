@@ -30,8 +30,8 @@ struct SunPosition {
     float altitudeDeg;
 };
 
-// Retourne l'azimut (0 = Nord, 90 = Est, 180 = Sud, 270 = Ouest)
-// et l'altitude du Soleil en degrés.
+// Returns the Sun azimuth (0 = North, 90 = East, 180 = South, 270 = West)
+// and altitude in degrees.
 SunPosition computeSunPosition() {
     tmElements_t rtcTime;
     yanchy.getSmallRTC().read(rtcTime);
@@ -40,7 +40,7 @@ SunPosition computeSunPosition() {
     const int month = rtcTime.Month;
     const int day = rtcTime.Day;
 
-    // Heure UTC issue de la RTC
+    // UTC time from the RTC
     const float hourUtc = rtcTime.Hour
                         + rtcTime.Minute / 60.0f
                         + rtcTime.Second / 3600.0f;
@@ -58,7 +58,7 @@ SunPosition computeSunPosition() {
     const float lat = SettingsHelper::getLatitude();
     const float lon = SettingsHelper::getLongitude();
 
-    // Jour julien
+    // Julian day
     int y = year;
     int m = month;
 
@@ -80,7 +80,7 @@ SunPosition computeSunPosition() {
 
     const float tCentury = (jd - 2451545.0f) / 36525.0f;
 
-    // Longitude moyenne du Soleil
+    // Sun mean longitude
     float L0 = fmod(
         280.46646f
       + tCentury * (36000.76983f + 0.0003032f * tCentury),
@@ -91,12 +91,12 @@ SunPosition computeSunPosition() {
         L0 += 360.0f;
     }
 
-    // Anomalie moyenne
+    // Mean anomaly
     const float M =
         357.52911f
       + tCentury * (35999.05029f - 0.0001537f * tCentury);
 
-    // Équation du centre
+    // Equation of center
     const float C =
         sin(M * DEG_TO_RAD) * (1.914602f - tCentury * (0.004817f + 0.000014f * tCentury))
       + sin(2.0f * M * DEG_TO_RAD) * (0.019993f - 0.000101f * tCentury)
@@ -104,14 +104,14 @@ SunPosition computeSunPosition() {
 
     const float sunLong = L0 + C;
 
-    // Longitude écliptique apparente
+    // Apparent ecliptic longitude
     const float omega = 125.04f - 1934.136f * tCentury;
     const float lambda =
         sunLong
       - 0.00569f
       - 0.00478f * sin(omega * DEG_TO_RAD);
 
-    // Obliquité de l'écliptique
+    // Obliquity of the ecliptic
     const float epsilon0 =
         23.0f
       + (26.0f + (21.448f - tCentury * (46.815f + tCentury * (0.00059f - tCentury * 0.001813f))) / 60.0f) / 60.0f;
@@ -119,12 +119,12 @@ SunPosition computeSunPosition() {
     const float epsilon =
         epsilon0 + 0.00256f * cos(omega * DEG_TO_RAD);
 
-    // Déclinaison solaire
+    // Solar declination
     const float decl =
         asin(sin(epsilon * DEG_TO_RAD) * sin(lambda * DEG_TO_RAD))
       * RAD_TO_DEG;
 
-    // Ascension droite
+    // Right ascension
     float rightAscension = atan2(
         cos(epsilon * DEG_TO_RAD) * sin(lambda * DEG_TO_RAD),
         cos(lambda * DEG_TO_RAD)
@@ -134,35 +134,35 @@ SunPosition computeSunPosition() {
         rightAscension += 360.0f;
     }
 
-    // Équation du temps, en minutes
+    // Equation of time, in minutes
     const float eqTime =
         4.0f * (L0 - 0.0057183f - rightAscension);
 
-    // Temps solaire vrai, en minutes
+    // True solar time, in minutes
     const float timeOffset = eqTime + 4.0f * lon;
     const float tst = hourUtc * 60.0f + timeOffset;
 
-    // Angle horaire, en degrés
+    // Hour angle, in degrees
     const float ha = (tst / 4.0f) - 180.0f;
 
     const float latRad = lat * DEG_TO_RAD;
     const float declRad = decl * DEG_TO_RAD;
     const float haRad = ha * DEG_TO_RAD;
 
-    // Azimut : formule donnant l'angle depuis le Sud
+    // Azimuth: formula giving the angle from South
     float az = atan2(
         sin(haRad),
         cos(haRad) * sin(latRad) - tan(declRad) * cos(latRad)
     ) * RAD_TO_DEG;
 
-    // Conversion en azimut depuis le Nord, sens horaire
+    // Convert to azimuth from North, clockwise
     az = fmod(az + 180.0f, 360.0f);
 
     if (az < 0.0f) {
         az += 360.0f;
     }
 
-    // Altitude solaire
+    // Solar altitude
     const float sinAlt =
         sin(latRad) * sin(declRad)
       + cos(latRad) * cos(declRad) * cos(haRad);
@@ -191,7 +191,7 @@ std::string SolarCompassOption::getDescription(const StackPage&) {
 bool SolarCompassOption::onSelectButtonPressed(const StackPage& stackPage) {
     if (!stackPage.selected) {
         _active = true;
-        return true; // reste en mode sélectionné -> plein écran
+        return true; // stays in selected mode -> full screen
     }
 
     return false;
@@ -235,7 +235,7 @@ void SolarCompassOption::drawFullScreen(Adafruit_GFX* display) {
     display->setTextColor(GxEPD_BLACK);
     printCentered(display, "Sun", 100, 34);
 
-    // === Rose des vents ===
+    // === Compass rose ===
     const int cx = 100;
     const int cy = 115;
 
@@ -243,7 +243,7 @@ void SolarCompassOption::drawFullScreen(Adafruit_GFX* display) {
     const float baseDist = 8.0f;
     const float labelDist = 58.0f;
 
-    // Oriente le Nord de la rose vers le Nord géographique
+    // Orient the rose's North toward geographic North
     const float northAngle = fmod(360.0f - sunAz, 360.0f);
 
     auto getPoint = [&](float angleOffsetDeg, float dist, int &x, int &y) {
@@ -255,10 +255,10 @@ void SolarCompassOption::drawFullScreen(Adafruit_GFX* display) {
     };
 
     const float directions[4] = {
-        0.0f,   // Nord
-        90.0f,  // Est
-        180.0f, // Sud
-        270.0f  // Ouest
+        0.0f,   // North
+        90.0f,  // East
+        180.0f, // South
+        270.0f  // West
     };
 
     for (int i = 0; i < 4; i++) {
@@ -285,7 +285,7 @@ void SolarCompassOption::drawFullScreen(Adafruit_GFX* display) {
         }
     }
 
-    // --- Cercle central ---
+    // --- Central circle ---
     display->fillCircle(cx, cy, 6, GxEPD_BLACK);
     display->drawCircle(cx, cy, 6, GxEPD_WHITE);
 
@@ -320,7 +320,7 @@ void SolarCompassOption::drawFullScreen(Adafruit_GFX* display) {
     drawLabel(180.0f, "S");
     drawLabel(270.0f, "O");
 
-    // === Informations ===
+    // === Information ===
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
     display->setTextColor(GxEPD_WHITE);
 

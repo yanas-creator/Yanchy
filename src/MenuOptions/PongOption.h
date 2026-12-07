@@ -25,14 +25,14 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <string>
 #include "AbstractOption.h"
 
-// Pong vertical (ecran 200x200).
-// Joueur en bas, IA en haut.
+// Vertical Pong (200x200 screen).
+// Player at the bottom, AI at the top.
 //
-//   Next / Prev : deplacer la raquette du joueur
-//   Select      : demarrer / servir / rejouer
-//   Back        : quitter (retour deep-sleep)
+//   Next / Prev : move the player paddle
+//   Select      : start / serve / replay
+//   Back        : quit (return to deep sleep)
 //
-// Pendant la partie, Yanchy reste eveille (runPongLoop) : pas de deep-sleep.
+// During the game, Yanchy stays awake (runPongLoop): no deep sleep.
 class PongOption : public AbstractOption {
 public:
     PongOption();
@@ -47,13 +47,13 @@ public:
 
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
-    // 1 pas de physique (balle + IA). Retourne true si l'etat a change.
+    // One physics step (ball + AI). Returns true if the state changed.
     bool tick(uint32_t elapsedMs = 0);
 
-    // true tant que la balle est en jeu (pas en attente de service / game over).
+    // True while the ball is in play (not waiting for a serve / game over).
     static bool isRunning();
 
-    // true tant que l'ecran Pong est ouvert : Yanchy reste eveille.
+    // True while the Pong screen is open: Yanchy stays awake.
     static bool isActive();
 
     enum : int {
@@ -91,8 +91,8 @@ private:
     RTC_DATA_ATTR static bool     _started;
     RTC_DATA_ATTR static bool     _over;
     RTC_DATA_ATTR static bool     _active;
-    RTC_DATA_ATTR static bool     _showHelp;   // ecran d'aide affiche a l'entree
-    RTC_DATA_ATTR static bool     _waiting;   // entre deux points, attend Select
+    RTC_DATA_ATTR static bool     _showHelp;   // help screen shown on entry
+    RTC_DATA_ATTR static bool     _waiting;   // between points, waits for Select
 };
 
 #endif // YANCHY_PONGOPTION_H

@@ -23,9 +23,9 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "AbstractOption.h"
 #include <string>
 
-// Portail de configuration des paramètres locaux (GPS, fuseau, sommeil) :
-// la montre ouvre un point d'accès "Yanchy-Settings", un portail captif
-// permet de saisir les valeurs, enregistrées dans la NVS (voir SettingsHelper).
+// Configuration portal for local settings (GPS, timezone, sleep window):
+// the watch opens an access point "Yanchy-Settings", a captive portal
+// lets the user enter values, stored in NVS (see SettingsHelper).
 class SettingsSetupOption : public AbstractOption {
 public:
     SettingsSetupOption() = default;
@@ -41,7 +41,7 @@ public:
 private:
     void runConfigPortal();
 
-    std::string _status;   // message affiché pendant / après le portail
+    std::string _status;   // message shown during / after the portal
 };
 
 #endif // YANCHY_SETTINGSSETUPOPTION_H

@@ -10,7 +10,7 @@ Copyright 2026, Yanas <sebastien.motala@gmail.com>
 #include <Adafruit_GFX.h>
 #include <string>
 
-// Récupère les prévisions OpenWeatherMap et les enregistre en NVS.
+// Fetches the OpenWeatherMap forecast and stores it in NVS.
 class UpdateMeteoOption : public AbstractOption {
 public:
     UpdateMeteoOption() = default;
@@ -23,7 +23,7 @@ public:
     bool onSelectButtonPressed(const StackPage& stackPage) override;
     void onBackButtonPressed() override {}
 
-    // Mise à jour sans interface (réveil RTC quotidien). Bloquant (WiFi + HTTP).
+    // Interface-less update (daily RTC wake-up). Blocking (WiFi + HTTP).
     static bool autoFetch() { UpdateMeteoOption u; return u.fetchAndSave(); }
 
 private:

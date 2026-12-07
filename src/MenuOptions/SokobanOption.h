@@ -27,15 +27,15 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 class ArduinoNvs;
 
-// Sokoban pour Watchy (ecran 200x200), au tour par tour comme le 2048.
+// Sokoban for Watchy (200x200 screen), turn-based like 2048.
 //
-//   Prev          : aller a gauche
-//   Next          : aller a droite
-//   Select        : aller en haut (ou niveau suivant une fois resolu)
-//   Prev + Next   : aller en bas (appui simultane)
-//   Prev + Select : annuler le dernier mouvement
-//   Next + Select : recommencer le niveau (si deja au depart : passer au suivant)
-//   Back          : quitter (la partie est conservee en RTC)
+//   Prev          : move left
+//   Next          : move right
+//   Select        : move up (or next level once solved)
+//   Prev + Next   : move down (simultaneous press)
+//   Prev + Select : undo the last move
+//   Next + Select : restart the level (if already at start: go to the next one)
+//   Back          : quit (the game is kept in RTC)
 class SokobanOption : public AbstractOption {
 public:
     explicit SokobanOption(ArduinoNvs *nvs);
@@ -49,10 +49,10 @@ public:
     void onBackButtonPressed() override;
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
-    // Appui simultane Prev+Next : aller vers le bas.
+    // Simultaneous Prev+Next press: move down.
     bool onPrevNextPressed();
 
-    // Appuis simultanes avec Select : CHORD_UNDO = Prev+Select, CHORD_RESTART = Next+Select.
+    // Simultaneous presses with Select: CHORD_UNDO = Prev+Select, CHORD_RESTART = Next+Select.
     enum Chord : uint8_t {
         CHORD_UNDO    = 1,
         CHORD_RESTART = 2
@@ -76,7 +76,7 @@ public:
     };
 
 private:
-    // Bits d'une case de la grille
+    // Grid cell bits
     enum : uint8_t {
         CELL_WALL = 1,
         CELL_GOAL = 2,
@@ -112,7 +112,7 @@ private:
     RTC_DATA_ATTR static bool     _started;
     RTC_DATA_ATTR static bool     _won;
     RTC_DATA_ATTR static bool     _active;
-    RTC_DATA_ATTR static bool     _showHelp;   // ecran d'aide affiche a l'entree
+    RTC_DATA_ATTR static bool     _showHelp;   // help screen shown on entry
     RTC_DATA_ATTR static bool     _progLoaded;
 };
 
