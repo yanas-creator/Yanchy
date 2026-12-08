@@ -56,7 +56,7 @@ Tetris, Pong, Snake, Flappy Bird, 2048, Sokoban and more — all playable with a
 
 ### More from the menu
 <p align="center">
-  <img src="images/trip_meter.png" alt="Trip meter (speed/distance)" width="180"> &nbsp; <img src="images/solar_compass.png" alt="Solar compass" width="180">
+  <img src="images/trip_meter.png" alt="Trip meter (speed/distance)" width="180"> &nbsp; <img src="images/level.png" alt="Bubble Level" width="180">
 </p>
 
 
