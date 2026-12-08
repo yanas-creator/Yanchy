@@ -21,7 +21,7 @@ Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32)
 Analog clock face, default digital face, and more (extensible — see the docs below).
 
 <p align="center">
-  <img src="images/watchface_digital.png" alt="Digital watchface" width="200">
+  <img src="images/watchface_analog.png" alt="Analog watchface" width="180"> &nbsp; <img src="images/watchface_digital.png" alt="Digital watchface" width="180">
 </p>
 
 ### Games
@@ -31,11 +31,15 @@ Tetris, Pong, Snake, Flappy Bird, 2048, Sokoban and more — all playable with a
   <img src="images/game_tetris.png" alt="Tetris" width="180"> &nbsp; <img src="images/game_pong.png" alt="Pong" width="180"> &nbsp; <img src="images/game_snake.png" alt="Snake" width="180">
   <br>
   <img src="images/game_flappy_bird.png" alt="Flappy Bird" width="180"> &nbsp; <img src="images/game_2048.png" alt="2048" width="180"> &nbsp; <img src="images/game_sokoban.png" alt="Sokoban" width="180">
+  <br>
+  <img src="images/game_breakout.png" alt="Breakout" width="180"> &nbsp; <img src="images/game_connect4.png" alt="Connect 4" width="180"> &nbsp; <img src="images/game_lights_out.png" alt="Lights Out" width="180">
+  <br>
+  <img src="images/game_minesweeper.png" alt="Minesweeper" width="180">
 </p>
 
-### Tides
+### Weather & Tides
 <p align="center">
-  <img src="images/tides.png" alt="Tide clock option (Hi/Lo tides at Concarneau)" width="200">
+  <img src="images/weather_forecast.png" alt="4-day weather forecast" width="180"> &nbsp; <img src="images/tides.png" alt="Tide clock option (Hi/Lo tides at Concarneau)" width="180">
 </p>
 
 ### Menu options
@@ -49,6 +53,11 @@ Tetris, Pong, Snake, Flappy Bird, 2048, Sokoban and more — all playable with a
 | Vault | Encrypted-at-rest text vault behind a key-sequence lock, editable via WiFi portal |
 | Connectivity | WiFi setup portal (WiFiManager-style), Settings portal, Reboot |
 | Games | Tetris, Snake, Sokoban, Minesweeper, Lights Out, Pong, Connect 4, Game 2048, Breakout, Flappy Bird, Dice |
+
+### More from the menu
+<p align="center">
+  <img src="images/trip_meter.png" alt="Trip meter (speed/distance)" width="180"> &nbsp; <img src="images/solar_compass.png" alt="Solar compass" width="180">
+</p>
 
 
 ## Getting started
