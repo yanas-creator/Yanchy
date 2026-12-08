@@ -250,9 +250,11 @@ interactive_mode() {
             printf '\e[2K%b\n' "$line"
         done
 
-        # Footer (help line), drawn right below the menu on every redraw.
+        # Footer (help line), one blank row below the menu to visually
+        # separate it from the options. Redrawn on every update.
+        printf '\e[%d;1H\e[2K' "$((menu_start_row + menu_len))"
         printf '\e[%d;1H\e[2K  \e[37m↑/↓ move · Space toggle · a all · g all games · r reset · Enter done · q quit\e[39m' \
-            "$((menu_start_row + menu_len))"
+            "$((menu_start_row + menu_len + 1))"
     }
 
     save_selection() {
