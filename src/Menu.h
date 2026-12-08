@@ -77,6 +77,9 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #if YANCHY_FEATURE_GAME_MINESWEEPER
 #include "MenuOptions/MinesweeperOption.h"
 #endif
+#if YANCHY_FEATURE_GAME_AWALE
+#include "MenuOptions/AwaleOption.h"
+#endif
 #if YANCHY_FEATURE_GAME_SNAKE
 #include "MenuOptions/SnakeOption.h"
 #endif
@@ -213,6 +216,9 @@ private:
 #if YANCHY_FEATURE_GAME_MINESWEEPER
     MinesweeperOption _minesweeperOption;
 #endif
+#if YANCHY_FEATURE_GAME_AWALE
+    AwaleOption _awaleOption;
+#endif
 #if YANCHY_FEATURE_GAME_SNAKE
     SnakeOption _snakeOption;
 #endif
@@ -332,6 +338,9 @@ private:
 #endif
 #if YANCHY_FEATURE_GAME_MINESWEEPER
                 &_minesweeperOption,
+#endif
+#if YANCHY_FEATURE_GAME_AWALE
+                &_awaleOption,
 #endif
             }
         },

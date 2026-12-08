@@ -29,6 +29,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 namespace {
     constexpr int SCREEN_W = 200;
+    constexpr int SCREEN_H = 200;
     constexpr int HEADER_H = 21;
     constexpr int ROWS = Connect4Option::ROWS;
     constexpr int COLS = Connect4Option::COLS;
@@ -40,6 +41,16 @@ namespace {
     constexpr int BOARD_Y  = 44;
 
     constexpr int WIN_SCORE = 100000;
+
+    // Game-over dialog, centered on the screen. Two lines: the result
+    // (font 12) and the "Select: new game" prompt (font 8). Drawn last, on
+    // top of the board, so it stays readable over the grid.
+    constexpr int DIALOG_W = 122;
+    constexpr int DIALOG_H = 56;
+    constexpr int DIALOG_X = (SCREEN_W - DIALOG_W) / 2;  // 44
+    constexpr int DIALOG_Y = (SCREEN_H - DIALOG_H) / 2;  // 77
+    constexpr int DIALOG_TEXT_Y = 100;   // result message baseline
+    constexpr int DIALOG_SUB_Y = 120;   // prompt baseline
 
     constexpr const char *NVS_LEVEL = "c4_level";
     constexpr const char *NVS_WINS  = "c4_wins";
@@ -456,18 +467,10 @@ void Connect4Option::drawGame(Adafruit_GFX *display) {
 
     display->setTextColor(GxEPD_BLACK);
 
-    // --- Cursor row / end-of-game message ---
+    // --- Cursor (during play) ---
     if (_state == ST_PLAYING) {
         const int16_t cx = static_cast<int16_t>(BOARD_X + _cursor * CELL + CELL / 2);
         display->fillTriangle(cx - 8, 27, cx + 8, 27, cx, 40, GxEPD_BLACK);
-    } else {
-        display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
-        const char *msg = (_state == ST_HUMAN_WON) ? "YOU WIN !"
-                        : (_state == ST_AI_WON)    ? "YOU LOSE"
-                                                   : "DRAW";
-        printCentered(display, msg, 62, 38);
-        display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
-        printCentered(display, "Select: new game", 150, 37);
     }
 
     // --- Board ---
@@ -507,5 +510,18 @@ void Connect4Option::drawGame(Adafruit_GFX *display) {
             const int16_t cy = static_cast<int16_t>(BOARD_Y + win[i][0] * CELL);
             display->drawRect(cx + 1, cy + 1, CELL - 2, CELL - 2, GxEPD_BLACK);
         }
+    }
+
+    // --- Game-over dialog, centered on the screen (drawn last, on top) ---
+    if (_state != ST_PLAYING) {
+        display->fillRect(DIALOG_X, DIALOG_Y, DIALOG_W, DIALOG_H, GxEPD_WHITE);
+        display->drawRect(DIALOG_X, DIALOG_Y, DIALOG_W, DIALOG_H, GxEPD_BLACK);
+        display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
+        const char *msg = (_state == ST_HUMAN_WON) ? "YOU WIN !"
+                        : (_state == ST_AI_WON)    ? "YOU LOSE"
+                                                   : "DRAW";
+        printCentered(display, msg, SCREEN_W / 2, DIALOG_TEXT_Y);
+        display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
+        printCentered(display, "Select: new game", SCREEN_W / 2, DIALOG_SUB_Y);
     }
 }

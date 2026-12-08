@@ -53,6 +53,7 @@ FEATURES=(
     "GAME_CONNECT4|connect4|Game: Connect4"
     "GAME_LIGHTSOUT|lightsout|Game: Lights Out"
     "GAME_MINESWEEPER|minesweeper|Game: Minesweeper"
+    "GAME_AWALE|awale,nim|Game: Awale (Nim / mancala)"
 )
 
 FEATURE_NAMES=()

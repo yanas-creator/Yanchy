@@ -267,7 +267,8 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
                 // Shims expand to false/0 for disabled games (see features.h).
                 const bool selectChordGame = YGAME_SOK_RUNNING || YGAME_MINE_RUNNING;
                 if ((YGAME_TET_RUNNING || YGAME_G2048_RUNNING || selectChordGame ||
-                     YGAME_CON4_RUNNING || YGAME_LOUT_RUNNING) &&
+                     YGAME_CON4_RUNNING || YGAME_LOUT_RUNNING ||
+                     YGAME_AWALE_RUNNING) &&
                     (wakeupBit & (LEFT_BTN_MASK | RIGHT_BTN_MASK | (selectChordGame ? SELECT_BTN_MASK : 0ULL)))) {
                     delay(30);
                     const bool leftDown   = (digitalRead(LEFT_BTN_PIN) == HIGH);

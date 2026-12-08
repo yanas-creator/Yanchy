@@ -106,6 +106,9 @@ Menu::Menu(NTP *ntp, BMA423* accelerometer, SmallRTC *smallRTC, Screen *screen, 
 #if YANCHY_FEATURE_GAME_MINESWEEPER
    _minesweeperOption(nvs),
 #endif
+#if YANCHY_FEATURE_GAME_AWALE
+   _awaleOption(nvs),
+#endif
 #if YANCHY_FEATURE_GAME_SNAKE
    _snakeOption(),
 #endif
@@ -226,6 +229,9 @@ bool Menu::onPrevNextPressed() {
 #endif
 #if YANCHY_FEATURE_GAME_MINESWEEPER
     if (_minesweeperOption.onPrevNextPressed()) return true;
+#endif
+#if YANCHY_FEATURE_GAME_AWALE
+    if (_awaleOption.onPrevNextPressed()) return true;
 #endif
     return false;
 }
