@@ -86,14 +86,14 @@ Real shots of the firmware running on a Watchy V2.
   <img src="images/photo_weather_forecast.png" alt="Weather forecast screen" width="180"> &nbsp; <img src="images/photo_tides.png" alt="Tide clock (Hi/Lo tides at Concarneau)" width="180"> &nbsp; <img src="images/photo_solar_compass.png" alt="Solar compass option" width="180">
 </p>
 
-## Getting started
+## Installation
 
 ### Prerequisites
 
-- [PlatformIO](https://platformio.org/) (`pio` command)
+- [PlatformIO](https://platformio.org/) (`pio` command available)
 - ImageMagick (`magick` or `convert`) and `xxd` for resource generation
 
-### Build & flash
+### Install steps
 
 ```bash
 # 1. Generate fonts/images bitmaps (creates src/resources.h)
@@ -103,10 +103,47 @@ cd resources && ./generate.sh && cd ..
 cp src/defines_private.h.template src/defines_private.h
 # edit it to your liking — or skip it and configure everything from the watch menu
 
-# 3. Build
+# 3. Build & flash with the setup script (recommended)
+./tools/setup.sh
+```
+
+### Using `tools/setup.sh`
+
+The setup script lets you **select which features to compile** into your firmware, then builds and flashes it. Every feature is enabled by default; disable what you don't need to save flash space.
+
+```bash
+./tools/setup.sh                     # interactive menu (checkboxes)
+./tools/setup.sh --list              # show all features and current state
+./tools/setup.sh --no-games          # disable all games, then build
+./tools/setup.sh --no-tetris         # disable a single game
+./tools/setup.sh --no-tides --no-qr --no-vault --no-meteo \
+    --no-cron --no-level --no-solarcompass --no-trip --no-steps
+./tools/setup.sh --reset             # re-enable everything
+./tools/setup.sh --run               # build + upload to device
+```
+
+**Selectable features**: tides, QR code, vault, weather (meteo), cron jobs,
+bubble level, solar compass, trip, steps graph, and each game individually
+(tetris, pong, snake, breakout, flappy, 2048, sokoban, connect4, lightsout,
+minesweeper).
+
+The script writes `.pio/features_override.h` (picked up by `src/features.h`),
+then runs `pio run`. No source file needs to be edited. Disabling a feature
+also removes its code from the binary — disabling all games saves ~150 KB of flash.
+
+> **Note**: disabling `--no-meteo` also removes the meteo cron job (it depends
+> on `UpdateMeteoOption`). The Tides library is still compiled even when the
+> tide option is disabled (PlatformIO `lib_deps` limitation).
+
+### Manual build & flash
+
+If you prefer not to use the setup script:
+
+```bash
+# Build
 pio run
 
-# 4. Flash (or use ./install.sh)
+# Flash (or use ./install.sh)
 pio run --target upload -e esp32dev
 ```
 
