@@ -23,8 +23,8 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 // =====================================================
 // Compile-time feature selection.
 //
-// Each flag defaults to 1 (enabled). Override with tools/select_features.sh:
-//   ./tools/select_features.sh --no-games --no-tides
+// Each flag defaults to 1 (enabled). Override with tools/setup.sh:
+//   ./tools/setup.sh --no-games --no-tides
 // The script writes the disabled defines into .pio/features_override.h,
 // which is included below if present.
 //
