@@ -10,6 +10,12 @@ Yanchy is an ESP32-based firmware for Watchy V2 e-ink smartwatches, built with P
 **Build system**: PlatformIO with Arduino framework  
 **Language**: C++20 (`-std=gnu++2a`)
 
+## Execution & Stop Rules (STRICT)
+
+- **Single completion check:** After making changes or running a build/commit, run at most **one** verification command (`git status --short` or `pio run`). Do not re-run the same check again if the output is already clean/successful.
+- **No status/echo loops:** Never run `echo`, `pwd`, `ls`, `git log`, or `git status` repeatedly just to confirm completion.
+- **Stop immediately on completion:** Once the task is done and verified once, output a concise final summary in plain text **with no tool calls** and stop. Do not start another verification cycle.
+
 ## Repository Structure
 
 ### Core Application (`src/`)
