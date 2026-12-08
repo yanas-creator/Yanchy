@@ -240,7 +240,8 @@ void LightsOutOption::drawGame(Adafruit_GFX *display) {
     // --- Top banner ---
     display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
     display->setTextColor(GxEPD_WHITE);
-    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
+
+    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     display->setCursor(6, 15);
     snprintf(buf, sizeof(buf), "LIGHTS OUT %u", static_cast<unsigned>(_level));
     display->print(buf);

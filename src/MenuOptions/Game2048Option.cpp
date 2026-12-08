@@ -307,7 +307,7 @@ void Game2048Option::drawGame(Adafruit_GFX *display) {
     // --- Top banner (black background, white text) ---
     display->fillRect(0, 0, SCREEN_W, 21, GxEPD_BLACK);
     display->setTextColor(GxEPD_WHITE);
-    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
+    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     display->setCursor(6, 15);
     display->print("2048");
 

@@ -396,9 +396,9 @@ void TetrisOption::drawGame(Adafruit_GFX *display) {
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
         display->setCursor(PANEL_X, stats[i].y);
         display->print(stats[i].label);
-        display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
+        display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
         snprintf(buf, sizeof(buf), "%lu", static_cast<unsigned long>(stats[i].value));
-        display->setCursor(PANEL_X, stats[i].y + 14);
+        display->setCursor(PANEL_X, stats[i].y + 16);
         display->print(buf);
     }
 

@@ -262,13 +262,11 @@ void SnakeOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
 
     if (_started && !_over) {
         snprintf(buf, sizeof(buf), "Score %u", _score);
-        printCentered(display, buf, 100, y + 48);
-        printCentered(display, "Select: continue", 100, y + 68);
+        printCentered(display, buf, 100, y + 40);
+        printCentered(display, "Select: continue", 100, y + 60);
     } else {
-        printCentered(display, "Select: play", 100, y + 52);
+        printCentered(display, "Select: play", 100, y + 60);
     }
-    display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
-    printCentered(display, "Prev/Next: turn", 100, y + 88);
 }
 
 void SnakeOption::drawGame(Adafruit_GFX *display) {

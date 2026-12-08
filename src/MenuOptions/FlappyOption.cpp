@@ -136,13 +136,10 @@ void FlappyOption::drawPreview(Adafruit_GFX *display,
     if (_started) {
         char scoreText[24];
         snprintf(scoreText, sizeof(scoreText), "Best run: %u", _bestScore);
-        drawCenteredText(display, scoreText, 100, y + 48);
+        drawCenteredText(display, scoreText, 100, y + 40);
     }
 
-    drawCenteredText(display, "Select: play", 100, y + 66);
-
-    display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
-    drawCenteredText(display, "Select / Prev / Next: flap", 100, y + 88);
+    drawCenteredText(display, "Select: play", 100, y + 60);
 }
 
 // -----------------------------------------------------------------------------

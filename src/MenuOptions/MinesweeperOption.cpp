@@ -392,7 +392,7 @@ void MinesweeperOption::drawGame(Adafruit_GFX *display) {
     // --- Top banner ---
     display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
     display->setTextColor(GxEPD_WHITE);
-    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
+    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     display->setCursor(6, 15);
     display->print(_state == ST_WON ? "YOU WIN !" : (_state == ST_LOST ? "BOOM !" : "MINES"));
 

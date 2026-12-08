@@ -366,7 +366,7 @@ void SokobanOption::drawGame(Adafruit_GFX *display) {
     // --- Top banner (black background, white text) ---
     display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
     display->setTextColor(GxEPD_WHITE);
-    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
+    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     display->setCursor(6, 15);
     snprintf(buf, sizeof(buf), "SOKOBAN %d/%d", static_cast<int>(_level) + 1, SOKOBAN_LEVEL_COUNT);
     display->print(buf);
