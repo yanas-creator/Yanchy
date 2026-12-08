@@ -5,7 +5,7 @@ Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32)
 > **Hardware**: Watchy V2 only (ESP32-D0WDQ6). Support for earlier versions is not planned.
 
 <p align="center">
-  <img src="images/photo_splash.png" alt="Yanchy splash screen" width="240">
+  <img src="images/photo_splash.webp" alt="Yanchy splash screen" width="240">
 </p>
 
 ## Features
@@ -21,25 +21,25 @@ Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32)
 Analog clock face, default digital face, and more (extensible — see the docs below).
 
 <p align="center">
-  <img src="images/photo_analog_face.png" alt="Analog watchface" width="180"> &nbsp; <img src="images/photo_digital_face.png" alt="Digital watchface" width="180">
+  <img src="images/photo_analog_face.webp" alt="Analog watchface" width="180"> &nbsp; <img src="images/photo_digital_face.webp" alt="Digital watchface" width="180">
 </p>
 
 ### Games
 Tetris, Pong, Snake, Flappy Bird, 2048, Sokoban and more — all playable with a single button.
 
 <p align="center">
-  <img src="images/photo_game_tetris_play.png" alt="Tetris" width="180"> &nbsp; <img src="images/photo_game_pong_play.png" alt="Pong" width="180"> &nbsp; <img src="images/photo_game_snake_start.png" alt="Snake" width="180">
+  <img src="images/photo_game_tetris_play.webp" alt="Tetris" width="180"> &nbsp; <img src="images/photo_game_pong_play.webp" alt="Pong" width="180"> &nbsp; <img src="images/photo_game_snake_start.webp" alt="Snake" width="180">
   <br>
-  <img src="images/photo_game_flappy_gameover.png" alt="Flappy Bird" width="180"> &nbsp; <img src="images/photo_game_2048_play.png" alt="2048" width="180"> &nbsp; <img src="images/photo_game_sokoban_play.png" alt="Sokoban" width="180">
+  <img src="images/photo_game_flappy_gameover.webp" alt="Flappy Bird" width="180"> &nbsp; <img src="images/photo_game_2048_play.webp" alt="2048" width="180"> &nbsp; <img src="images/photo_game_sokoban_play.webp" alt="Sokoban" width="180">
   <br>
-  <img src="images/photo_game_breakout_serve.png" alt="Breakout" width="180"> &nbsp; <img src="images/photo_game_connect4_play.png" alt="Connect 4" width="180"> &nbsp; <img src="images/photo_game_lightsout_play.png" alt="Lights Out" width="180">
+  <img src="images/photo_game_breakout_serve.webp" alt="Breakout" width="180"> &nbsp; <img src="images/photo_game_connect4_play.webp" alt="Connect 4" width="180"> &nbsp; <img src="images/photo_game_lightsout_play.webp" alt="Lights Out" width="180">
   <br>
-  <img src="images/photo_game_minesweeper_play.png" alt="Minesweeper" width="180">
+  <img src="images/photo_game_minesweeper_play.webp" alt="Minesweeper" width="180">
 </p>
 
 ### Weather & Tides
 <p align="center">
-  <img src="images/photo_weather_forecast.png" alt="4-day weather forecast" width="180"> &nbsp; <img src="images/photo_tides.png" alt="Tide clock option (Hi/Lo tides at Concarneau)" width="180">
+  <img src="images/photo_weather_forecast.webp" alt="4-day weather forecast" width="180"> &nbsp; <img src="images/photo_tides.webp" alt="Tide clock option (Hi/Lo tides at Concarneau)" width="180">
 </p>
 
 ### Menu options
@@ -56,9 +56,9 @@ Tetris, Pong, Snake, Flappy Bird, 2048, Sokoban and more — all playable with a
 
 ### More from the menu
 <p align="center">
-  <img src="images/photo_menu_trip.png" alt="Trip meter (speed/distance)" width="180"> &nbsp; <img src="images/photo_solar_compass.png" alt="Solar compass" width="180">
+  <img src="images/photo_menu_trip.webp" alt="Trip meter (speed/distance)" width="180"> &nbsp; <img src="images/photo_solar_compass.webp" alt="Solar compass" width="180">
   <br>
-  <img src="images/photo_menu_system.png" alt="Menu: Yanchy system options" width="180"> &nbsp; <img src="images/photo_menu_moon.png" alt="Menu: moon phase option" width="180">
+  <img src="images/photo_menu_system.webp" alt="Menu: Yanchy system options" width="180"> &nbsp; <img src="images/photo_menu_moon.webp" alt="Menu: moon phase option" width="180">
 </p>
 
 ## Installation
