@@ -26,6 +26,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <GxEPD2_BW.h>
 #include <memory>
 #include "defines.h"
+#include "features.h"
 #include "Screen.h"
 #include "NTP.h"
 #include "Menu.h"
@@ -56,14 +57,28 @@ public:
 private:
     void handleWakeUp(esp_sleep_wakeup_cause_t reason);
     void deepSleep();
-    // Active loops without deep sleep while a game is open.
+    // Active loops without deep sleep while a game / level / vault is open.
+#if YANCHY_FEATURE_GAME_PONG
     void runPongLoop();
+#endif
+#if YANCHY_FEATURE_GAME_SNAKE
     void runSnakeLoop();
+#endif
+#if YANCHY_FEATURE_GAME_TETRIS
     void runTetrisLoop();
+#endif
+#if YANCHY_FEATURE_GAME_BREAKOUT
     void runBreakoutLoop();
+#endif
+#if YANCHY_FEATURE_GAME_FLAPPY
     void runFlappyLoop();
+#endif
+#if YANCHY_FEATURE_LEVEL
     void runBubbleLevelLoop();
+#endif
+#if YANCHY_FEATURE_VAULT
     void runVaultLoop();
+#endif
 
     void updateData();
     void updateStepHistory();

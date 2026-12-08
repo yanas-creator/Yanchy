@@ -18,7 +18,10 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "Yanchy.h"
 #include "WiFiHelper.h"
 #include "SettingsHelper.h"
+#include "features.h"
+#if YANCHY_FEATURE_METEO
 #include "MenuOptions/MeteoCache.h"
+#endif
 #include "CronJobs.h"
 #include "log.h"
 #include <ArduinoNvs.h>
@@ -91,7 +94,9 @@ void Yanchy::setup() {
     _nvs.begin();
     WiFiHelper::setNvs(&_nvs);
     SettingsHelper::setNvs(&_nvs);
+#if YANCHY_FEATURE_METEO
     MeteoCache::setNvs(&_nvs);
+#endif
 
     // ⚠️ CRITICAL: configure the timezone BEFORE any time() call
     // (after NVS so a portal-stored value is taken into account)
@@ -145,23 +150,46 @@ void Yanchy::setup() {
 
     handleWakeUp(wakeupReason);
 
-    // During a game or the Vault: stay awake (button polling + continuous frames).
-    // Exit via Back (_active = false), then normal deep sleep.
+    // During a game, the bubble level or the Vault: stay awake (button polling
+    // + continuous frames). Exit via Back (_active = false), then deep sleep.
+#if YANCHY_FEATURE_GAME_PONG
     if (PongOption::isActive()) {
         runPongLoop();
-    } else if (TetrisOption::isActive()) {
+    } else
+#endif
+#if YANCHY_FEATURE_GAME_TETRIS
+    if (TetrisOption::isActive()) {
         runTetrisLoop();
-    } else if (SnakeOption::isActive()) {
+    } else
+#endif
+#if YANCHY_FEATURE_GAME_SNAKE
+    if (SnakeOption::isActive()) {
         runSnakeLoop();
-    } else if (BreakoutOption::isActive()) {
+    } else
+#endif
+#if YANCHY_FEATURE_GAME_BREAKOUT
+    if (BreakoutOption::isActive()) {
         runBreakoutLoop();
-    } else if (FlappyOption::isActive()) {
+    } else
+#endif
+#if YANCHY_FEATURE_GAME_FLAPPY
+    if (FlappyOption::isActive()) {
         runFlappyLoop();
-    } else if (BubbleLevelOption::isActive()) {
+    } else
+#endif
+#if YANCHY_FEATURE_LEVEL
+    if (BubbleLevelOption::isActive()) {
         runBubbleLevelLoop();
-    } else if (VaultViewOption::isActive() && !VaultViewOption::isUnlocked()) {
+    } else
+#endif
+#if YANCHY_FEATURE_VAULT
+    if (VaultViewOption::isActive() && !VaultViewOption::isUnlocked()) {
         runVaultLoop();
     }
+#else
+    if (false) {
+    }
+#endif
 
     deepSleep();
 }
@@ -235,23 +263,27 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
 
                 bool prevNextChord = false;
                 uint8_t selectChord = 0; // 1 = Prev+Select, 2 = Next+Select (Sokoban / Minesweeper)
-                const bool selectChordGame = SokobanOption::isRunning() || MinesweeperOption::isRunning();
-                if ((TetrisOption::isRunning() || Game2048Option::isRunning() || selectChordGame ||
-                     Connect4Option::isRunning() || LightsOutOption::isRunning()) &&
+#if YANY_GAME
+                // Shims expand to false/0 for disabled games (see features.h).
+                const bool selectChordGame = YGAME_SOK_RUNNING || YGAME_MINE_RUNNING;
+                if ((YGAME_TET_RUNNING || YGAME_G2048_RUNNING || selectChordGame ||
+                     YGAME_CON4_RUNNING || YGAME_LOUT_RUNNING) &&
                     (wakeupBit & (LEFT_BTN_MASK | RIGHT_BTN_MASK | (selectChordGame ? SELECT_BTN_MASK : 0ULL)))) {
                     delay(30);
                     const bool leftDown   = (digitalRead(LEFT_BTN_PIN) == HIGH);
                     const bool rightDown  = (digitalRead(RIGHT_BTN_PIN) == HIGH);
                     const bool selectDown = selectChordGame && (digitalRead(SELECT_BTN_PIN) == HIGH);
+
                     prevNextChord = leftDown && rightDown;
                     if (selectChordGame && !prevNextChord) {
                         if (leftDown && selectDown) {
-                            selectChord = SokobanOption::CHORD_UNDO;
+                            selectChord = YGAME_SOK_UNDO;
                         } else if (rightDown && selectDown) {
-                            selectChord = SokobanOption::CHORD_RESTART;
+                            selectChord = YGAME_SOK_RESTART;
                         }
                     }
                 }
+#endif // YANY_GAME
 
                 if (prevNextChord) {
                     _menu.onPrevNextPressed();
@@ -301,6 +333,7 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
 /***************************
  Apps loop
 ***************************/
+#if YANY_GAME || YANCHY_FEATURE_LEVEL || YANCHY_FEATURE_VAULT
 // Wait for buttons to be released (1.5 s max): the press that just opened the game
 // must not be read again as a new press (e.g. instantly closing the help screen).
 static void waitButtonsReleased() {
@@ -311,7 +344,9 @@ static void waitButtonsReleased() {
         delay(10);
     }
 }
+#endif // YANY_GAME || LEVEL || VAULT
 
+#if YANCHY_FEATURE_GAME_SNAKE
 void Yanchy::runSnakeLoop() {
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
@@ -374,9 +409,9 @@ void Yanchy::runSnakeLoop() {
 
     ESP_LOGE("Yanchy", "Snake loop end -> deep sleep");
 }
+#endif // YANCHY_FEATURE_GAME_SNAKE
 
-
-
+#if YANCHY_FEATURE_VAULT
 void Yanchy::runVaultLoop() {
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
@@ -420,7 +455,9 @@ void Yanchy::runVaultLoop() {
 
     ESP_LOGE("Yanchy", "Vault loop end -> deep sleep");
 }
+#endif // YANCHY_FEATURE_VAULT
 
+#if YANCHY_FEATURE_GAME_PONG
 void Yanchy::runPongLoop() {
     // Button pins as input (already the case after wake-up, forced here for the loop)
     pinMode(RIGHT_BTN_PIN, INPUT);
@@ -476,7 +513,9 @@ void Yanchy::runPongLoop() {
 
     ESP_LOGE("Yanchy", "Pong loop end -> deep sleep");
 }
+#endif // YANCHY_FEATURE_GAME_PONG
 
+#if YANCHY_FEATURE_GAME_BREAKOUT
 void Yanchy::runBreakoutLoop() {
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
@@ -527,7 +566,9 @@ void Yanchy::runBreakoutLoop() {
 
     ESP_LOGE("Yanchy", "Breakout loop end -> deep sleep");
 }
+#endif // YANCHY_FEATURE_GAME_BREAKOUT
 
+#if YANCHY_FEATURE_GAME_FLAPPY
 void Yanchy::runFlappyLoop() {
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
@@ -562,7 +603,9 @@ void Yanchy::runFlappyLoop() {
     }
     ESP_LOGE("Yanchy", "Flappy loop end -> deep sleep");
 }
+#endif // YANCHY_FEATURE_GAME_FLAPPY
 
+#if YANCHY_FEATURE_LEVEL
 void Yanchy::runBubbleLevelLoop() {
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
@@ -598,7 +641,9 @@ void Yanchy::runBubbleLevelLoop() {
 
     ESP_LOGE("Yanchy", "BubbleLevel loop end -> deep sleep");
 }
+#endif // YANCHY_FEATURE_LEVEL
 
+#if YANCHY_FEATURE_GAME_TETRIS
 void Yanchy::runTetrisLoop() {
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
@@ -667,6 +712,7 @@ void Yanchy::runTetrisLoop() {
 
     ESP_LOGE("Yanchy", "Tetris loop end -> deep sleep");
 }
+#endif // YANCHY_FEATURE_GAME_TETRIS
 
 void Yanchy::deepSleep() {
 
@@ -702,7 +748,11 @@ void Yanchy::deepSleep() {
                                  ESP_EXT1_WAKEUP_ANY_HIGH);
     Serial.flush();
 
+#if YANCHY_FEATURE_TRIP
     if (TimerOption::isRunning() || TripOption::isRunning()) {
+#else
+    if (TimerOption::isRunning()) {
+#endif
         esp_sleep_enable_timer_wakeup(10ULL * 1000000ULL);
     }
     // Games / Level stay awake via their run*Loop().

@@ -6,10 +6,15 @@
 #include "CronJobs.h"
 #include "CronScheduler.h"
 #include "defines.h"
+#include "features.h"
+#if YANCHY_FEATURE_METEO
 #include "MenuOptions/UpdateMeteoOption.h"
+#endif
 
 void configureCronJobs(CronScheduler &scheduler) {
-#if CRON_METEO_ENABLED
+#if YANCHY_FEATURE_CRONJOBS && CRON_METEO_ENABLED && YANCHY_FEATURE_METEO
+    // The meteo job depends on UpdateMeteoOption: skip it when the weather
+    // feature is compiled out (YANCHY_FEATURE_METEO=0).
     scheduler.addDailyJob(
         "meteo",
         CRON_METEO_HOUR,

@@ -58,6 +58,7 @@ Menu::Menu(NTP *ntp, BMA423* accelerometer, SmallRTC *smallRTC, Screen *screen, 
    _vaultSubmenu(">Vault...", "View / set text", [this]{ changePage(7); return false; }),
    _gamesSubmenu(">Games...", "Have some fun", [this]{ changePage(5); return false; }),
    _meteoSubmenu(">Weather...", "OpenWeatherMap", [this]{ changePage(6); return false; }),
+// Submenu objects always exist; only their menu entries are conditional.
    _aboutOption(),
    _uptimeOption(smallRTC, nvs),
    _rebootOption(smallRTC, nvs),
@@ -69,33 +70,69 @@ Menu::Menu(NTP *ntp, BMA423* accelerometer, SmallRTC *smallRTC, Screen *screen, 
  //  _uiOption(),
    _sunsetOption(),
    _moonOption(),
+#if YANCHY_FEATURE_STEPSGRAPH
    _stepsGraphOption(),
+#endif
    _alarmSetOption(alarmHandler, nvs),
    _alarmClearOption(nvs),
    _timerOption(smallRTC),
+#if YANCHY_FEATURE_TRIP
    _tripOption(smallRTC, accelerometer),
+#endif
+#if YANCHY_FEATURE_GAME_TETRIS
    _tetrisOption(nvs),
+#endif
+#if YANCHY_FEATURE_GAME_PONG
    _pongOption(),
+#endif
+#if YANCHY_FEATURE_GAME_BREAKOUT
    _breakoutOption(),
+#endif
+#if YANCHY_FEATURE_GAME_FLAPPY
    _flappyOption(),
+#endif
+#if YANCHY_FEATURE_GAME_2048
    _game2048Option(nvs),
+#endif
+#if YANCHY_FEATURE_GAME_SOKOBAN
    _sokobanOption(nvs),
+#endif
+#if YANCHY_FEATURE_GAME_CONNECT4
    _connect4Option(nvs),
+#endif
+#if YANCHY_FEATURE_GAME_LIGHTSOUT
    _lightsOutOption(nvs),
+#endif
+#if YANCHY_FEATURE_GAME_MINESWEEPER
    _minesweeperOption(nvs),
+#endif
+#if YANCHY_FEATURE_GAME_SNAKE
    _snakeOption(),
+#endif
+#if YANCHY_FEATURE_QRCODE
    _viewQRCodeOption(nvs),
    _getQRCodeOption(nvs),
+#endif
+#if YANCHY_FEATURE_VAULT
    _vaultViewOption(nvs),
    _vaultPutOption(nvs),
+#endif
    _wifiSetupOption(),
    _settingsSetupOption(),
+#if YANCHY_FEATURE_LEVEL
    _bubbleLevelOption(accelerometer),
+#endif
+#if YANCHY_FEATURE_TIDES
    _tideOption(),
-   _diceOption(),
-   _solarCompassOption(),
-   _meteoOption(),
-   _updateMeteoOption()
+#endif
+// Comma-first pattern: the last enabled member must not have a trailing comma.
+   _diceOption()
+#if YANCHY_FEATURE_SOLARCOMPASS
+   ,_solarCompassOption()
+#endif
+#if YANCHY_FEATURE_METEO
+   ,_meteoOption(),_updateMeteoOption()
+#endif
 {
 }
 
@@ -149,33 +186,64 @@ void Menu::pressNext()   { nextOption(); }
 void Menu::pressPrev()   { prevOption(); }
 
 bool Menu::tick(uint32_t elapsedMs) {
+#if YANY_GAME
     // Only one game active at a time.
+#if YANCHY_FEATURE_GAME_TETRIS
     if (_tetrisOption.tick(elapsedMs)) return true;
+#endif
+#if YANCHY_FEATURE_GAME_PONG
     if (_pongOption.tick(elapsedMs)) return true;
+#endif
+#if YANCHY_FEATURE_GAME_SNAKE
     if (_snakeOption.tick(elapsedMs)) return true;
+#endif
+#if YANCHY_FEATURE_GAME_BREAKOUT
     if (_breakoutOption.tick(elapsedMs)) return true;
+#endif
+#if YANCHY_FEATURE_GAME_FLAPPY
     if (_flappyOption.tick(elapsedMs)) return true;
+#endif
+#endif
 
     return false;
 }
 
 bool Menu::onPrevNextPressed() {
+#if YANCHY_FEATURE_GAME_TETRIS
     if (_tetrisOption.onPrevNextPressed()) return true;
+#endif
+#if YANCHY_FEATURE_GAME_2048
     if (_game2048Option.onPrevNextPressed()) return true;
+#endif
+#if YANCHY_FEATURE_GAME_SOKOBAN
     if (_sokobanOption.onPrevNextPressed()) return true;
+#endif
+#if YANCHY_FEATURE_GAME_CONNECT4
     if (_connect4Option.onPrevNextPressed()) return true;
+#endif
+#if YANCHY_FEATURE_GAME_LIGHTSOUT
     if (_lightsOutOption.onPrevNextPressed()) return true;
+#endif
+#if YANCHY_FEATURE_GAME_MINESWEEPER
     if (_minesweeperOption.onPrevNextPressed()) return true;
+#endif
     return false;
 }
 
+#if YANCHY_FEATURE_GAME_SOKOBAN && YANCHY_FEATURE_GAME_MINESWEEPER
 static_assert(static_cast<int>(SokobanOption::CHORD_UNDO) == static_cast<int>(MinesweeperOption::CHORD_FLAG) &&
               static_cast<int>(SokobanOption::CHORD_RESTART) == static_cast<int>(MinesweeperOption::CHORD_UP),
-              "Les valeurs de chord Sokoban / Demineur doivent rester identiques");
+              "Les chord values of Sokoban / Minesweeper must stay identical");
+#endif
 
 bool Menu::onSelectChord(uint8_t chord) {
+    (void)chord;
+#if YANCHY_FEATURE_GAME_SOKOBAN
     if (_sokobanOption.onSelectChord(chord)) return true;
+#endif
+#if YANCHY_FEATURE_GAME_MINESWEEPER
     if (_minesweeperOption.onSelectChord(chord)) return true;
+#endif
     return false;
 }
 

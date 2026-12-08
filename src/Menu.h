@@ -27,6 +27,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "MenuOptions/AbstractOption.h"
 #include "MenuOptions/MenuOption.h"
 #include "ScreenInfo.h"
+#include "features.h"
 #include "Screen.h"
 #include "MenuPage.h"
 #include "MenuOptions/NTPOption.h"
@@ -43,33 +44,69 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "MenuOptions/SunsetOption.h"
 #include "MenuOptions/MoonOption.h"
 #include "MenuOptions/TimerOption.h"
+#if YANCHY_FEATURE_STEPSGRAPH
 #include "MenuOptions/StepsGraphOption.h"
+#endif
+#if YANCHY_FEATURE_TRIP
 #include "MenuOptions/TripOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_TETRIS
 #include "MenuOptions/TetrisOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_PONG
 #include "MenuOptions/PongOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_BREAKOUT
 #include "MenuOptions/BreakoutOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_FLAPPY
 #include "MenuOptions/FlappyOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_2048
 #include "MenuOptions/Game2048Option.h"
+#endif
+#if YANCHY_FEATURE_GAME_SOKOBAN
 #include "MenuOptions/SokobanOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_CONNECT4
 #include "MenuOptions/Connect4Option.h"
+#endif
+#if YANCHY_FEATURE_GAME_LIGHTSOUT
 #include "MenuOptions/LightsOutOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_MINESWEEPER
 #include "MenuOptions/MinesweeperOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_SNAKE
 #include "MenuOptions/SnakeOption.h"
+#endif
 #include "AlarmHandler.h"
 #include "MenuOptions/AlarmSetOption.h"
 #include "MenuOptions/AlarmClearOption.h"
+#if YANCHY_FEATURE_QRCODE
 #include "MenuOptions/ViewQRCodeOption.h"
 #include "MenuOptions/GetQRCodeOption.h"
+#endif
+#if YANCHY_FEATURE_VAULT
 #include "MenuOptions/VaultViewOption.h"
 #include "MenuOptions/VaultPutOption.h"
+#endif
 #include "MenuOptions/WiFiSetupOption.h"
 #include "MenuOptions/SettingsSetupOption.h"
+#if YANCHY_FEATURE_LEVEL
 #include "MenuOptions/BubbleLevelOption.h"
+#endif
+#if YANCHY_FEATURE_TIDES
 #include "MenuOptions/TideOption.h"
+#endif
 #include "MenuOptions/DiceOption.h"
+#if YANCHY_FEATURE_SOLARCOMPASS
 #include "MenuOptions/SolarCompassOption.h"
+#endif
+#if YANCHY_FEATURE_METEO
 #include "MenuOptions/MeteoOption.h"
 #include "MenuOptions/UpdateMeteoOption.h"
+#endif
 
 class Menu {
 public:
@@ -83,7 +120,8 @@ public:
     void pressNext();
     void pressPrev();
 
-    // Tetris gravity: call on every wake-up. true => redraw needed.
+    // Game gravity: call on every wake-up. true => redraw needed.
+    // No-op when built without games (YANCHY_FEATURE_GAMES=0).
     bool tick(uint32_t elapsedMs = 0);
 
     // Simultaneous Prev+Next press during a Tetris game.
@@ -139,33 +177,69 @@ private:
 //    UiOption _uiOption;
     SunsetOption _sunsetOption;
     MoonOption _moonOption;
+#if YANCHY_FEATURE_STEPSGRAPH
     StepsGraphOption _stepsGraphOption;
+#endif
     AlarmSetOption _alarmSetOption;
     AlarmClearOption _alarmClearOption;
     TimerOption _timerOption;
+#if YANCHY_FEATURE_TRIP
     TripOption _tripOption;
+#endif
+#if YANCHY_FEATURE_GAME_TETRIS
     TetrisOption _tetrisOption;
+#endif
+#if YANCHY_FEATURE_GAME_PONG
     PongOption _pongOption;
+#endif
+#if YANCHY_FEATURE_GAME_BREAKOUT
     BreakoutOption _breakoutOption;
+#endif
+#if YANCHY_FEATURE_GAME_FLAPPY
     FlappyOption _flappyOption;
+#endif
+#if YANCHY_FEATURE_GAME_2048
     Game2048Option _game2048Option;
+#endif
+#if YANCHY_FEATURE_GAME_SOKOBAN
     SokobanOption _sokobanOption;
+#endif
+#if YANCHY_FEATURE_GAME_CONNECT4
     Connect4Option _connect4Option;
+#endif
+#if YANCHY_FEATURE_GAME_LIGHTSOUT
     LightsOutOption _lightsOutOption;
+#endif
+#if YANCHY_FEATURE_GAME_MINESWEEPER
     MinesweeperOption _minesweeperOption;
+#endif
+#if YANCHY_FEATURE_GAME_SNAKE
     SnakeOption _snakeOption;
+#endif
+#if YANCHY_FEATURE_QRCODE
     ViewQRCodeOption _viewQRCodeOption;
     GetQRCodeOption  _getQRCodeOption;
+#endif
+#if YANCHY_FEATURE_VAULT
     VaultViewOption  _vaultViewOption;
     VaultPutOption   _vaultPutOption;
+#endif
     WiFiSetupOption  _wifiSetupOption;
     SettingsSetupOption _settingsSetupOption;
+#if YANCHY_FEATURE_LEVEL
     BubbleLevelOption _bubbleLevelOption;
+#endif
+#if YANCHY_FEATURE_TIDES
     TideOption _tideOption;
+#endif
     DiceOption _diceOption;
+#if YANCHY_FEATURE_SOLARCOMPASS
     SolarCompassOption _solarCompassOption;
+#endif
+#if YANCHY_FEATURE_METEO
     MeteoOption _meteoOption;
     UpdateMeteoOption _updateMeteoOption;
+#endif
 
     // Pages and submenus organization
     const MenuPage _pages[8] = {
@@ -175,23 +249,41 @@ private:
                 &_watchySubmenu,
                 &_alarmSubmenu,
                 &_driftSubmenu,
+#if YANCHY_FEATURE_QRCODE
                 &_qrSubmenu,
+#endif
+#if YANCHY_FEATURE_VAULT
                 &_vaultSubmenu,
+#endif
+#if YANY_GAME
                 &_gamesSubmenu,
+#endif
+#if YANCHY_FEATURE_METEO
                 &_meteoSubmenu,
+#endif
                 &_timerOption,
+#if YANCHY_FEATURE_SOLARCOMPASS
                 &_solarCompassOption,
+#endif
+#if YANCHY_FEATURE_TRIP
                 &_tripOption,
+#endif
                 &_diceOption,
+#if YANCHY_FEATURE_STEPSGRAPH
                 &_stepsGraphOption,
+#endif
                 &_accelerometerOption,
+#if YANCHY_FEATURE_LEVEL
                 &_bubbleLevelOption,
+#endif
                 &_voltageOption,
                 &_watchfaceOption,
   //              &_uiOption,
                 &_moonOption,
                 &_sunsetOption,
-                &_tideOption
+#if YANCHY_FEATURE_TIDES
+                &_tideOption,
+#endif
             }
         },
         { // page 1 - Watchy
@@ -203,18 +295,57 @@ private:
         { // page 3 - Drift
             .items = { &_driftOption, &_driftInfoOption }
         },
+#if YANCHY_FEATURE_QRCODE
         { // page 4 - QR Code
             .items = { &_viewQRCodeOption, &_getQRCodeOption }
         },
+#endif
+#if YANY_GAME
         { // page 5 - Games
-            .items = { &_tetrisOption, &_pongOption, &_snakeOption, &_breakoutOption, &_flappyOption, &_game2048Option, &_sokobanOption, &_connect4Option, &_lightsOutOption, &_minesweeperOption }
+            .items = {
+#if YANCHY_FEATURE_GAME_TETRIS
+                &_tetrisOption,
+#endif
+#if YANCHY_FEATURE_GAME_PONG
+                &_pongOption,
+#endif
+#if YANCHY_FEATURE_GAME_SNAKE
+                &_snakeOption,
+#endif
+#if YANCHY_FEATURE_GAME_BREAKOUT
+                &_breakoutOption,
+#endif
+#if YANCHY_FEATURE_GAME_FLAPPY
+                &_flappyOption,
+#endif
+#if YANCHY_FEATURE_GAME_2048
+                &_game2048Option,
+#endif
+#if YANCHY_FEATURE_GAME_SOKOBAN
+                &_sokobanOption,
+#endif
+#if YANCHY_FEATURE_GAME_CONNECT4
+                &_connect4Option,
+#endif
+#if YANCHY_FEATURE_GAME_LIGHTSOUT
+                &_lightsOutOption,
+#endif
+#if YANCHY_FEATURE_GAME_MINESWEEPER
+                &_minesweeperOption,
+#endif
+            }
         },
+#endif
+#if YANCHY_FEATURE_METEO
         { // page 6 -  Meteo
             .items = { &_meteoOption, &_updateMeteoOption }
       	},
+#endif
+#if YANCHY_FEATURE_VAULT
         { // page 7 - Vault
             .items = { &_vaultViewOption, &_vaultPutOption }
         }
+#endif
     };
 };
 
