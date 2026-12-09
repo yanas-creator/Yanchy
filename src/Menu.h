@@ -80,6 +80,9 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #if YANCHY_FEATURE_GAME_AWALE
 #include "MenuOptions/AwaleOption.h"
 #endif
+#if YANCHY_FEATURE_GAME_BLACKJACK
+#include "MenuOptions/BlackjackOption.h"
+#endif
 #if YANCHY_FEATURE_GAME_SNAKE
 #include "MenuOptions/SnakeOption.h"
 #endif
@@ -220,6 +223,9 @@ private:
 #if YANCHY_FEATURE_GAME_AWALE
     AwaleOption _awaleOption;
 #endif
+#if YANCHY_FEATURE_GAME_BLACKJACK
+    BlackjackOption _blackjackOption;
+#endif
 #if YANCHY_FEATURE_GAME_SNAKE
     SnakeOption _snakeOption;
 #endif
@@ -342,6 +348,9 @@ private:
 #endif
 #if YANCHY_FEATURE_GAME_AWALE
                 &_awaleOption,
+#endif
+#if YANCHY_FEATURE_GAME_BLACKJACK
+                &_blackjackOption,
 #endif
             }
         },

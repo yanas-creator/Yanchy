@@ -57,6 +57,7 @@ FEATURES=(
     "GAME_LIGHTSOUT|lightsout|Game: Lights Out"
     "GAME_MINESWEEPER|minesweeper|Game: Minesweeper"
     "GAME_AWALE|awale,nim|Game: Awale (Nim / mancala)"
+    "GAME_BLACKJACK|blackjack,bj|Game: Blackjack (21)"
 )
 
 FEATURE_NAMES=()

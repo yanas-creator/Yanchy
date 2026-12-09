@@ -125,6 +125,10 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #define YANCHY_FEATURE_GAME_AWALE 1
 #endif
 
+#ifndef YANCHY_FEATURE_GAME_BLACKJACK
+#define YANCHY_FEATURE_GAME_BLACKJACK 1
+#endif
+
 // True when at least one game is enabled (games submenu / page visibility).
 #define YANY_GAME \
     (YANCHY_FEATURE_GAME_TETRIS || YANCHY_FEATURE_GAME_PONG || \
@@ -132,7 +136,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
      YANCHY_FEATURE_GAME_FLAPPY || YANCHY_FEATURE_GAME_2048 || \
      YANCHY_FEATURE_GAME_SOKOBAN || YANCHY_FEATURE_GAME_CONNECT4 || \
      YANCHY_FEATURE_GAME_LIGHTSOUT || YANCHY_FEATURE_GAME_MINESWEEPER || \
-     YANCHY_FEATURE_GAME_AWALE)
+     YANCHY_FEATURE_GAME_AWALE || YANCHY_FEATURE_GAME_BLACKJACK)
 
 // ------------------------------------------------- compile-safe shims ------
 // Call sites (Menu.cpp, Yanchy.cpp) use these instead of referencing option
@@ -184,6 +188,12 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #define YGAME_AWALE_RUNNING AwaleOption::isRunning()
 #else
 #define YGAME_AWALE_RUNNING false
+#endif
+
+#if YANCHY_FEATURE_GAME_BLACKJACK
+#define YGAME_BJ_RUNNING BlackjackOption::isRunning()
+#else
+#define YGAME_BJ_RUNNING false
 #endif
 
 #endif // YANCHY_FEATURES_H
