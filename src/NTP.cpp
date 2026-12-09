@@ -27,8 +27,21 @@ static const char* TAG = "NTP";
 
 NTP::NTP(SmallRTC *smallRTC) : _smallRTC(smallRTC) {}
 
+bool NTP::isDriftInProgress() const {
+    return _smallRTC && _smallRTC->checkingDrift(false);
+}
+
 bool NTP::sync() {
     const char* days[] = {"sun", "mon", "tue", "wed", "thu", "fri", "sat"};
+
+    // Refuse to write the RTC while a drift measurement is in progress:
+    // SmallRTC::set() invalidates the measurement (begin = 0), which would
+    // silently destroy days of calibration. The user must end (or let the
+    // Drift option reset) the correction before syncing.
+    if (_smallRTC->checkingDrift(false)) {
+        ESP_LOGE(TAG, "NTP sync refused: drift measurement in progress");
+        return false;
+    }
 
     ESP_LOGI(TAG,"Starting synchronization...");
     time_t epochTime = getTime();

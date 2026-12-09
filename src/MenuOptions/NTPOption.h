@@ -38,6 +38,7 @@ private:
     bool _synced = false;
     bool _error = false;
     bool _syncing = false;
+    bool _driftBlocked = false;
 };
 
 #endif //YANCHY_NTPOPTION_H

@@ -22,6 +22,9 @@
 NTPOption::NTPOption(NTP *ntp) : _ntp(ntp), _synced(false), _error(false), _syncing(false) {}
 
 std::string NTPOption::getDescription(const StackPage& stackPage) {
+    if (_driftBlocked) {
+        return "Drift in progress";
+    }
     if (_error) {
         return "WiFi not set up";
     }
@@ -38,6 +41,17 @@ bool NTPOption::onSelectButtonPressed(const StackPage& stackPage) {
 
     if (_synced || _syncing) return false;
 
+    // A drift measurement in progress must not be invalidated by an RTC
+    // write: refuse the sync and tell the user (NTP::sync() also guards
+    // against this, but fail fast here before touching WiFi).
+    _driftBlocked = _ntp->isDriftInProgress();
+    if (_driftBlocked) {
+        extern Yanchy yanchy;
+        yanchy.updateMenu();
+        yanchy.getScreen().update(true);
+        return false;
+    }
+
     // Unified Wi-Fi check
     if (!WiFiHelper::hasStoredCredentials()) {
         _error = true;
@@ -50,6 +64,7 @@ bool NTPOption::onSelectButtonPressed(const StackPage& stackPage) {
     _syncing = true;
     _error = false;
     _synced = false;
+    _driftBlocked = false;
 
     extern Yanchy yanchy;
     yanchy.updateMenu();

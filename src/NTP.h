@@ -29,6 +29,10 @@ public:
 
     bool sync();
 
+    // True while a drift measurement is in progress (RTC write would
+    // invalidate it). Used to refuse NTP syncs at the right moment.
+    bool isDriftInProgress() const;
+
     time_t getTime();
     void   breakTime(time_t timeInput, tmElements_t &tm);
     void   doBreakTime(time_t timeInput, tmElements_t &tm);
