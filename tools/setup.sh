@@ -5,6 +5,7 @@
 #     ██  ██▀██ ██ ▀██ ▀████ ██ ██   █
 #
 # Feature selection helper for Yanchy builds.
+# Interactive TUI menu in pure Bash (no external gum binary required).
 # Run with --help for usage.
 
 set -euo pipefail
@@ -18,21 +19,23 @@ OVERRIDE_HEADER="$PROJECT_DIR/.pio/features_override.h"
 PIO_BIN="${PIO:-pio}"
 PIO_ENV="${PIO_ENV:-esp32dev}"
 
-# TUI widget templates (literal format strings — never expand variables inside them)
-readonly UI_WIDGET_MULTISELECT_TPL_SELECTED=$'\e[33m > %s %s\e[39m'
-readonly UI_WIDGET_MULTISELECT_TPL_DEFAULT=$'   \e[37m%s %s\e[39m'
-readonly UI_WIDGET_TPL_CHECKED="▣"
-readonly UI_WIDGET_TPL_UNCHECKED="□"
-readonly HELP_TEXT='↑/↓ move · Space toggle · a all · g games · r reset · Enter done · q quit'
-readonly HEADER_ROWS=6   # 3 logo lines + blank + title + blank
+# ANSI 256 colour codes & cursor sequences
+readonly FG_ORANGE=$'\033[38;5;208m'
+readonly FG_WHITE=$'\033[38;5;255m'
+readonly FG_GREY=$'\033[38;5;250m'
+readonly BOLD=$'\033[1m'
+readonly UNDERLINE=$'\033[4m'
+readonly ANSI_RESET=$'\033[0m'
+readonly CURSOR_HIDE=$'\033[?25l'
+readonly CURSOR_SHOW=$'\033[?25h'
+readonly CLEAR_SCREEN=$'\033[2J\033[H'
+
+cleanup_terminal() {
+    printf '%s%s' "$CURSOR_SHOW" "$ANSI_RESET" >/dev/tty 2>/dev/null || true
+}
+trap cleanup_terminal EXIT INT TERM
 
 # ------------------------------------------------------- feature registry --
-# One record per feature: "SUFFIX|aliases|description"
-#   SUFFIX      -> YANCHY_FEATURE_<SUFFIX>
-#   aliases     -> comma-separated, usable as --no-<alias> (first one is the
-#                  display name shown by --list and in the menu)
-#   description -> free text
-
 FEATURES=(
     "TIDES|tides|Tide option"
     "QRCODE|qr,qrcode|QR Code submenu (view / generate)"
@@ -72,7 +75,6 @@ done
 unset _rec _name _aliases _desc
 FEATURE_COUNT=${#FEATURE_NAMES[@]}
 
-# OFF[i]=1 -> feature i is disabled. Starts with everything enabled.
 OFF=()
 for ((_i = 0; _i < FEATURE_COUNT; _i++)); do OFF[_i]=0; done
 unset _i
@@ -101,7 +103,7 @@ No source file needs to be edited.
 Defaults come from src/features.h (everything enabled).
 
 Usage:
-  ./tools/setup.sh              interactive TUI menu (checkboxes)
+  ./tools/setup.sh              interactive menu
   ./tools/setup.sh --list       show features and current state
   ./tools/setup.sh --no-games   disable all games
   ./tools/setup.sh --no-tetris --no-vault   per-feature selection
@@ -111,7 +113,7 @@ Usage:
 Notes:
   * --no-* flags define the complete selection: whatever is not listed is
     re-enabled. Without any --no-* flag the current selection is kept
-    (so "--run" or "-t clean" do not wipe a selection made in the TUI).
+    (so "--run" or "-t clean" do not wipe a selection made in the menu).
   * Any other argument is forwarded to `pio run` as-is (e.g. -t clean).
   * Environment: PIO (pio binary, default "pio"), PIO_ENV (default "esp32dev").
 EOF
@@ -121,7 +123,6 @@ to_lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 
 display_name() { printf '%s' "${FEATURE_ALIASES[$1]%%,*}"; }
 
-# Sets RESOLVED to the feature index matching an alias (without "--no-").
 resolve_feature() {
     local want idx a
     local -a als
@@ -131,7 +132,6 @@ resolve_feature() {
         for a in "${als[@]}"; do
             if [[ "$a" == "$want" ]]; then RESOLVED=$idx; return 0; fi
         done
-        # Full suffix also accepted, e.g. --no-game-tetris
         if [[ "$(to_lower "${FEATURE_NAMES[$idx]//_/-}")" == "${want//_/-}" ]]; then
             RESOLVED=$idx
             return 0
@@ -141,7 +141,6 @@ resolve_feature() {
 }
 
 is_disabled() {
-    # $1 = feature suffix. Returns 0 if currently disabled in the override file.
     [[ -f "$OVERRIDE_HEADER" ]] && grep -qE "^#define YANCHY_FEATURE_$1 0$" "$OVERRIDE_HEADER"
 }
 
@@ -152,9 +151,46 @@ load_current_state() {
     done
 }
 
-# Writes the override header for the given suffixes (none -> file removed).
-# The file is left untouched when the content does not change, so its mtime
-# does not trigger needless rebuilds.
+all_enabled() {
+    local i
+    for ((i = 0; i < FEATURE_COUNT; i++)); do
+        if [[ "${OFF[$i]}" == 1 ]]; then return 1; fi
+    done
+    return 0
+}
+
+all_games_enabled() {
+    local i
+    for i in "${GAME_IDX[@]}"; do
+        if [[ "${OFF[$i]}" == 1 ]]; then return 1; fi
+    done
+    return 0
+}
+
+toggle_all_features() {
+    local i target_off
+    if all_enabled; then
+        target_off=1
+    else
+        target_off=0
+    fi
+    for ((i = 0; i < FEATURE_COUNT; i++)); do
+        OFF[$i]=$target_off
+    done
+}
+
+toggle_all_games() {
+    local i target_off
+    if all_games_enabled; then
+        target_off=1
+    else
+        target_off=0
+    fi
+    for i in "${GAME_IDX[@]}"; do
+        OFF[$i]=$target_off
+    done
+}
+
 write_override() {
     mkdir -p "$(dirname "$OVERRIDE_HEADER")"
     if [[ $# -eq 0 ]]; then
@@ -179,7 +215,6 @@ write_override() {
     fi
 }
 
-# Writes the override from the OFF[] array (registry order, no duplicates).
 apply_override() {
     local -a suffixes=()
     local i
@@ -222,178 +257,230 @@ run_pio() {
     ( cd "$PROJECT_DIR" && "$PIO_BIN" "$@" )
 }
 
-# -------------------------------------------------------------- TUI menu ---
-# Keys: arrows/h/j/k/l navigation, Space toggles, Enter validates, a/g/r/q shortcuts.
-# Nothing is written until Enter: q / Esc / Ctrl-C leave the current selection untouched.
+# ------------------------------------------------------------- TUI menu ---
 
-TUI_ACTIVE=0
-CUR=0
-TOP=0
-VISIBLE=0
-KEY=""
-MENU=()
-
-if (( BASH_VERSINFO[0] >= 4 )); then ESC_TIMEOUT=0.1; else ESC_TIMEOUT=1; fi
-
-tui_enter() { printf '\e[?1049h\e[?25l'; TUI_ACTIVE=1; }
-tui_leave() {
-    if (( TUI_ACTIVE )); then printf '\e[?25h\e[?1049l'; TUI_ACTIVE=0; fi
-}
-
-# Reads one key press into $KEY.
 read_key() {
-    local c c1 seq=''
-    KEY=''
-    if ! IFS= read -rsn1 c; then KEY=eof; return 0; fi
-
-    if [[ "$c" == $'\e' ]]; then
-        # Escape sequence (arrows, Home, End, PgUp/PgDn) or a lone Esc.
-        if ! IFS= read -rsn1 -t "$ESC_TIMEOUT" c1; then KEY=esc; return 0; fi
-        if [[ "$c1" == '[' || "$c1" == 'O' ]]; then
-            seq="$c1"
-            while IFS= read -rsn1 -t "$ESC_TIMEOUT" c; do
-                seq+="$c"
-                if [[ "$c" == [A-Za-z~] ]]; then break; fi
-            done
-        fi
-        case "$seq" in
-            '[A'|'OA')        KEY=up ;;
-            '[B'|'OB')        KEY=down ;;
-            '[H'|'OH'|'[1~')  KEY=home ;;
-            '[F'|'OF'|'[4~')  KEY=end ;;
-            '[5~')            KEY=pgup ;;
-            '[6~')            KEY=pgdn ;;
-            *)                KEY=unknown ;;
-        esac
+    local key="" seq1="" seq2="" trash=""
+    if ! IFS= read -rsn1 key </dev/tty; then
+        printf 'ESC'
         return 0
     fi
-
-    case "$c" in
-        '') KEY=enter ;;
-        ' ') KEY=space ;;
-        *)  KEY="$c" ;;
+    case "$key" in
+        $'\x1b')
+            if IFS= read -rsn1 -t 0.05 seq1 </dev/tty && [[ "$seq1" == "[" || "$seq1" == "O" ]]; then
+                if IFS= read -rsn1 -t 0.05 seq2 </dev/tty; then
+                    while IFS= read -rsn1 -t 0.01 trash </dev/tty; do :; done
+                    case "$seq2" in
+                        A) printf 'UP'; return 0 ;;
+                        B) printf 'DOWN'; return 0 ;;
+                    esac
+                fi
+            fi
+            printf 'ESC'
+            ;;
+        ' '|x|X|$'\t')
+            printf 'SPACE'
+            ;;
+        a|A)
+            printf 'ALL'
+            ;;
+        g|G)
+            printf 'GAMES'
+            ;;
+        ''|$'\r'|$'\n')
+            printf 'ENTER'
+            ;;
+        k|K)
+            printf 'UP'
+            ;;
+        j|J)
+            printf 'DOWN'
+            ;;
+        *)
+            printf 'OTHER'
+            ;;
     esac
 }
 
-draw_header() {
-    printf '\e[H\e[2J'
-    print_banner
-    echo
-    printf '   ---[ \e[4m%s\e[24m ]---\n' "Yanchy feature selection"
-    echo
+tui_banner() {
+    printf '%s%s%s%s%s\n' "$CLEAR_SCREEN" "$FG_ORANGE" "$BOLD" "$(print_banner)" "$ANSI_RESET" >/dev/tty
+    printf '\n  %s%s%sYanchy feature selection%s\n' "$FG_WHITE" "$BOLD" "$UNDERLINE" "$ANSI_RESET" >/dev/tty
 }
 
-draw_menu() {
-    local rows cols avail end i mark tpl label max_label enabled=0
+menu_height() {
+    local rows h
     rows="$(tput lines 2>/dev/null || echo 24)"
-    cols="$(tput cols 2>/dev/null || echo 80)"
-
-    # Scrolling window: the list never exceeds the terminal height.
-    avail=$((rows - HEADER_ROWS - 2))
-    if (( avail < 3 )); then avail=3; fi
-    if (( avail > FEATURE_COUNT )); then avail=$FEATURE_COUNT; fi
-    VISIBLE=$avail
-    if (( CUR < TOP )); then TOP=$CUR; fi
-    if (( CUR >= TOP + avail )); then TOP=$((CUR - avail + 1)); fi
-
-    max_label=$((cols > 12 ? cols - 8 : cols))
-    end=$((TOP + avail))
-
-    printf '\e[%d;1H\e[J' "$((HEADER_ROWS + 1))"
-    for ((i = TOP; i < end; i++)); do
-        if [[ "${OFF[$i]}" == 1 ]]; then mark=$UI_WIDGET_TPL_UNCHECKED; else mark=$UI_WIDGET_TPL_CHECKED; fi
-        label="${MENU[$i]:0:$max_label}"
-        if (( CUR == i )); then tpl=$UI_WIDGET_MULTISELECT_TPL_SELECTED; else tpl=$UI_WIDGET_MULTISELECT_TPL_DEFAULT; fi
-        # SC2059 intentionally disabled: the template is a constant format string
-        # shellcheck disable=SC2059
-        printf "\e[2K${tpl}\n" "$mark" "$label"
-    done
-
-    for ((i = 0; i < FEATURE_COUNT; i++)); do
-        if [[ "${OFF[$i]}" != 1 ]]; then enabled=$((enabled + 1)); fi
-    done
-    printf '\e[%d;1H\e[2K  \e[37m%d/%d enabled\e[39m' "$((HEADER_ROWS + avail + 1))" "$enabled" "$FEATURE_COUNT"
-    printf '\e[%d;1H\e[2K  \e[37m%s\e[39m' "$((HEADER_ROWS + avail + 2))" "${HELP_TEXT:0:$((cols - 3))}"
+    h=$((rows - 11))
+    if (( h > FEATURE_COUNT )); then h=$FEATURE_COUNT; fi
+    if (( h < 5 )); then h=5; fi
+    echo "$h"
 }
 
-# All given features enabled -> disable them all; otherwise enable them all.
-toggle_group() {
-    local i any_off=0 new=1
-    for i in "$@"; do
-        if [[ "${OFF[$i]}" == 1 ]]; then any_off=1; fi
+# Checkbox list: ticked = enabled. Returns 1 if cancelled.
+pick_features() {
+    local cursor=0 top=0 height i idx box pointer color label key frame
+    local render_lines first_draw=1
+    height="$(menu_height)"
+    render_lines=$((height + 2))
+
+    printf '%s' "$CURSOR_HIDE" >/dev/tty
+
+    while true; do
+        if (( cursor < top )); then top=$cursor; fi
+        if (( cursor >= top + height )); then top=$((cursor - height + 1)); fi
+
+        frame=""
+        if (( first_draw == 0 )); then
+            frame+=$'\033['"${render_lines}A"
+        fi
+        first_draw=0
+
+        for ((i = 0; i < height; i++)); do
+            idx=$((top + i))
+            if (( idx < FEATURE_COUNT )); then
+                if [[ "${OFF[$idx]}" != 1 ]]; then
+                    box="▣"
+                else
+                    box="□"
+                fi
+
+                if (( idx == cursor )); then
+                    pointer=">"
+                    color="$FG_ORANGE"
+                elif [[ "${OFF[$idx]}" != 1 ]]; then
+                    pointer=" "
+                    color="$FG_WHITE"
+                else
+                    pointer=" "
+                    color="$FG_GREY"
+                fi
+
+                label="$(printf '%-12s %s' "$(display_name "$idx")" "${DESCRIPTIONS[$idx]}")"
+                frame+=$'\r'"${color}${pointer} ${box} ${label}${ANSI_RESET}"$'\033[K\n'
+            else
+                frame+=$'\r\033[K\n'
+            fi
+        done
+
+        frame+=$'\r\033[K\n'
+        frame+=$'\r'"${FG_GREY}↑/↓ navigate · space/x toggle · a all · g games · enter confirm · esc cancel${ANSI_RESET}"$'\033[K\n'
+
+        printf '%s' "$frame" >/dev/tty
+
+        key="$(read_key)"
+        case "$key" in
+            UP)
+                if (( cursor > 0 )); then ((cursor--)); fi
+                ;;
+            DOWN)
+                if (( cursor + 1 < FEATURE_COUNT )); then ((cursor++)); fi
+                ;;
+            SPACE)
+                if [[ "${OFF[$cursor]}" == 1 ]]; then
+                    OFF[$cursor]=0
+                else
+                    OFF[$cursor]=1
+                fi
+                ;;
+            ALL)
+                toggle_all_features
+                ;;
+            GAMES)
+                toggle_all_games
+                ;;
+            ENTER)
+                printf '%s' "$CURSOR_SHOW" >/dev/tty
+                return 0
+                ;;
+            ESC)
+                printf '%s' "$CURSOR_SHOW" >/dev/tty
+                return 1
+                ;;
+        esac
     done
-    if (( any_off == 0 )); then new=1; else new=0; fi
-    for i in "$@"; do OFF[$i]=$new; done
+}
+
+# Single-choice selector: draws UI on /dev/tty, prints chosen label on stdout.
+pick_single() {
+    local header="$1"
+    shift
+    local -a options=("$@")
+    local count=${#options[@]}
+    local cursor=0 i pointer color key frame first_draw=1
+
+    printf '\n%s%s%s%s\n\n' "$CURSOR_HIDE" "$FG_GREY" "$header" "$ANSI_RESET" >/dev/tty
+
+    while true; do
+        frame=""
+        if (( first_draw == 0 )); then
+            frame+=$'\033['"${count}A"
+        fi
+        first_draw=0
+
+        for ((i = 0; i < count; i++)); do
+            if (( i == cursor )); then
+                pointer=">"
+                color="$FG_ORANGE"
+            else
+                pointer=" "
+                color="$FG_GREY"
+            fi
+            frame+=$'\r'"${color}${pointer} ${options[$i]}${ANSI_RESET}"$'\033[K\n'
+        done
+
+        printf '%s' "$frame" >/dev/tty
+
+        key="$(read_key)"
+        case "$key" in
+            UP)
+                if (( cursor > 0 )); then ((cursor--)); fi
+                ;;
+            DOWN)
+                if (( cursor + 1 < count )); then ((cursor++)); fi
+                ;;
+            ENTER)
+                printf '%s' "$CURSOR_SHOW" >/dev/tty
+                printf '%s' "${options[$cursor]}"
+                return 0
+                ;;
+            ESC)
+                printf '%s' "$CURSOR_SHOW" >/dev/tty
+                return 1
+                ;;
+        esac
+    done
 }
 
 ask_action() {
     local action
-    printf '> action: [b]uild, [u]pload, [c]lean+build, [k]eep (save only) [k]: '
-    IFS= read -r action || { echo; return 0; }
+    action="$(pick_single "Next step" "Save only" "Build" "Upload to device" "Clean + build")" || return 0
     case "$action" in
-        b|B) run_pio run ;;
-        u|U) run_pio run --target upload -e "$PIO_ENV" ;;
-        c|C) run_pio run -t clean && run_pio run ;;
-        *)   return 0 ;;
+        "Build")            run_pio run ;;
+        "Upload to device") run_pio run --target upload -e "$PIO_ENV" ;;
+        "Clean + build")    run_pio run -t clean && run_pio run ;;
+        *)                  return 0 ;;
     esac
 }
 
 interactive_mode() {
-    local i
     load_current_state
-    MENU=()
-    for i in "${!FEATURE_NAMES[@]}"; do
-        MENU+=("$(printf '%-12s %s' "$(display_name "$i")" "${DESCRIPTIONS[$i]}")")
-    done
-    CUR=0
-    TOP=0
 
-    # Always restore the terminal, including on Ctrl-C / kill.
-    trap tui_leave EXIT
-    trap 'tui_leave; exit 130' INT
-    trap 'tui_leave; exit 143' TERM
+    tui_banner
+    printf '\n' >/dev/tty
 
-    tui_enter
-    draw_header
-    draw_menu
+    pick_features || { echo "Cancelled, nothing saved."; return 0; }
 
-    while true; do
-        read_key
-        case "$KEY" in
-            up|k|h)    if (( CUR > 0 )); then CUR=$((CUR - 1)); fi ;;
-            down|j|l)  if (( CUR < FEATURE_COUNT - 1 )); then CUR=$((CUR + 1)); fi ;;
-            home)      CUR=0 ;;
-            end)       CUR=$((FEATURE_COUNT - 1)) ;;
-            pgup)      CUR=$((CUR - VISIBLE)); if (( CUR < 0 )); then CUR=0; fi ;;
-            pgdn)      CUR=$((CUR + VISIBLE)); if (( CUR > FEATURE_COUNT - 1 )); then CUR=$((FEATURE_COUNT - 1)); fi ;;
-            space)     if [[ "${OFF[$CUR]}" == 1 ]]; then OFF[$CUR]=0; else OFF[$CUR]=1; fi ;;
-            a)         toggle_group "${!FEATURE_NAMES[@]}" ;;
-            g)         toggle_group "${GAME_IDX[@]}" ;;
-            r)         for ((i = 0; i < FEATURE_COUNT; i++)); do OFF[i]=0; done ;;
-            enter)
-                apply_override
-                tui_leave
-                trap - EXIT INT TERM
-                print_summary
-                ask_action
-                return 0
-                ;;
-            q|esc|eof)
-                tui_leave
-                trap - EXIT INT TERM
-                echo "Cancelled, nothing saved."
-                return 0
-                ;;
-        esac
-        draw_menu
-    done
+    apply_override
+    printf '\n' >/dev/tty
+    print_summary
+    ask_action
 }
 
 # ------------------------------------------------------------- CLI parsing --
 
 PIO_ARGS=()
 INTERACTIVE=0
-RESET=0
+CLI_RESET=0
 SELECTION_GIVEN=0
 ORIGINAL_ARGC=$#
 
@@ -421,7 +508,7 @@ while [[ $# -gt 0 ]]; do
             SELECTION_GIVEN=1
             ;;
         --reset)
-            RESET=1
+            CLI_RESET=1
             ;;
         --run)
             PIO_ARGS+=(--target upload -e "$PIO_ENV")
@@ -432,14 +519,12 @@ while [[ $# -gt 0 ]]; do
             break
             ;;
         *)
-            # Forward anything else to pio run (e.g. -e esp32dev, -t clean).
             PIO_ARGS+=("$1")
             ;;
     esac
     shift
 done
 
-# No arguments at all (or explicit -i) -> interactive TUI menu.
 if [[ $ORIGINAL_ARGC -eq 0 || $INTERACTIVE -eq 1 ]]; then
     [[ -t 0 && -t 1 ]] || die "Interactive mode needs a terminal (use --list or --no-* instead)."
     interactive_mode
@@ -448,13 +533,12 @@ fi
 
 if (( SELECTION_GIVEN )); then
     apply_override
-elif (( RESET )); then
+elif (( CLI_RESET )); then
     write_override
     echo "All features re-enabled (override header removed)."
-    # "--reset" alone only resets; combined with other args it carries on to pio.
     if (( ${#PIO_ARGS[@]} == 0 )); then exit 0; fi
 else
-    load_current_state   # keep whatever selection is already saved
+    load_current_state
 fi
 
 print_summary
