@@ -35,6 +35,10 @@ public:
     virtual std::string getDescription(const StackPage& stackPage) = 0;
 
     virtual void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {};
+
+    // Optional second description line (drawn below the main description).
+    // Default: empty, so existing options are unaffected.
+    virtual std::string getDescriptionLine2(const StackPage& stackPage) { return ""; }
     virtual void onNextButtonPressed() = 0;
     virtual void onPrevButtonPressed() = 0;
     virtual bool onSelectButtonPressed(const StackPage& stackPage) = 0;

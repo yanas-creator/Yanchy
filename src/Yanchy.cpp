@@ -107,6 +107,14 @@ void Yanchy::setup() {
 
     if (_displayFullInit) {
         _smallRTC.init();
+
+        // Reconcile the drift state: NVS may claim a correction is in progress
+        // while the RTC-side measurement was lost (power loss clears
+        // RTC_DATA_ATTR). Reset the flag so the menu shows a consistent state.
+        if (_nvs.getInt("drift_status", 0) && !_smallRTC.checkingDrift(false)) {
+            ESP_LOGW(TAG, "drift_status stale (measurement lost), resetting");
+            _nvs.setInt("drift_status", (int32_t)0);
+        }
     }
 
     if (_nvs.getInt("first_boot", 0) == 0) {
@@ -814,6 +822,10 @@ void Yanchy::updateData() {
         bool driftFast = _nvs.getInt("drift_fast", 0);
         if (drift != 0) {
             _smallRTC.setDrift(drift, driftFast, false);
+            ESP_LOGI(TAG, "Drift reloaded from NVS: %+.2f sec/day (%s)",
+                     drift / 100.0f, driftFast ? "fast" : "slow");
+        } else {
+            ESP_LOGI(TAG, "No drift calibration in NVS");
         }
     }
 
@@ -822,6 +834,7 @@ void Yanchy::updateData() {
 void Yanchy::updateMenu() {
     _screenInfo.title = _menu.getTitle();
     _screenInfo.description = _menu.getDescription();
+    _screenInfo.description2 = _menu.getDescriptionLine2();
     _screenInfo.onMainOption = _menu.isMainOption();
     _screenInfo.currentOption = _menu.getCurrentItem();
 }

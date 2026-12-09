@@ -137,6 +137,7 @@ public:
 
     std::string getTitle();
     std::string getDescription();
+    std::string getDescriptionLine2();
     bool isMainOption();
     AbstractOption* getCurrentItem();
 

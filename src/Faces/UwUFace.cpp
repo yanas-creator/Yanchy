@@ -64,6 +64,9 @@ void UwUFace::draw(const ScreenInfo &screenInfo) {
     if (screenInfo.menuVisible) {
         drawMenuTitle(screenInfo.title);
         drawMenuDescription(screenInfo.description);
+        if (!screenInfo.description2.empty()) {
+            drawMenuDescription2(screenInfo.description2);
+        }
     }
 
 //    drawMenuTitle(screenInfo.title);
@@ -124,5 +127,16 @@ void UwUFace::drawMenuDescription(const std::string &description) {
     _display->getTextBounds(text, 0, 0, &x, &y, &w, &h);
 
     _display->setCursor(static_cast<int16_t>(70-(w/2)), 180);
+    _display->print(description.c_str());
+}
+
+void UwUFace::drawMenuDescription2(const std::string &description) {
+    int16_t x, y;
+    uint16_t w, h;
+    String text(description.c_str());
+    _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
+    _display->getTextBounds(text, 0, 0, &x, &y, &w, &h);
+
+    _display->setCursor(static_cast<int16_t>(70-(w/2)), 190);
     _display->print(description.c_str());
 }

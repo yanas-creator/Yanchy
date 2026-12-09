@@ -31,9 +31,34 @@ std::string DriftOption::getTitle() {
 std::string DriftOption::getDescription(const StackPage& stackPage) {
     if (_wifiError) return "WiFi not set up";
     if (_ntpError)  return "NTP sync failed";
+    if (_driftError) return "Drift lost, restart";
+    if (_tooEarlyError) return "Too early to end";
+    if (_waitingInfo) return "Keep measuring";
 
     bool correctionInProgress = (bool) _nvs->getInt("drift_status", 0);
-    return correctionInProgress ? "End correction" : "Start correction";
+    return correctionInProgress ? "Measuring..." : "Start correction";
+}
+
+std::string DriftOption::getDescriptionLine2(const StackPage& stackPage) {
+    bool correctionInProgress = (bool) _nvs->getInt("drift_status", 0);
+    if (!correctionInProgress) return "";
+
+    // Correction in progress: show the remaining measurement time
+    int64_t start = _nvs->getInt("drift_start", 0);
+    if (start == 0) return "";
+
+    tmElements_t nowTm;
+    _smallRTC->read(nowTm);
+    int64_t now = SmallRTC::doMakeTime(nowTm);
+    int64_t remaining = DRIFT_MIN_DURATION_SEC - (now - start);
+
+    if (remaining <= 0) return "End correction ready";
+
+    char buffer[32];
+    snprintf(buffer, sizeof(buffer), "%lldd %02lldh left",
+             (long long)(remaining / 86400),
+             (long long)((remaining % 86400) / 3600));
+    return std::string(buffer);
 }
 
 void DriftOption::onNextButtonPressed() {}
@@ -46,11 +71,36 @@ bool DriftOption::onSelectButtonPressed(const StackPage &stackPage) {
    // Reset errors at the start of the action
    _wifiError = false;
    _ntpError = false;
+   _driftError = false;
+   _tooEarlyError = false;
+   _waitingInfo = false;
 
    // Immediate refresh to clear the old error from the screen
    extern Yanchy yanchy;
    yanchy.updateMenu();
    yanchy.getScreen().update(true);
+
+   // 0. If a correction is in progress but the minimum duration is not
+   // reached yet, just inform the user: no WiFi/NTP call needed.
+   if (correctionInProgress) {
+        int64_t start = _nvs->getInt("drift_start", 0);
+        if (start != 0) {
+            tmElements_t nowTm;
+            _smallRTC->read(nowTm);
+            int64_t now = SmallRTC::doMakeTime(nowTm);
+            if (DRIFT_MIN_DURATION_SEC - (now - start) > 0) {
+                ESP_LOGW("Drift", "too early to end the correction (min %lld days)",
+                         (long long)(DRIFT_MIN_DURATION_SEC / 86400));
+                // Informational message: show the remaining time instead of
+                // a generic error, so the user knows when they can end it.
+                _waitingInfo = true;
+                _changed = true;
+                yanchy.updateMenu();
+                yanchy.getScreen().update(true);
+                return false;
+            }
+        }
+   }
 
    // 1. Unified Wi-Fi check via WiFiHelper
    if (!WiFiHelper::hasStoredCredentials()) {
@@ -82,7 +132,23 @@ bool DriftOption::onSelectButtonPressed(const StackPage &stackPage) {
    if (!correctionInProgress) {
         ESP_LOGI("Drift", "correction started. time:%lld", ntpTime);
         _smallRTC->beginDrift(time, false);
+        _nvs->setInt("drift_status", (int32_t)1);
+        _nvs->setInt("drift_start", (int64_t)ntpTime);
    } else {
+        // endDrift() silently does nothing if the measurement was invalidated
+        // (NTP sync during the correction, power loss...). Detect it and
+        // report an error instead of saving a bogus zero drift.
+        if (!_smallRTC->checkingDrift(false)) {
+            ESP_LOGE("Drift", "drift measurement lost (invalidated or power loss)");
+            _driftError = true;
+            _nvs->setInt("drift_status", (int32_t)0);
+            _nvs->setInt("drift_start", (int64_t)0);
+            _changed = true;
+            yanchy.updateMenu();
+            yanchy.getScreen().update(true);
+            return false;
+        }
+
         ESP_LOGI("Drift", "correction ended. time:%lld", ntpTime);
         _smallRTC->endDrift(time, false);
 
@@ -93,9 +159,12 @@ bool DriftOption::onSelectButtonPressed(const StackPage &stackPage) {
         // Save exactly as expected by Yanchy.cpp
         _nvs->setInt("drift", driftCentiseconds);
         _nvs->setInt("drift_fast", (int32_t)(isFast ? 1 : 0));
+        _nvs->setInt("drift_status", (int32_t)0);
+        _nvs->setInt("drift_start", (int64_t)0);
+        ESP_LOGI("Drift", "drift saved: %u cs/h, %s",
+                 driftCentiseconds, isFast ? "fast" : "slow");
    }
 
-   _nvs->setInt("drift_status", (int32_t)(!correctionInProgress));
    _changed = true;
 
    return false;

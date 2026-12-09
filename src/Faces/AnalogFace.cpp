@@ -249,8 +249,17 @@ void AnalogFace::drawMenu(const ScreenInfo &screenInfo) {
     if (!screenInfo.description.empty()) {
         _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
         _display->getTextBounds(screenInfo.description.c_str(), 0, 0, &x, &y, &w, &h);
-        _display->setCursor(static_cast<int16_t>(100 - (w / 2)), 175);
+        _display->setCursor(static_cast<int16_t>(100 - (w / 2)), 170);
         _display->setTextColor(GxEPD_BLACK);
         _display->print(screenInfo.description.c_str());
+    }
+
+    // Second description line (smaller font)
+    if (!screenInfo.description2.empty()) {
+        _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
+        _display->getTextBounds(screenInfo.description2.c_str(), 0, 0, &x, &y, &w, &h);
+        _display->setCursor(static_cast<int16_t>(100 - (w / 2)), 190);
+        _display->setTextColor(GxEPD_BLACK);
+        _display->print(screenInfo.description2.c_str());
     }
 }

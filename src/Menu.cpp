@@ -274,6 +274,14 @@ std::string Menu::getDescription() {
     return getCurrentItem()->getDescription(getCurrentStackPage());
 }
 
+std::string Menu::getDescriptionLine2() {
+    AbstractOption* item = getCurrentItem();
+    if (item == nullptr) {
+        return "";
+    }
+    return item->getDescriptionLine2(getCurrentStackPage());
+}
+
 bool Menu::isMainOption() {
     return _currentStackPage == 0 && getCurrentStackPage().itemIndex == 0;
 }

@@ -33,6 +33,7 @@ struct ScreenInfo {
     uint8_t battery = 0;
     std::string title;
     std::string description;
+    std::string description2;
     bool onMainOption = true;
     bool humanInSleep = false;
     float temperature = 0;

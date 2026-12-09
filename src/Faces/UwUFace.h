@@ -38,6 +38,7 @@ private:
     void drawSteps(const unsigned int &steps);
     void drawMenuTitle(const std::string &title);
     void drawMenuDescription(const std::string &description);
+    void drawMenuDescription2(const std::string &description);
 
     static const unsigned char* const EMOTES[];
     RTC_DATA_ATTR static long _lastEmote;

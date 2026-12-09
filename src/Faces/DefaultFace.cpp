@@ -28,29 +28,6 @@ DefaultFace::DefaultFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *displa
 
 }
 
-/*
-void DefaultFace::draw(const ScreenInfo &screenInfo) {
-    drawTime(screenInfo.time, screenInfo.hasAlarm);
-    drawBattery(screenInfo.battery);
-    drawSteps(screenInfo.steps);
-
-    if (screenInfo.menuVisible) {
-        // 1. Menu background
-        _styledDisplay->fillRect(0, 122, 200, 78, GxEPD_BLACK);
-        _styledDisplay->fillRoundRect(3, 125, 194, 72, 5, GxEPD_WHITE);
-
-        // 2. Draw the option's graphical elements FIRST (e.g. timer gauge, icons)
-        if (screenInfo.currentOption != nullptr && !screenInfo.title.empty()) {
-            _styledDisplay->setTextColor(GxEPD_BLACK);
-            screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true);
-        }
-
-        // 3. Draw the title and description LAST to guarantee they stay visible
-        drawMenuTitle(screenInfo.title);
-        drawMenuDescription(screenInfo.description);
-    }
-}
-*/
 
 void DefaultFace::draw(const ScreenInfo &screenInfo) {
     drawTime(screenInfo.time, screenInfo.hasAlarm);
@@ -74,6 +51,9 @@ void DefaultFace::draw(const ScreenInfo &screenInfo) {
         std::string desc = screenInfo.description;
         if (!desc.empty()) {
             drawMenuDescription(desc);
+        }
+        if (!screenInfo.description2.empty()) {
+            drawMenuDescription2(screenInfo.description2);
         }
     }
 }
@@ -221,7 +201,18 @@ void DefaultFace::drawMenuDescription(const std::string &description) {
     String text(description.c_str());
     _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
     _display->getTextBounds(text, 0, 0, &x, &y, &w, &h);
-    _display->setCursor(static_cast<int16_t>(100-(w/2)), 175);
+    _display->setCursor(static_cast<int16_t>(100-(w/2)), 170);
+    _display->setTextColor(GxEPD_BLACK);
+    _display->print(description.c_str());
+}
+
+void DefaultFace::drawMenuDescription2(const std::string &description) {
+    int16_t x, y;
+    uint16_t w, h;
+    String text(description.c_str());
+    _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
+    _display->getTextBounds(text, 0, 0, &x, &y, &w, &h);
+    _display->setCursor(static_cast<int16_t>(100-(w/2)), 192);
     _display->setTextColor(GxEPD_BLACK);
     _display->print(description.c_str());
 }
