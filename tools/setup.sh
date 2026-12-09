@@ -5,7 +5,7 @@
 #     ██  ██▀██ ██ ▀██ ▀████ ██ ██   █
 #
 # Feature selection helper for Yanchy builds.
-# Interactive TUI menu in pure Bash (no external gum binary required).
+# Interactive TUI menu in pure Bash (no external gum/whiptail binary required).
 # Run with --help for usage.
 
 set -euo pipefail
