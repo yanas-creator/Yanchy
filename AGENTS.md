@@ -139,7 +139,7 @@ Register in `Menu.h` as property and add to `_pages` vector. Dependency injectio
 - C++20 standard (`-std=gnu++2a`)
 - Optimizations: `-Ofast`
 - Multiple warnings suppressed for third-party libraries
-- Custom defines: `RELEASE=v1.5.5`, `PRIVATE=0`
+- Custom defines: `RELEASE=vX.Y.Z` (see Versioning below), `PRIVATE=0`
 
 ## Dependencies
 
@@ -156,6 +156,28 @@ Local library: `lib/SmallRTC/` — vendored copy of GuruSR/SmallRTC v2.4.3 (git-
 - **Test file**: `tests/TestPCF8563Timer.cpp` exists but no runner configured
 - **Debug logs**: ANSI color codes enabled (`ANSI_LOGS_COLORS`)
 - **Monitor baud rate**: 115200
+
+## Versioning
+
+Semantic versioning (`MAJOR.MINOR.PATCH`), carried by the `RELEASE` define in
+`platformio.ini` and mirrored by annotated git tags.
+
+| Bump | When | Example |
+|---|---|---|
+| `PATCH` | bugfix, internal refactor, perf work (no user-visible change) | `v1.6.1` |
+| `MINOR` | new user-visible feature: watchface, menu option, game | `v1.7.0` |
+| `MAJOR` | breaking change: hardware target, NVS config format | `v2.0.0` |
+
+Rules:
+1. **Bump in the same commit as the change** — never "later". The commit that
+   adds a feature bumps MINOR; a fix bumps PATCH.
+2. **`git tag vX.Y.Z` when flashing the watch** (`pio run --target upload`).
+   The tag marks "what is on the wrist" — the only moment the version really
+   matters. Tags are annotated (`git tag -a`).
+3. Keep `RELEASE` in `platformio.ini` and the latest tag in sync.
+
+History: `v1.5.4` (initial) → `v1.5.5` (games/weather/fonts WIP) → `v1.6.0`
+(English translation) → `v1.7.0` (lot 4 menu registry refactor + perf lots 1-3).
 
 ## Documentation
 
