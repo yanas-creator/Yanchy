@@ -26,6 +26,55 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "log.h"
 #include <ArduinoNvs.h>
 
+// Lot 4b-3: Menu.h no longer includes the option headers transitively;
+// include the ones used below for the static game/feature queries.
+#include "MenuOptions/TimerOption.h"
+#if YANCHY_FEATURE_TRIP
+#include "MenuOptions/TripOption.h"
+#endif
+#if YANCHY_FEATURE_LEVEL
+#include "MenuOptions/BubbleLevelOption.h"
+#endif
+#if YANCHY_FEATURE_VAULT
+#include "MenuOptions/VaultViewOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_TETRIS
+#include "MenuOptions/TetrisOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_PONG
+#include "MenuOptions/PongOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_SNAKE
+#include "MenuOptions/SnakeOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_BREAKOUT
+#include "MenuOptions/BreakoutOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_FLAPPY
+#include "MenuOptions/FlappyOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_2048
+#include "MenuOptions/Game2048Option.h"
+#endif
+#if YANCHY_FEATURE_GAME_SOKOBAN
+#include "MenuOptions/SokobanOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_CONNECT4
+#include "MenuOptions/Connect4Option.h"
+#endif
+#if YANCHY_FEATURE_GAME_LIGHTSOUT
+#include "MenuOptions/LightsOutOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_MINESWEEPER
+#include "MenuOptions/MinesweeperOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_AWALE
+#include "MenuOptions/AwaleOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_BLACKJACK
+#include "MenuOptions/BlackjackOption.h"
+#endif
+
 
 BMA423 Yanchy::_accelerometer;
 bool Yanchy::_accelerometerStatus = false;
@@ -168,7 +217,7 @@ void Yanchy::setup() {
 #if YANCHY_FEATURE_GAME_PONG
     if (PongOption::isActive()) {
         setCpuFrequencyMhz(80);
-        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", (int)getCpuFrequencyMhz());
         ranAwakeLoop = true;
         runPongLoop();
     } else
@@ -176,7 +225,7 @@ void Yanchy::setup() {
 #if YANCHY_FEATURE_GAME_TETRIS
     if (TetrisOption::isActive()) {
         setCpuFrequencyMhz(80);
-        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", (int)getCpuFrequencyMhz());
         ranAwakeLoop = true;
         runTetrisLoop();
     } else
@@ -184,7 +233,7 @@ void Yanchy::setup() {
 #if YANCHY_FEATURE_GAME_SNAKE
     if (SnakeOption::isActive()) {
         setCpuFrequencyMhz(80);
-        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", (int)getCpuFrequencyMhz());
         ranAwakeLoop = true;
         runSnakeLoop();
     } else
@@ -192,7 +241,7 @@ void Yanchy::setup() {
 #if YANCHY_FEATURE_GAME_BREAKOUT
     if (BreakoutOption::isActive()) {
         setCpuFrequencyMhz(80);
-        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", (int)getCpuFrequencyMhz());
         ranAwakeLoop = true;
         runBreakoutLoop();
     } else
@@ -200,7 +249,7 @@ void Yanchy::setup() {
 #if YANCHY_FEATURE_GAME_FLAPPY
     if (FlappyOption::isActive()) {
         setCpuFrequencyMhz(80);
-        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", (int)getCpuFrequencyMhz());
         ranAwakeLoop = true;
         runFlappyLoop();
     } else
@@ -208,7 +257,7 @@ void Yanchy::setup() {
 #if YANCHY_FEATURE_LEVEL
     if (BubbleLevelOption::isActive()) {
         setCpuFrequencyMhz(80);
-        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", (int)getCpuFrequencyMhz());
         ranAwakeLoop = true;
         runBubbleLevelLoop();
     } else
@@ -216,7 +265,7 @@ void Yanchy::setup() {
 #if YANCHY_FEATURE_VAULT
     if (VaultViewOption::isActive() && !VaultViewOption::isUnlocked()) {
         setCpuFrequencyMhz(80);
-        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", (int)getCpuFrequencyMhz());
         ranAwakeLoop = true;
         runVaultLoop();
     }
@@ -227,7 +276,7 @@ void Yanchy::setup() {
 
     if (ranAwakeLoop) {
         setCpuFrequencyMhz(240);
-        ESP_LOGI(TAG, "Awake loop done: CPU restored to %d MHz", getCpuFrequencyMhz());
+        ESP_LOGI(TAG, "Awake loop done: CPU restored to %d MHz", (int)getCpuFrequencyMhz());
     }
 
     deepSleep();
@@ -762,7 +811,7 @@ void Yanchy::deepSleep() {
     // dropped it to 80 MHz). Cosmetic: the reboot would reset it anyway,
     // but this makes the transition visible in the logs.
     setCpuFrequencyMhz(240);
-    ESP_LOGI(TAG, "Sleep: CPU restored to %d MHz", getCpuFrequencyMhz());
+    ESP_LOGI(TAG, "Sleep: CPU restored to %d MHz", (int)getCpuFrequencyMhz());
 
     _display.hibernate();
 
