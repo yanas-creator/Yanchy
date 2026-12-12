@@ -43,8 +43,14 @@ before moving to the next.
 
 ### Lot 2 — Cheaper wake-ups
 
-- [ ] Cache alarm state (avoid NVS blob read on every wake)
-- [ ] Verify the display busy callback does not wake the ESP32 unnecessarily
+- [x] Cache alarm state (avoid NVS blob read on every wake)
+      — `hasAlarm` now uses `getBlobSize("alarm")` instead of `getBlob()`:
+      no vector allocation, no blob data read. Hardware-tested: alarm
+      still fires correctly.
+- [x] Verify the display busy callback does not wake the ESP32 unnecessarily
+      — callback already used `esp_light_sleep_start()` per busy-loop call;
+      GPIO wakeup is now armed once instead of re-armed on every call.
+      Hardware-tested: full refresh (Back) is faster and no longer flickers.
 
 ### Lot 3 — Footprint (optional)
 
