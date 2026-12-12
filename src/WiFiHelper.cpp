@@ -131,8 +131,14 @@ bool WiFiHelper::connect() {
         
         WiFi.setAutoReconnect(false);
         WiFi.persistent(false);
-        WiFi.setTxPower(WIFI_POWER_19_5dBm);
-        WiFi.setSleep(false);
+        // Power audit (docs/Power_Audit.md, lead 2): reduce transmit power and
+        // enable modem sleep. WiFi is only used in short bursts (NTP, meteo,
+        // AP portals) and always ends with WIFI_OFF, so the radio is off
+        // ~99.9% of the time. 15 dBm is plenty for a home AP a few meters
+        // away; modem sleep saves ~20-30 mA during the connection. If the
+        // connection becomes unreliable, revert to 19.5 dBm / setSleep(false).
+        WiFi.setTxPower(WIFI_POWER_15dBm);
+        WiFi.setSleep(true);
 
 	// Will try for about 10 seconds (20x 500ms)
    	int tryDelay = 500;
