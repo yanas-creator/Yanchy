@@ -36,7 +36,6 @@ struct ScreenInfo {
     std::string description2;
     bool onMainOption = true;
     bool humanInSleep = false;
-    float temperature = 0;
     bool menuVisible = false;
     bool hasAlarm = false;
     AbstractOption* currentOption = nullptr;

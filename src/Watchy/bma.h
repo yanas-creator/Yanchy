@@ -58,9 +58,6 @@ public:
   bool resetStepCounter();
   uint32_t getCounter();
 
-  float readTemperature();
-  float readTemperatureF();
-
   uint16_t getErrorCode();
   uint16_t getStatus();
   uint32_t getSensorTime();

@@ -137,27 +137,6 @@ uint8_t BMA423::getDirection() {
   }
 }
 
-float BMA423::readTemperature() {
-  int32_t data = 0;
-  bma4_get_temperature(&data, BMA4_DEG, &__devFptr);
-  float res = (float)data / (float)BMA4_SCALE_TEMP;
-  /* 0x80 - temp read from the register and 23 is the ambient temp added.
-   * If the temp read from register is 0x80, it means no valid
-   * information is available */
-  if (((data - 23) / BMA4_SCALE_TEMP) == 0x80) {
-    res = 0;
-  }
-  return res;
-}
-
-float BMA423::readTemperatureF() {
-  float temp = readTemperature();
-  if (temp != 0) {
-    temp = temp * 1.8 + 32.0;
-  }
-  return (temp);
-}
-
 bool BMA423::getAccel(Accel &acc) {
   memset(&acc, 0, sizeof(acc));
   if (bma4_read_accel_xyz(&acc, &__devFptr) != BMA4_OK) {

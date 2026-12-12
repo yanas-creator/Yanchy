@@ -903,7 +903,6 @@ void Yanchy::updateData() {
     if (!_displayFullInit && _accelerometerStatus) {
         _screenInfo.steps = _accelerometer.getCounter();
         updateStepHistory();
-        _screenInfo.temperature = _accelerometer.readTemperature();
     }
 
     if (_displayFullInit) {
