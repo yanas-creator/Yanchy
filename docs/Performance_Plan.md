@@ -64,10 +64,19 @@ before moving to the next.
 
 ### Lot 4 — Structural refactor (last, riskiest)
 
-- [ ] Break the `src <-> MenuOptions` cycle (200 edges):
+- [x] Break the `src <-> MenuOptions` cycle (200 edges):
       `Menu.cpp` constructor instantiates all options eagerly;
       consider lazy instantiation or a registry pattern.
       Lower direct power gain, higher maintainability gain.
+      — Done as an eager registry (commits `54bd422` + `0eb67b9`, v1.7.0):
+      `Menu` owns all options via `std::vector<std::unique_ptr<AbstractOption>>`
+      built by `buildMenu()`; `tick()`/`onPrevNextPressed()`/`onSelectChord()`
+      drive games through the `AbstractOption` virtuals (lot 4a, `f9c89db`);
+      `Menu.h` reduced to `AbstractOption.h` + `MenuPage.h` + forward
+      declarations (option headers moved to `Menu.cpp`/`Yanchy.cpp`).
+      Lazy instantiation deferred: option objects are light (pointers +
+      strings), heavy game state lives in `RTC_DATA_ATTR` statics — revisit
+      only if profiling justifies it.
 
 ## Verification Rules
 
