@@ -9,7 +9,7 @@ Core components are in Main directory of `src`. These classes are not meant to b
 - `main.cpp`: Very basic file used to jump to the OOP world.
 - `Yanchy.(cpp/h)`: Main class of Yanchy. It's the hub that controls everything. It's purpose is to instantiate all other classes and serve as a interface between hardware and the features.
 - `NTP.(cpp/h)`: NTP management class, used to synchronize with NTP and nothing else.
-- `Menu.(cpp/h)`: Menu class, used to control menu options, position of the menu and button control.
+- `Menu.(cpp/h)`: Menu class, used to control menu options, position of the menu and button control. Options are owned by an eager registry (`std::vector<std::unique_ptr<AbstractOption>>`) built in `Menu::buildMenu()`; `Menu.h` only forward-declares the option types (see `docs/Adding_option.md`).
 - `Screen.(cpp/h)`: Screen class used to control watchfaces and what is displayed.
 - `ScreenInfo.h`: Struct containing all the information that watchfaces have to display. Updated in `TinyWatchy.cpp`.
 - `WiFiHelper.h`: Helper used to connect to WiFi.

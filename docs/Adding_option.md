@@ -21,14 +21,26 @@ Simplest example option is `MenuOption.h` which simply displays default option a
 
 ## Enabling option
 
-To add your option to the rest of the firmware you need to add it to `Menu`. 
+To add your option to the rest of the firmware you need to register it in
+`Menu::buildMenu()` (`src/Menu.cpp`). Since the lot 4b refactor, `Menu` owns
+all options through an eager registry (`std::vector<std::unique_ptr<AbstractOption>>`)
+built at runtime — there are no typed member options anymore.
 
-In `Menu.h` add your class as property like 
+1. Include your option header in `Menu.cpp` (guarded by your feature macro if
+   the option is optional, e.g. `#if YANCHY_FEATURE_GAME_TETRIS`).
+2. In `buildMenu()`, create the option with the `add` lambda, which takes
+   ownership and returns the raw pointer used by the pages:
+```cpp
+    AbstractOption* myOption = add(std::make_unique<MyOption>(nvs));
 ```
-    WatchfaceOption _watchfaceOption;
-    DriftOption _driftOption;
-    UiOption _uiOption;
-```
-Then add it somewhere in `_pages`. `_pages` represents the menu structure. You can also add submenu.
+   Dependency-inject whatever your constructor needs (`nvs`, `smallRTC`,
+   `accelerometer`, ... — all available as `buildMenu()` parameters).
+3. Add the pointer to the right page in the `_pages.push_back({...})` block
+   (page 0 = main menu, or a submenu page). `_pages` represents the menu
+   structure; you can also add a submenu via `SubMenuOption`.
 
-If you need some other classes dependency injected, do it in `Menu.cpp` inside `Menu` initializer list.
+Note: page indices are positional — if you disable a feature, the pages that
+follow it shift (same behavior as the old static `_pages[8]` array).
+
+For optional features, guard both the include and the `add` line with the
+same `#if YANCHY_FEATURE_*` macro (see `src/features.h`).

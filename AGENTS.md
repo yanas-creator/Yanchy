@@ -133,7 +133,9 @@ All options must extend `AbstractOption` and implement:
 - `getDescription(const StackPage&)`: Max 20 characters
 - Button handlers: `onNextButtonPressed()`, `onPrevButtonPressed()`, `onSelectButtonPressed()`, `onBackButtonPressed()`
 
-Register in `Menu.h` as property and add to `_pages` vector. Dependency injection in `Menu.cpp` constructor.
+Register in `Menu::buildMenu()` (`Menu.cpp`): create it with the `add` lambda
+(`add(std::make_unique<MyOption>(...))`) and add the returned pointer to the
+right page in `_pages`. Dependency injection happens at the `make_unique` call.
 
 ### Build Flags (from platformio.ini)
 - C++20 standard (`-std=gnu++2a`)
