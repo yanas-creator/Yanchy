@@ -587,6 +587,7 @@
 /**\name    ACCEL PERFMODE PARAMETER         */
 #define BMA4_CIC_AVG_MODE    UINT8_C(0)
 #define BMA4_CONTINUOUS_MODE UINT8_C(1)
+#define BMA4_LOW_POWER_MODE  UINT8_C(2)
 
 /**\name    MAG OFFSET         */
 #define BMA4_MAG_OFFSET_MAX UINT8_C(0x00)

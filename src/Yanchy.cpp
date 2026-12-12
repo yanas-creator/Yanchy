@@ -957,10 +957,15 @@ void Yanchy::setupAccelerometer() {
         return;
     }
 
+    // Power audit (docs/Power_Audit.md, lead 1): LOW_POWER_MODE @ 50 Hz
+    // instead of CONTINUOUS_MODE @ 200 Hz. The BMA423 step counter requires
+    // ODR >= 25 Hz; 50 Hz keeps step/tilt/wakeup reliable while cutting the
+    // accelerometer current from ~130-200 uA to ~30-50 uA. If step counting
+    // proves inaccurate on hardware, retry at 100 Hz before giving up.
     Acfg cfg = {
-        .odr = BMA4_OUTPUT_DATA_RATE_200HZ,
+        .odr = BMA4_OUTPUT_DATA_RATE_50HZ,
         .bandwidth = BMA4_ACCEL_OSR4_AVG1,
-        .perf_mode = BMA4_CONTINUOUS_MODE,
+        .perf_mode = BMA4_LOW_POWER_MODE,
         .range = BMA4_ACCEL_RANGE_2G,
     };
 
