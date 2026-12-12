@@ -17,7 +17,7 @@ Every watchface **has to** extend `AbstractOption` interface.
 
 What you do inside them is entirely up to you with limitations, don't draw on the screen, don't interrupt too much.
 
-Simplest example option is `MenuOption.h` which simply displays default option and does nothing. `NTPOption` is bit more complicated executing simple action on select. 
+Simplest example option is `NTPOption` which executes a simple action on select. 
 
 ## Enabling option
 

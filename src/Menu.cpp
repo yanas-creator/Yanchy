@@ -29,7 +29,6 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "features.h"
 #include "Watchy/bma.h"   // Accel (typedef bma4_accel)
 #include "AccelParser.h"
-#include "MenuOptions/MenuOption.h"
 #include "MenuOptions/SubMenuOption.h"
 #include "MenuOptions/NTPOption.h"
 #include "MenuOptions/AccelerometerOption.h"
@@ -155,9 +154,10 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
         return raw;
     };
 
-    // Main entry point and submenus.
-    // Submenu objects always exist; only their menu entries are conditional.
-    AbstractOption* menuOption = add(std::make_unique<MenuOption>());
+    // Submenus. Submenu objects always exist; only their menu entries are
+    // conditional. (The former "Menu / Select option" header item was removed:
+    // it was a no-op placeholder; isMainOption() now refers to the first real
+    // item, so BACK on it hides the menu.)
     AbstractOption* watchySubmenu = add(std::make_unique<SubMenuOption>(">Yanchy...", "Manage system",
             [this]{ changePage(1); return false; }));
     AbstractOption* alarmSubmenu = add(std::make_unique<SubMenuOption>(">Alarm...", "Manage alarm",
@@ -266,7 +266,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 
     // Pages and submenus organization (positional indices, as before).
     _pages.push_back({ // page 0 - principal
-        { menuOption, watchySubmenu, alarmSubmenu, driftSubmenu,
+        { watchySubmenu, alarmSubmenu, driftSubmenu,
 #if YANCHY_FEATURE_QRCODE
           qrSubmenu,
 #endif
