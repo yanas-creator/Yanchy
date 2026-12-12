@@ -138,7 +138,7 @@ connexions (piste 2).
 
 | # | Piste | Gain estimé | Risque | Effort | État |
 |---|---|---|---|---|---|
-| 1 | **BMA423 : CONTINUOUS @ 200 Hz → LOW_POWER @ 50 Hz** | **~100 µA en continu** (le plus gros gain) | Moyen (précision step detector) | Moyen | **Implémenté** (`52d77bb`), test hardware requis |
+| 1 | **BMA423 : CONTINUOUS @ 200 Hz → LOW_POWER @ 50 Hz** | **~100 µA en continu** (le plus gros gain) | Moyen (précision step detector) | Moyen | **Implémenté + hardware-validated** (`52d77bb`) ✅ |
 | 2 | **Cron meteo : `setSleep(true)` + tx power réduite** | ~100-500 mA·s/jour | Faible (latence connexion) | Faible | À faire |
 | 3 | Refresh e-ink | Négligeable (déjà optimisé) | — | — | — |
 | 4 | WiFi / Serial / logs | Rien (déjà bon) | — | — | — |
@@ -146,10 +146,9 @@ connexions (piste 2).
 ## 8. Recommandation
 
 **La piste 1 (BMA423) est de loin la plus intéressante** : ~100 µA en
-continu = ~2.4 mAh/jour = ~16% du budget journalier. **Implémentée** dans
-`52d77bb` (LOW_POWER_MODE @ 50 Hz). Test hardware requis pour valider la
-précision des pas, le tilt/double-tap et la température. Si les pas sont
-imprécis, remonter à 100 Hz avant d'abandonner.
+continu = ~2.4 mAh/jour = ~16% du budget journalier. **Implémentée et
+hardware-validated** dans `52d77bb` (LOW_POWER_MODE @ 50 Hz) : double-tap
+et comptage de pas vérifiés OK par l'utilisateur.
 
 **La piste 2 (meteo)** est un gain plus modeste mais sans risque sur les
 fonctionnalités.
