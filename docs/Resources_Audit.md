@@ -15,14 +15,37 @@ All feature flags are currently enabled (no `.pio/features_override.h`).
 
 | | Families | Bytes | Share |
 |---|---:|---:|---:|
-| **Total embedded** | 73 | 404 327 | 100% |
+| **Total in `resources.h` (source)** | 73 | 404 327 | 100% |
 | **Used** | 42 | 86 961 | 21.5% |
-| **Unused (dead weight)** | 49 | **317 366** | **78.5%** |
+| **Unused (dead weight in source)** | 49 | **317 366** | **78.5%** |
 
-Removing the unused resources would cut ~310 KB from flash (current firmware
-uses 1 962 243 B → ~16% reduction). `resources.h` is regenerated from
-`resources/fonts/` and `resources/images/`, so the fix is to delete the source
-assets and re-run `resources/generate.sh` — never to edit `resources.h`.
+`resources.h` is regenerated from `resources/fonts/` and `resources/images/`,
+so the fix is to delete the source assets and re-run `resources/generate.sh`
+— never to edit `resources.h`.
+
+## Binary impact (verified — important correction)
+
+**The unused resources were never in the firmware binary.** The ESP32
+toolchain compiles with `-fdata-sections -ffunction-sections` and links with
+`-Wl,--gc-sections` (verified in
+`framework-arduinoespressif32-esp32-libs/flags/{cpp_flags,ld_flags}`). Every
+`const` array in `resources.h` has internal linkage (C++ `const` at namespace
+scope) and lands in its own section; the linker drops the sections nothing
+references.
+
+Empirical proof: after deleting all 45 unused TTFs + 4 unused PNGs and
+regenerating, `pio run` reports **byte-identical** usage — Flash 1 962 243 B
+and RAM 72 932 B, unchanged from before the deletion (all 27 resource-using
+translation units were recompiled; the map file confirms the deleted symbols
+are absent and the used ones present).
+
+So the ~310 KB is dead weight in the **source header**, not in flash. The
+real benefits of the cleanup are:
+
+- `src/resources.h`: 2.8 MB / 40 872 lines → 663 KB / 9 817 lines.
+- Faster compiles (27 TUs parse a much smaller header).
+- Cleaner repo (45 unused TTFs + 4 unused PNGs removed).
+- **No** flash or RAM saving (the binary is unchanged).
 
 ## Unused fonts (45 families, ~306 KB)
 
@@ -106,18 +129,13 @@ Most-referenced font: `ROBOTO_CONDENSED_REGULAR_8` (37 call sites).
 Used images: the 10 UwU emotes, `YANAS_IMAGE`, `YANCHY80_IMAGE`, `POINT_IMAGE`,
 `BELL_IMAGE`, `HUMAN_STAND/WALK_IMAGE`, `TIMER_START/STOP_IMAGE`.
 
-## Recommendation
+## Outcome
 
-Lot 3 is marked **optional** in the plan and deleting source assets is
-destructive (the TTFs would have to be re-added to use those fonts again).
-Two safe tiers:
+The cleanup was performed: all 45 unused font TTFs and 4 unused PNGs were
+deleted, `resources/generate.sh` re-run, and the firmware rebuilt
+(`pio run` SUCCESS). As established above, this yields **no flash/RAM saving**
+(the linker already gc-sectioned the dead data) but shrinks `resources.h`
+~4x and speeds up compilation. The deleted assets remain recoverable from git
+history if a future watchface needs them.
 
-1. **Low risk** — delete the 4 unused images (~14 KB). Clearly dead, no font
-   impact.
-2. **Bigger win** — also delete the 45 unused font TTFs (~306 KB). Verify no
-   future watchface needs them; the Roboto Condensed sizes 24–40 and the
-   Digitalo/Digital_7 families are the bulk of the savings.
-
-After any deletion: `cd resources && ./generate.sh`, then `pio run` and a
-hardware test (per the plan's verification rule). Do **not** hand-edit
-`src/resources.h`.
+Do **not** hand-edit `src/resources.h`; regenerate it from `resources/`.

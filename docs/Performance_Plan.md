@@ -56,9 +56,11 @@ before moving to the next.
 
 - [x] Audit `resources.h`: fonts/images actually used vs embedded
       — done, see `docs/Resources_Audit.md`: 49 of 73 resource families
-      (~310 KB, 78.5% of embedded resources) are dead weight — 45 unused
-      font TTFs + 4 unused images. Deletion not performed yet (lot is
-      optional and destructive); report lists exact source files to remove.
+      (~310 KB, 78.5% of the source header) were dead weight — 45 unused
+      font TTFs + 4 unused images. Cleanup performed (assets deleted,
+      `resources.h` regenerated: 2.8 MB → 663 KB). Note: **no flash/RAM
+      saving** — the linker's `--gc-sections` already stripped unreferenced
+      data; the win is a 4x smaller header and faster compiles.
 
 ### Lot 4 — Structural refactor (last, riskiest)
 
