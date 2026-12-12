@@ -23,97 +23,19 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <string>
 #include <map>
 #include <vector>
-#include <stack>
 #include <memory>
 #include "MenuOptions/AbstractOption.h"
-#include "MenuOptions/MenuOption.h"
-#include "ScreenInfo.h"
-#include "features.h"
-#include "Screen.h"
 #include "MenuPage.h"
-#include "MenuOptions/NTPOption.h"
-#include "MenuOptions/SubMenuOption.h"
-#include "MenuOptions/AccelerometerOption.h"
-#include "MenuOptions/AboutOption.h"
-#include "MenuOptions/UptimeOption.h"
-#include "MenuOptions/RebootOption.h"
-#include "MenuOptions/VoltageOption.h"
-#include "MenuOptions/WatchfaceOption.h"
-#include "MenuOptions/DriftOption.h"
-#include "MenuOptions/DriftInfoOption.h"
-#include "MenuOptions/UiOption.h"
-#include "MenuOptions/SunsetOption.h"
-#include "MenuOptions/MoonOption.h"
-#include "MenuOptions/TimerOption.h"
-#if YANCHY_FEATURE_STEPSGRAPH
-#include "MenuOptions/StepsGraphOption.h"
-#endif
-#if YANCHY_FEATURE_TRIP
-#include "MenuOptions/TripOption.h"
-#endif
-#if YANCHY_FEATURE_GAME_TETRIS
-#include "MenuOptions/TetrisOption.h"
-#endif
-#if YANCHY_FEATURE_GAME_PONG
-#include "MenuOptions/PongOption.h"
-#endif
-#if YANCHY_FEATURE_GAME_BREAKOUT
-#include "MenuOptions/BreakoutOption.h"
-#endif
-#if YANCHY_FEATURE_GAME_FLAPPY
-#include "MenuOptions/FlappyOption.h"
-#endif
-#if YANCHY_FEATURE_GAME_2048
-#include "MenuOptions/Game2048Option.h"
-#endif
-#if YANCHY_FEATURE_GAME_SOKOBAN
-#include "MenuOptions/SokobanOption.h"
-#endif
-#if YANCHY_FEATURE_GAME_CONNECT4
-#include "MenuOptions/Connect4Option.h"
-#endif
-#if YANCHY_FEATURE_GAME_LIGHTSOUT
-#include "MenuOptions/LightsOutOption.h"
-#endif
-#if YANCHY_FEATURE_GAME_MINESWEEPER
-#include "MenuOptions/MinesweeperOption.h"
-#endif
-#if YANCHY_FEATURE_GAME_AWALE
-#include "MenuOptions/AwaleOption.h"
-#endif
-#if YANCHY_FEATURE_GAME_BLACKJACK
-#include "MenuOptions/BlackjackOption.h"
-#endif
-#if YANCHY_FEATURE_GAME_SNAKE
-#include "MenuOptions/SnakeOption.h"
-#endif
-#include "AlarmHandler.h"
-#include "MenuOptions/AlarmSetOption.h"
-#include "MenuOptions/AlarmClearOption.h"
-#if YANCHY_FEATURE_QRCODE
-#include "MenuOptions/ViewQRCodeOption.h"
-#include "MenuOptions/GetQRCodeOption.h"
-#endif
-#if YANCHY_FEATURE_VAULT
-#include "MenuOptions/VaultViewOption.h"
-#include "MenuOptions/VaultPutOption.h"
-#endif
-#include "MenuOptions/WiFiSetupOption.h"
-#include "MenuOptions/SettingsSetupOption.h"
-#if YANCHY_FEATURE_LEVEL
-#include "MenuOptions/BubbleLevelOption.h"
-#endif
-#if YANCHY_FEATURE_TIDES
-#include "MenuOptions/TideOption.h"
-#endif
-#include "MenuOptions/DiceOption.h"
-#if YANCHY_FEATURE_SOLARCOMPASS
-#include "MenuOptions/SolarCompassOption.h"
-#endif
-#if YANCHY_FEATURE_METEO
-#include "MenuOptions/MeteoOption.h"
-#include "MenuOptions/UpdateMeteoOption.h"
-#endif
+
+// Lot 4b-3: the option headers moved to Menu.cpp (and Yanchy.cpp for the
+// static game/feature queries) to break the Menu.h -> MenuOptions/*.h include
+// cycle. Only forward declarations remain here.
+class NTP;
+class BMA423;
+class SmallRTC;
+class Screen;
+class ArduinoNvs;
+class AlarmHandler;
 
 class Menu {
 public:

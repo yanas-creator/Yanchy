@@ -24,6 +24,94 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "defines.h"
 #include "defines_private.h"
 
+// Lot 4b-3: Menu.h no longer includes the option headers (include cycle
+// broken); they are included here where the registry is built.
+#include "features.h"
+#include "Watchy/bma.h"   // Accel (typedef bma4_accel)
+#include "AccelParser.h"
+#include "MenuOptions/MenuOption.h"
+#include "MenuOptions/SubMenuOption.h"
+#include "MenuOptions/NTPOption.h"
+#include "MenuOptions/AccelerometerOption.h"
+#include "MenuOptions/AboutOption.h"
+#include "MenuOptions/UptimeOption.h"
+#include "MenuOptions/RebootOption.h"
+#include "MenuOptions/VoltageOption.h"
+#include "MenuOptions/WatchfaceOption.h"
+#include "MenuOptions/DriftOption.h"
+#include "MenuOptions/DriftInfoOption.h"
+#include "MenuOptions/SunsetOption.h"
+#include "MenuOptions/MoonOption.h"
+#include "MenuOptions/TimerOption.h"
+#include "MenuOptions/AlarmSetOption.h"
+#include "MenuOptions/AlarmClearOption.h"
+#include "MenuOptions/WiFiSetupOption.h"
+#include "MenuOptions/SettingsSetupOption.h"
+#include "MenuOptions/DiceOption.h"
+#if YANCHY_FEATURE_STEPSGRAPH
+#include "MenuOptions/StepsGraphOption.h"
+#endif
+#if YANCHY_FEATURE_TRIP
+#include "MenuOptions/TripOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_TETRIS
+#include "MenuOptions/TetrisOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_PONG
+#include "MenuOptions/PongOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_SNAKE
+#include "MenuOptions/SnakeOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_BREAKOUT
+#include "MenuOptions/BreakoutOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_FLAPPY
+#include "MenuOptions/FlappyOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_2048
+#include "MenuOptions/Game2048Option.h"
+#endif
+#if YANCHY_FEATURE_GAME_SOKOBAN
+#include "MenuOptions/SokobanOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_CONNECT4
+#include "MenuOptions/Connect4Option.h"
+#endif
+#if YANCHY_FEATURE_GAME_LIGHTSOUT
+#include "MenuOptions/LightsOutOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_MINESWEEPER
+#include "MenuOptions/MinesweeperOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_AWALE
+#include "MenuOptions/AwaleOption.h"
+#endif
+#if YANCHY_FEATURE_GAME_BLACKJACK
+#include "MenuOptions/BlackjackOption.h"
+#endif
+#if YANCHY_FEATURE_QRCODE
+#include "MenuOptions/ViewQRCodeOption.h"
+#include "MenuOptions/GetQRCodeOption.h"
+#endif
+#if YANCHY_FEATURE_VAULT
+#include "MenuOptions/VaultViewOption.h"
+#include "MenuOptions/VaultPutOption.h"
+#endif
+#if YANCHY_FEATURE_LEVEL
+#include "MenuOptions/BubbleLevelOption.h"
+#endif
+#if YANCHY_FEATURE_TIDES
+#include "MenuOptions/TideOption.h"
+#endif
+#if YANCHY_FEATURE_SOLARCOMPASS
+#include "MenuOptions/SolarCompassOption.h"
+#endif
+#if YANCHY_FEATURE_METEO
+#include "MenuOptions/MeteoOption.h"
+#include "MenuOptions/UpdateMeteoOption.h"
+#endif
+
 uint8_t Menu::_currentStackPage = 0;
 
 StackPage Menu::_pageStack[7] = {{}, {}, {}, {}, {}, {}, {}};
