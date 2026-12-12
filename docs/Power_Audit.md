@@ -136,19 +136,20 @@ connexions (piste 2).
 
 ## 7. Synthèse des pistes
 
-| # | Piste | Gain estimé | Risque | Effort |
-|---|---|---|---|---|
-| 1 | **BMA423 : CONTINUOUS @ 200 Hz → LOW_POWER @ 12.5-25 Hz** | **~100 µA en continu** (le plus gros gain) | Moyen (précision step detector) | Moyen |
-| 2 | **Cron meteo : `setSleep(true)` + tx power réduite** | ~100-500 mA·s/jour | Faible (latence connexion) | Faible |
-| 3 | Refresh e-ink | Négligeable (déjà optimisé) | — | — |
-| 4 | WiFi / Serial / logs | Rien (déjà bon) | — | — |
+| # | Piste | Gain estimé | Risque | Effort | État |
+|---|---|---|---|---|---|
+| 1 | **BMA423 : CONTINUOUS @ 200 Hz → LOW_POWER @ 50 Hz** | **~100 µA en continu** (le plus gros gain) | Moyen (précision step detector) | Moyen | **Implémenté** (`52d77bb`), test hardware requis |
+| 2 | **Cron meteo : `setSleep(true)` + tx power réduite** | ~100-500 mA·s/jour | Faible (latence connexion) | Faible | À faire |
+| 3 | Refresh e-ink | Négligeable (déjà optimisé) | — | — | — |
+| 4 | WiFi / Serial / logs | Rien (déjà bon) | — | — | — |
 
 ## 8. Recommandation
 
 **La piste 1 (BMA423) est de loin la plus intéressante** : ~100 µA en
-continu = ~2.4 mAh/jour = ~16% du budget journalier. Mais elle touche au
-step detector (fonctionnalité visible) → test hardware requis pour valider
-la précision des pas à faible ODR.
+continu = ~2.4 mAh/jour = ~16% du budget journalier. **Implémentée** dans
+`52d77bb` (LOW_POWER_MODE @ 50 Hz). Test hardware requis pour valider la
+précision des pas, le tilt/double-tap et la température. Si les pas sont
+imprécis, remonter à 100 Hz avant d'abandonner.
 
 **La piste 2 (meteo)** est un gain plus modeste mais sans risque sur les
 fonctionnalités.
