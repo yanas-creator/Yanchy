@@ -50,8 +50,16 @@ public:
     void updateMenu();
     static SmallRTC& getSmallRTC() { return _smallRTC; }
     static void displayBusyCallbackHelper(const void *ctx) {
-        gpio_wakeup_enable((gpio_num_t)DISPLAY_BUSY, GPIO_INTR_LOW_LEVEL);
-        esp_sleep_enable_gpio_wakeup();
+        // Called in a loop by GxEPD2 while the panel is BUSY (~1-2 s per
+        // refresh). Light-sleep until BUSY falls: the CPU sleeps instead of
+        // spinning. The GPIO wakeup config is idempotent but re-armed on
+        // every call; arm it once to keep the busy loop cheap.
+        static bool wakeupArmed = false;
+        if (!wakeupArmed) {
+            gpio_wakeup_enable((gpio_num_t)DISPLAY_BUSY, GPIO_INTR_LOW_LEVEL);
+            esp_sleep_enable_gpio_wakeup();
+            wakeupArmed = true;
+        }
         esp_light_sleep_start();
     }
 private:

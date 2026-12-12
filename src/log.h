@@ -44,6 +44,14 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 
 
+// Verbose debug logs (ESP_LOGD / ESP_LOGV). Performance plan lot 1:
+// per-wake debug logs cost CPU formatting + UART time on every wake-up.
+// Set YANCHY_LOG_VERBOSE=1 (e.g. -DYANCHY_LOG_VERBOSE=1 in build_flags)
+// to re-enable them.
+#ifndef YANCHY_LOG_VERBOSE
+#define YANCHY_LOG_VERBOSE 0
+#endif
+
 #ifdef ANSI_LOGS_COLORS
  #define ANSI_COLOR_RED     "\x1b[38;5;196m" //"\x1b[91m" 
  #define ANSI_COLOR_GREEN   "\x1b[38;5;046m"  //"\x1b[92m"
@@ -61,18 +69,28 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
  #define ESP_LOGI(tag, format, ...) \
     Serial.printf(ANSI_COLOR_GREEN "I [%s] " format ANSI_COLOR_RESET "\r\n", tag, ##__VA_ARGS__)
 
- #define ESP_LOGD(tag, format, ...) \
+ #if YANCHY_LOG_VERBOSE
+  #define ESP_LOGD(tag, format, ...) \
     Serial.printf(ANSI_COLOR_CYAN "D [%s] " format ANSI_COLOR_RESET "\r\n", tag, ##__VA_ARGS__)
 
- #define ESP_LOGV(tag, format, ...) \
+  #define ESP_LOGV(tag, format, ...) \
     Serial.printf(ANSI_COLOR_BLUE "V [%s] " format ANSI_COLOR_RESET "\r\n", tag, ##__VA_ARGS__)
+ #else
+  #define ESP_LOGD(tag, format, ...) ((void)0)
+  #define ESP_LOGV(tag, format, ...) ((void)0)
+ #endif
 
 #else
  #define ESP_LOGE(tag, format, ...) Serial.printf("E [%s] " format "\r\n", tag, ##__VA_ARGS__)
  #define ESP_LOGW(tag, format, ...) Serial.printf("W [%s] " format "\r\n", tag, ##__VA_ARGS__)
  #define ESP_LOGI(tag, format, ...) Serial.printf("I [%s] " format "\r\n", tag, ##__VA_ARGS__)
- #define ESP_LOGD(tag, format, ...) Serial.printf("D [%s] " format "\r\n", tag, ##__VA_ARGS__)
- #define ESP_LOGV(tag, format, ...) Serial.printf("V [%s] " format "\r\n", tag, ##__VA_ARGS__)
+ #if YANCHY_LOG_VERBOSE
+  #define ESP_LOGD(tag, format, ...) Serial.printf("D [%s] " format "\r\n", tag, ##__VA_ARGS__)
+  #define ESP_LOGV(tag, format, ...) Serial.printf("V [%s] " format "\r\n", tag, ##__VA_ARGS__)
+ #else
+  #define ESP_LOGD(tag, format, ...) ((void)0)
+  #define ESP_LOGV(tag, format, ...) ((void)0)
+ #endif
 #endif
 
 #endif //YANCHY_LOG_H

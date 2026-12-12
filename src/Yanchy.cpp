@@ -160,44 +160,75 @@ void Yanchy::setup() {
 
     // During a game, the bubble level or the Vault: stay awake (button polling
     // + continuous frames). Exit via Back (_active = false), then deep sleep.
+    // Performance plan lot 1: the awake polling loops run at 80 MHz instead
+    // of the 240 MHz default (plenty for 2D e-ink rendering; datasheet:
+    // 30-68 mA @ 240 MHz vs 20-31 mA @ 80 MHz, WiFi/BT off). The frequency
+    // is lowered only when a loop actually runs, and restored right after.
+    bool ranAwakeLoop = false;
 #if YANCHY_FEATURE_GAME_PONG
     if (PongOption::isActive()) {
+        setCpuFrequencyMhz(80);
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ranAwakeLoop = true;
         runPongLoop();
     } else
 #endif
 #if YANCHY_FEATURE_GAME_TETRIS
     if (TetrisOption::isActive()) {
+        setCpuFrequencyMhz(80);
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ranAwakeLoop = true;
         runTetrisLoop();
     } else
 #endif
 #if YANCHY_FEATURE_GAME_SNAKE
     if (SnakeOption::isActive()) {
+        setCpuFrequencyMhz(80);
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ranAwakeLoop = true;
         runSnakeLoop();
     } else
 #endif
 #if YANCHY_FEATURE_GAME_BREAKOUT
     if (BreakoutOption::isActive()) {
+        setCpuFrequencyMhz(80);
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ranAwakeLoop = true;
         runBreakoutLoop();
     } else
 #endif
 #if YANCHY_FEATURE_GAME_FLAPPY
     if (FlappyOption::isActive()) {
+        setCpuFrequencyMhz(80);
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ranAwakeLoop = true;
         runFlappyLoop();
     } else
 #endif
 #if YANCHY_FEATURE_LEVEL
     if (BubbleLevelOption::isActive()) {
+        setCpuFrequencyMhz(80);
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ranAwakeLoop = true;
         runBubbleLevelLoop();
     } else
 #endif
 #if YANCHY_FEATURE_VAULT
     if (VaultViewOption::isActive() && !VaultViewOption::isUnlocked()) {
+        setCpuFrequencyMhz(80);
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", getCpuFrequencyMhz());
+        ranAwakeLoop = true;
         runVaultLoop();
     }
 #else
     if (false) {
     }
 #endif
+
+    if (ranAwakeLoop) {
+        setCpuFrequencyMhz(240);
+        ESP_LOGI(TAG, "Awake loop done: CPU restored to %d MHz", getCpuFrequencyMhz());
+    }
 
     deepSleep();
 }
@@ -727,6 +758,12 @@ void Yanchy::deepSleep() {
 
     _ismenuVisibleRTC = _screenInfo.menuVisible;
 
+    // Restore the default CPU frequency before sleeping (the awake loops
+    // dropped it to 80 MHz). Cosmetic: the reboot would reset it anyway,
+    // but this makes the transition visible in the logs.
+    setCpuFrequencyMhz(240);
+    ESP_LOGI(TAG, "Sleep: CPU restored to %d MHz", getCpuFrequencyMhz());
+
     _display.hibernate();
 
     if (_displayFullInit) {
@@ -807,7 +844,10 @@ void Yanchy::updateData() {
 
     updateBatteryVoltage();
 
-    _screenInfo.hasAlarm = !_nvs.getBlob("alarm").empty();
+    // Performance plan lot 2: getBlob() allocates a vector and reads the
+    // whole blob on every wake. getBlobSize() only queries the size (no
+    // allocation, no data read) — enough for the hasAlarm flag.
+    _screenInfo.hasAlarm = _nvs.getBlobSize("alarm") > 0;
 
     _screenInfo.humanInSleep = (_screenInfo.time.hour >= SettingsHelper::getSleepStart()
                                 && _screenInfo.time.hour < SettingsHelper::getSleepEnd());
@@ -926,10 +966,11 @@ DateTime Yanchy::getLocalTime(DateTime utcTime) {
     struct tm localTM;
     localtime_r(&utcTimeT, &localTM);
 
-    ESP_LOGW("getLocalTime", "UTC  : %04d-%02d-%02d %02d:%02d:%02d (time_t=%lld)",
+    // Debug output on every wake: gated behind YANCHY_LOG_VERBOSE (lot 1).
+    ESP_LOGD("getLocalTime", "UTC  : %04d-%02d-%02d %02d:%02d:%02d (time_t=%lld)",
         utcTime.year + 2000, utcTime.month, utcTime.day,
         utcTime.hour, utcTime.minute, utcTime.second, (long long)utcTimeT);
-    ESP_LOGW("getLocalTime", "Local: %04d-%02d-%02d %02d:%02d:%02d (DST=%d, TZ=%s)",
+    ESP_LOGD("getLocalTime", "Local: %04d-%02d-%02d %02d:%02d:%02d (DST=%d, TZ=%s)",
         localTM.tm_year + 1900, localTM.tm_mon + 1, localTM.tm_mday,
         localTM.tm_hour, localTM.tm_min, localTM.tm_sec, localTM.tm_isdst, getenv("TZ") ?: "unset");
 

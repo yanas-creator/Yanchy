@@ -1,0 +1,66 @@
+# Performance & Power Consumption Plan
+
+Analysis of optimization opportunities for Yanchy firmware, ordered by
+impact/risk ratio. Each lot is verified with `pio run` + hardware test
+before moving to the next.
+
+## Current State
+
+**Already good:**
+- Deep sleep architecture between interactions (main consumer eliminated)
+- `WiFi.persistent(false)` + `setAutoReconnect(false)` + `WIFI_OFF` after use
+- `-Ofast` already enabled in `platformio.ini`
+- GPIOs set to `INPUT` before deep sleep (`Yanchy::deepSleep()`)
+
+## Identified Opportunities
+
+| # | Target | Impact | Risk |
+|---|--------|--------|------|
+| 1 | CPU 240 MHz in game loops (`runPongLoop`, `runTetrisLoop`…: `delay(5)` polling + continuous frames) | Power | Low |
+| 2 | `Serial.begin(115200)` always on in `setup()` — UART + `ESP_LOG*` everywhere | Power | Low |
+| 3 | WiFi: `setTxPower(19.5dBm)` + `setSleep(false)` always | Power | Medium (range) |
+| 4 | `updateData()` reads NVS blob (`alarm`) on every wake — flash access | Power | Low |
+| 5 | `resources.h` = 2.8 MB / 40 872 lines in the binary | Flash/RAM | Medium |
+| 6 | `src <-> MenuOptions` cycle (200 edges): `Menu.cpp` instantiates everything, no lazy loading | Perf/RAM | High |
+
+## Plan (lot by lot)
+
+### Lot 1 — Quick power wins (low risk)
+
+- [x] Reduce CPU to 80 MHz during game loops (plenty for 2D e-ink rendering)
+      — single `setCpuFrequencyMhz(80)` in `Yanchy::setup()` before the
+      awake-loop dispatch; no restore needed (every path ends in deep sleep
+      → reboot restores 240 MHz). Verified with `getCpuFrequencyMhz()` log.
+- [x] Gate verbose logs behind a debug flag — `ESP_LOGD`/`ESP_LOGV` become
+      no-ops unless `YANCHY_LOG_VERBOSE=1` (see `src/log.h`). `Serial.begin()`
+      kept (marginal cost, useful for field debug). `getLocalTime()` per-wake
+      logs downgraded to `ESP_LOGD`.
+- [x] WiFi power tuning — **skipped**: WiFi is only used in short bursts
+      (NTP, meteo, AP portals), all ending in `WIFI_OFF`/`disconnect()`. The
+      radio is off ~99.9% of the time; burst energy is negligible vs deep sleep.
+      Note: `setTxPower(19.5dBm)` is max power (odd for battery) but impact is
+      tiny given short connections — revisit only if WiFi usage grows.
+
+### Lot 2 — Cheaper wake-ups
+
+- [ ] Cache alarm state (avoid NVS blob read on every wake)
+- [ ] Verify the display busy callback does not wake the ESP32 unnecessarily
+
+### Lot 3 — Footprint (optional)
+
+- [ ] Audit `resources.h`: fonts/images actually used vs embedded
+      (pi-lens project report lists dead weight in `resources/`)
+
+### Lot 4 — Structural refactor (last, riskiest)
+
+- [ ] Break the `src <-> MenuOptions` cycle (200 edges):
+      `Menu.cpp` constructor instantiates all options eagerly;
+      consider lazy instantiation or a registry pattern.
+      Lower direct power gain, higher maintainability gain.
+
+## Verification Rules
+
+- One lot = one coherent change + `pio run` + hardware test before the next.
+- Protected areas untouched: `src/resources.h` (generated), `lib/SmallRTC`
+  (vendored + patched), `src/defines_private.h` (gitignored).
+- No automated test suite: manual hardware testing required for each lot.
