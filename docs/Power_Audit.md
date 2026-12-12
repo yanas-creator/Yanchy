@@ -139,7 +139,7 @@ connexions (piste 2).
 | # | Piste | Gain estimé | Risque | Effort | État |
 |---|---|---|---|---|---|
 | 1 | **BMA423 : CONTINUOUS @ 200 Hz → LOW_POWER @ 50 Hz** | **~100 µA en continu** (le plus gros gain) | Moyen (précision step detector) | Moyen | **Implémenté + hardware-validated** (`52d77bb`) ✅ |
-| 2 | **Cron meteo : `setSleep(true)` + tx power réduite** | ~100-500 mA·s/jour | Faible (latence connexion) | Faible | À faire |
+| 2 | **Cron meteo : `setSleep(true)` + tx power réduite** | ~100-500 mA·s/jour | Faible (latence connexion) | Faible | **Implémenté** (`071c285`), test hardware requis |
 | 3 | Refresh e-ink | Négligeable (déjà optimisé) | — | — | — |
 | 4 | WiFi / Serial / logs | Rien (déjà bon) | — | — | — |
 
@@ -151,7 +151,8 @@ hardware-validated** dans `52d77bb` (LOW_POWER_MODE @ 50 Hz) : double-tap
 et comptage de pas vérifiés OK par l'utilisateur.
 
 **La piste 2 (meteo)** est un gain plus modeste mais sans risque sur les
-fonctionnalités.
+fonctionnalités. **Implémentée** dans `071c285` (tx power 15 dBm +
+modem sleep). Test hardware requis : NTP, meteo, portail WiFi Setup.
 
 **Limites de cet audit** : sans mesure physique, les estimations ont une
 marge de ±50%. Un power profiler (PPK2 ~60 €) permettrait de valider la
