@@ -24,6 +24,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <map>
 #include <vector>
 #include <stack>
+#include <memory>
 #include "MenuOptions/AbstractOption.h"
 #include "MenuOptions/MenuOption.h"
 #include "ScreenInfo.h"
@@ -146,6 +147,9 @@ public:
 
 private:
     static uint8_t getButtonPressed(const uint64_t &wakeupBit);
+    // Lot 4b: eager registry - create every option and page at runtime.
+    void buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen *screen,
+                   ArduinoNvs *nvs, AlarmHandler *alarmHandler);
     void nextOption();
     void prevOption();
     void selectOption();
@@ -159,213 +163,13 @@ private:
     RTC_DATA_ATTR static StackPage _pageStack[7];
     static const std::map<uint8_t, std::map<uint8_t, int>> _buttonMap;
 
-    NTPOption _ntpOption;
     BMA423 *_accelerometer;
-    MenuOption _menuOption; // Entry point of the Watchy submenu
 
-    // Main submenus
-    SubMenuOption _watchySubmenu;
-    SubMenuOption _alarmSubmenu;
-    SubMenuOption _driftSubmenu;
-    SubMenuOption _qrSubmenu;
-    SubMenuOption _vaultSubmenu;
-    SubMenuOption _gamesSubmenu;
-    SubMenuOption _meteoSubmenu;
+    // Lot 4b: eager registry. Every option is owned by Menu and built at
+    // runtime by buildMenu(); _pages holds raw pointers into _options.
+    std::vector<std::unique_ptr<AbstractOption>> _options;
+    std::vector<MenuPage> _pages;
 
-    // Individual options
-    AboutOption _aboutOption;
-    UptimeOption _uptimeOption;
-    RebootOption _rebootOption;
-    VoltageOption _voltageOption;
-    AccelerometerOption _accelerometerOption;
-    WatchfaceOption _watchfaceOption;
-    DriftOption _driftOption;
-    DriftInfoOption _driftInfoOption;
-//    UiOption _uiOption;
-    SunsetOption _sunsetOption;
-    MoonOption _moonOption;
-#if YANCHY_FEATURE_STEPSGRAPH
-    StepsGraphOption _stepsGraphOption;
-#endif
-    AlarmSetOption _alarmSetOption;
-    AlarmClearOption _alarmClearOption;
-    TimerOption _timerOption;
-#if YANCHY_FEATURE_TRIP
-    TripOption _tripOption;
-#endif
-#if YANCHY_FEATURE_GAME_TETRIS
-    TetrisOption _tetrisOption;
-#endif
-#if YANCHY_FEATURE_GAME_PONG
-    PongOption _pongOption;
-#endif
-#if YANCHY_FEATURE_GAME_BREAKOUT
-    BreakoutOption _breakoutOption;
-#endif
-#if YANCHY_FEATURE_GAME_FLAPPY
-    FlappyOption _flappyOption;
-#endif
-#if YANCHY_FEATURE_GAME_2048
-    Game2048Option _game2048Option;
-#endif
-#if YANCHY_FEATURE_GAME_SOKOBAN
-    SokobanOption _sokobanOption;
-#endif
-#if YANCHY_FEATURE_GAME_CONNECT4
-    Connect4Option _connect4Option;
-#endif
-#if YANCHY_FEATURE_GAME_LIGHTSOUT
-    LightsOutOption _lightsOutOption;
-#endif
-#if YANCHY_FEATURE_GAME_MINESWEEPER
-    MinesweeperOption _minesweeperOption;
-#endif
-#if YANCHY_FEATURE_GAME_AWALE
-    AwaleOption _awaleOption;
-#endif
-#if YANCHY_FEATURE_GAME_BLACKJACK
-    BlackjackOption _blackjackOption;
-#endif
-#if YANCHY_FEATURE_GAME_SNAKE
-    SnakeOption _snakeOption;
-#endif
-#if YANCHY_FEATURE_QRCODE
-    ViewQRCodeOption _viewQRCodeOption;
-    GetQRCodeOption  _getQRCodeOption;
-#endif
-#if YANCHY_FEATURE_VAULT
-    VaultViewOption  _vaultViewOption;
-    VaultPutOption   _vaultPutOption;
-#endif
-    WiFiSetupOption  _wifiSetupOption;
-    SettingsSetupOption _settingsSetupOption;
-#if YANCHY_FEATURE_LEVEL
-    BubbleLevelOption _bubbleLevelOption;
-#endif
-#if YANCHY_FEATURE_TIDES
-    TideOption _tideOption;
-#endif
-    DiceOption _diceOption;
-#if YANCHY_FEATURE_SOLARCOMPASS
-    SolarCompassOption _solarCompassOption;
-#endif
-#if YANCHY_FEATURE_METEO
-    MeteoOption _meteoOption;
-    UpdateMeteoOption _updateMeteoOption;
-#endif
-
-    // Pages and submenus organization
-    const MenuPage _pages[8] = {
-        { // page 0 - principal
-            .items = {
-                &_menuOption,
-                &_watchySubmenu,
-                &_alarmSubmenu,
-                &_driftSubmenu,
-#if YANCHY_FEATURE_QRCODE
-                &_qrSubmenu,
-#endif
-#if YANCHY_FEATURE_VAULT
-                &_vaultSubmenu,
-#endif
-#if YANY_GAME
-                &_gamesSubmenu,
-#endif
-#if YANCHY_FEATURE_METEO
-                &_meteoSubmenu,
-#endif
-                &_timerOption,
-#if YANCHY_FEATURE_SOLARCOMPASS
-                &_solarCompassOption,
-#endif
-#if YANCHY_FEATURE_TRIP
-                &_tripOption,
-#endif
-                &_diceOption,
-#if YANCHY_FEATURE_STEPSGRAPH
-                &_stepsGraphOption,
-#endif
-                &_accelerometerOption,
-#if YANCHY_FEATURE_LEVEL
-                &_bubbleLevelOption,
-#endif
-                &_voltageOption,
-                &_watchfaceOption,
-  //              &_uiOption,
-                &_moonOption,
-                &_sunsetOption,
-#if YANCHY_FEATURE_TIDES
-                &_tideOption,
-#endif
-            }
-        },
-        { // page 1 - Watchy
-            .items = { &_aboutOption, &_uptimeOption, &_ntpOption, &_wifiSetupOption, &_settingsSetupOption, &_rebootOption }
-        },
-        { // page 2 - Alarm
-            .items = { &_alarmSetOption, &_alarmClearOption }
-        },
-        { // page 3 - Drift
-            .items = { &_driftOption, &_driftInfoOption }
-        },
-#if YANCHY_FEATURE_QRCODE
-        { // page 4 - QR Code
-            .items = { &_viewQRCodeOption, &_getQRCodeOption }
-        },
-#endif
-#if YANY_GAME
-        { // page 5 - Games
-            .items = {
-#if YANCHY_FEATURE_GAME_TETRIS
-                &_tetrisOption,
-#endif
-#if YANCHY_FEATURE_GAME_PONG
-                &_pongOption,
-#endif
-#if YANCHY_FEATURE_GAME_SNAKE
-                &_snakeOption,
-#endif
-#if YANCHY_FEATURE_GAME_BREAKOUT
-                &_breakoutOption,
-#endif
-#if YANCHY_FEATURE_GAME_FLAPPY
-                &_flappyOption,
-#endif
-#if YANCHY_FEATURE_GAME_2048
-                &_game2048Option,
-#endif
-#if YANCHY_FEATURE_GAME_SOKOBAN
-                &_sokobanOption,
-#endif
-#if YANCHY_FEATURE_GAME_CONNECT4
-                &_connect4Option,
-#endif
-#if YANCHY_FEATURE_GAME_LIGHTSOUT
-                &_lightsOutOption,
-#endif
-#if YANCHY_FEATURE_GAME_MINESWEEPER
-                &_minesweeperOption,
-#endif
-#if YANCHY_FEATURE_GAME_AWALE
-                &_awaleOption,
-#endif
-#if YANCHY_FEATURE_GAME_BLACKJACK
-                &_blackjackOption,
-#endif
-            }
-        },
-#endif
-#if YANCHY_FEATURE_METEO
-        { // page 6 -  Meteo
-            .items = { &_meteoOption, &_updateMeteoOption }
-      	},
-#endif
-#if YANCHY_FEATURE_VAULT
-        { // page 7 - Vault
-            .items = { &_vaultViewOption, &_vaultPutOption }
-        }
-#endif
-    };
 };
 
 #endif //YANCHY_MENU_H

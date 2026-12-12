@@ -50,96 +50,237 @@ const std::map<uint8_t, std::map<uint8_t, int>> Menu::_buttonMap = {
 };
 
 Menu::Menu(NTP *ntp, BMA423* accelerometer, SmallRTC *smallRTC, Screen *screen, ArduinoNvs *nvs,
-            AlarmHandler *alarmHandler) : _ntpOption(ntp), _accelerometer(accelerometer),
-   _watchySubmenu(">Yanchy...", "Manage system", [this]{ changePage(1); return false; }),
-   _alarmSubmenu(">Alarm...", "Manage alarm", [this]{ changePage(2); return false; }),
-   _driftSubmenu(">Drift...", "Manage drift", [this]{ changePage(3); return false; }),
-   _qrSubmenu(">QR Code...", "View / set QR", [this]{ changePage(4); return false; }),
-   _vaultSubmenu(">Vault...", "View / set text", [this]{ changePage(7); return false; }),
-   _gamesSubmenu(">Games...", "Have some fun", [this]{ changePage(5); return false; }),
-   _meteoSubmenu(">Weather...", "OpenWeatherMap", [this]{ changePage(6); return false; }),
-// Submenu objects always exist; only their menu entries are conditional.
-   _aboutOption(),
-   _uptimeOption(smallRTC, nvs),
-   _rebootOption(smallRTC, nvs),
-   _voltageOption(),
-   _accelerometerOption(accelerometer),
-   _watchfaceOption(screen, nvs),
-   _driftOption(ntp, smallRTC, nvs),
-   _driftInfoOption(nvs),
- //  _uiOption(),
-   _sunsetOption(),
-   _moonOption(),
-#if YANCHY_FEATURE_STEPSGRAPH
-   _stepsGraphOption(),
-#endif
-   _alarmSetOption(alarmHandler, nvs),
-   _alarmClearOption(nvs),
-   _timerOption(smallRTC),
-#if YANCHY_FEATURE_TRIP
-   _tripOption(smallRTC, accelerometer),
-#endif
-#if YANCHY_FEATURE_GAME_TETRIS
-   _tetrisOption(nvs),
-#endif
-#if YANCHY_FEATURE_GAME_PONG
-   _pongOption(),
-#endif
-#if YANCHY_FEATURE_GAME_BREAKOUT
-   _breakoutOption(),
-#endif
-#if YANCHY_FEATURE_GAME_FLAPPY
-   _flappyOption(),
-#endif
-#if YANCHY_FEATURE_GAME_2048
-   _game2048Option(nvs),
-#endif
-#if YANCHY_FEATURE_GAME_SOKOBAN
-   _sokobanOption(nvs),
-#endif
-#if YANCHY_FEATURE_GAME_CONNECT4
-   _connect4Option(nvs),
-#endif
-#if YANCHY_FEATURE_GAME_LIGHTSOUT
-   _lightsOutOption(nvs),
-#endif
-#if YANCHY_FEATURE_GAME_MINESWEEPER
-   _minesweeperOption(nvs),
-#endif
-#if YANCHY_FEATURE_GAME_AWALE
-   _awaleOption(nvs),
-#endif
-#if YANCHY_FEATURE_GAME_BLACKJACK
-   _blackjackOption(nvs),
-#endif
-#if YANCHY_FEATURE_GAME_SNAKE
-   _snakeOption(),
-#endif
+            AlarmHandler *alarmHandler) : _accelerometer(accelerometer) {
+    buildMenu(ntp, accelerometer, smallRTC, screen, nvs, alarmHandler);
+}
+
+// Lot 4b: eager registry. Every option is created here and owned by _options;
+// _pages then holds raw pointers into them. Adding an option = one make_unique
+// line + one page entry. Page indices are positional (same layout as the former
+// _pages[8] array), so a disabled feature shifts the pages that follow it.
+void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen *screen,
+                     ArduinoNvs *nvs, AlarmHandler *alarmHandler) {
+    // Own the option and return the raw pointer used by the pages.
+    auto add = [this](std::unique_ptr<AbstractOption> option) -> AbstractOption* {
+        AbstractOption* raw = option.get();
+        _options.push_back(std::move(option));
+        return raw;
+    };
+
+    // Main entry point and submenus.
+    // Submenu objects always exist; only their menu entries are conditional.
+    AbstractOption* menuOption = add(std::make_unique<MenuOption>());
+    AbstractOption* watchySubmenu = add(std::make_unique<SubMenuOption>(">Yanchy...", "Manage system",
+            [this]{ changePage(1); return false; }));
+    AbstractOption* alarmSubmenu = add(std::make_unique<SubMenuOption>(">Alarm...", "Manage alarm",
+            [this]{ changePage(2); return false; }));
+    AbstractOption* driftSubmenu = add(std::make_unique<SubMenuOption>(">Drift...", "Manage drift",
+            [this]{ changePage(3); return false; }));
 #if YANCHY_FEATURE_QRCODE
-   _viewQRCodeOption(nvs),
-   _getQRCodeOption(nvs),
+    AbstractOption* qrSubmenu = add(std::make_unique<SubMenuOption>(">QR Code...", "View / set QR",
+            [this]{ changePage(4); return false; }));
 #endif
 #if YANCHY_FEATURE_VAULT
-   _vaultViewOption(nvs),
-   _vaultPutOption(nvs),
+    AbstractOption* vaultSubmenu = add(std::make_unique<SubMenuOption>(">Vault...", "View / set text",
+            [this]{ changePage(7); return false; }));
 #endif
-   _wifiSetupOption(),
-   _settingsSetupOption(),
-#if YANCHY_FEATURE_LEVEL
-   _bubbleLevelOption(accelerometer),
-#endif
-#if YANCHY_FEATURE_TIDES
-   _tideOption(),
-#endif
-// Comma-first pattern: the last enabled member must not have a trailing comma.
-   _diceOption()
-#if YANCHY_FEATURE_SOLARCOMPASS
-   ,_solarCompassOption()
+#if YANY_GAME
+    AbstractOption* gamesSubmenu = add(std::make_unique<SubMenuOption>(">Games...", "Have some fun",
+            [this]{ changePage(5); return false; }));
 #endif
 #if YANCHY_FEATURE_METEO
-   ,_meteoOption(),_updateMeteoOption()
+    AbstractOption* meteoSubmenu = add(std::make_unique<SubMenuOption>(">Weather...", "OpenWeatherMap",
+            [this]{ changePage(6); return false; }));
 #endif
-{
+
+    // Individual options
+    AbstractOption* aboutOption = add(std::make_unique<AboutOption>());
+    AbstractOption* uptimeOption = add(std::make_unique<UptimeOption>(smallRTC, nvs));
+    AbstractOption* rebootOption = add(std::make_unique<RebootOption>(smallRTC, nvs));
+    AbstractOption* voltageOption = add(std::make_unique<VoltageOption>());
+    AbstractOption* accelerometerOption = add(std::make_unique<AccelerometerOption>(accelerometer));
+    AbstractOption* watchfaceOption = add(std::make_unique<WatchfaceOption>(screen, nvs));
+    AbstractOption* ntpOption = add(std::make_unique<NTPOption>(ntp));
+    AbstractOption* driftOption = add(std::make_unique<DriftOption>(ntp, smallRTC, nvs));
+    AbstractOption* driftInfoOption = add(std::make_unique<DriftInfoOption>(nvs));
+    // UiOption: disabled.
+    AbstractOption* sunsetOption = add(std::make_unique<SunsetOption>());
+    AbstractOption* moonOption = add(std::make_unique<MoonOption>());
+#if YANCHY_FEATURE_STEPSGRAPH
+    AbstractOption* stepsGraphOption = add(std::make_unique<StepsGraphOption>());
+#endif
+    AbstractOption* alarmSetOption = add(std::make_unique<AlarmSetOption>(alarmHandler, nvs));
+    AbstractOption* alarmClearOption = add(std::make_unique<AlarmClearOption>(nvs));
+    AbstractOption* timerOption = add(std::make_unique<TimerOption>(smallRTC));
+#if YANCHY_FEATURE_TRIP
+    AbstractOption* tripOption = add(std::make_unique<TripOption>(smallRTC, accelerometer));
+#endif
+#if YANCHY_FEATURE_GAME_TETRIS
+    AbstractOption* tetrisOption = add(std::make_unique<TetrisOption>(nvs));
+#endif
+#if YANCHY_FEATURE_GAME_PONG
+    AbstractOption* pongOption = add(std::make_unique<PongOption>());
+#endif
+#if YANCHY_FEATURE_GAME_SNAKE
+    AbstractOption* snakeOption = add(std::make_unique<SnakeOption>());
+#endif
+#if YANCHY_FEATURE_GAME_BREAKOUT
+    AbstractOption* breakoutOption = add(std::make_unique<BreakoutOption>());
+#endif
+#if YANCHY_FEATURE_GAME_FLAPPY
+    AbstractOption* flappyOption = add(std::make_unique<FlappyOption>());
+#endif
+#if YANCHY_FEATURE_GAME_2048
+    AbstractOption* game2048Option = add(std::make_unique<Game2048Option>(nvs));
+#endif
+#if YANCHY_FEATURE_GAME_SOKOBAN
+    AbstractOption* sokobanOption = add(std::make_unique<SokobanOption>(nvs));
+#endif
+#if YANCHY_FEATURE_GAME_CONNECT4
+    AbstractOption* connect4Option = add(std::make_unique<Connect4Option>(nvs));
+#endif
+#if YANCHY_FEATURE_GAME_LIGHTSOUT
+    AbstractOption* lightsOutOption = add(std::make_unique<LightsOutOption>(nvs));
+#endif
+#if YANCHY_FEATURE_GAME_MINESWEEPER
+    AbstractOption* minesweeperOption = add(std::make_unique<MinesweeperOption>(nvs));
+#endif
+#if YANCHY_FEATURE_GAME_AWALE
+    AbstractOption* awaleOption = add(std::make_unique<AwaleOption>(nvs));
+#endif
+#if YANCHY_FEATURE_GAME_BLACKJACK
+    AbstractOption* blackjackOption = add(std::make_unique<BlackjackOption>(nvs));
+#endif
+#if YANCHY_FEATURE_QRCODE
+    AbstractOption* viewQRCodeOption = add(std::make_unique<ViewQRCodeOption>(nvs));
+    AbstractOption* getQRCodeOption = add(std::make_unique<GetQRCodeOption>(nvs));
+#endif
+#if YANCHY_FEATURE_VAULT
+    AbstractOption* vaultViewOption = add(std::make_unique<VaultViewOption>(nvs));
+    AbstractOption* vaultPutOption = add(std::make_unique<VaultPutOption>(nvs));
+#endif
+    AbstractOption* wifiSetupOption = add(std::make_unique<WiFiSetupOption>());
+    AbstractOption* settingsSetupOption = add(std::make_unique<SettingsSetupOption>());
+#if YANCHY_FEATURE_LEVEL
+    AbstractOption* bubbleLevelOption = add(std::make_unique<BubbleLevelOption>(accelerometer));
+#endif
+#if YANCHY_FEATURE_TIDES
+    AbstractOption* tideOption = add(std::make_unique<TideOption>());
+#endif
+    AbstractOption* diceOption = add(std::make_unique<DiceOption>());
+#if YANCHY_FEATURE_SOLARCOMPASS
+    AbstractOption* solarCompassOption = add(std::make_unique<SolarCompassOption>());
+#endif
+#if YANCHY_FEATURE_METEO
+    AbstractOption* meteoOption = add(std::make_unique<MeteoOption>());
+    AbstractOption* updateMeteoOption = add(std::make_unique<UpdateMeteoOption>());
+#endif
+
+    // Pages and submenus organization (positional indices, as before).
+    _pages.push_back({ // page 0 - principal
+        { menuOption, watchySubmenu, alarmSubmenu, driftSubmenu,
+#if YANCHY_FEATURE_QRCODE
+          qrSubmenu,
+#endif
+#if YANCHY_FEATURE_VAULT
+          vaultSubmenu,
+#endif
+#if YANY_GAME
+          gamesSubmenu,
+#endif
+#if YANCHY_FEATURE_METEO
+          meteoSubmenu,
+#endif
+          timerOption,
+#if YANCHY_FEATURE_SOLARCOMPASS
+          solarCompassOption,
+#endif
+#if YANCHY_FEATURE_TRIP
+          tripOption,
+#endif
+          diceOption,
+#if YANCHY_FEATURE_STEPSGRAPH
+          stepsGraphOption,
+#endif
+          accelerometerOption,
+#if YANCHY_FEATURE_LEVEL
+          bubbleLevelOption,
+#endif
+          voltageOption,
+          watchfaceOption,
+          moonOption,
+          sunsetOption,
+#if YANCHY_FEATURE_TIDES
+          tideOption,
+#endif
+        }
+    });
+    _pages.push_back({ // page 1 - Watchy
+        { aboutOption, uptimeOption, ntpOption, wifiSetupOption, settingsSetupOption, rebootOption }
+    });
+    _pages.push_back({ // page 2 - Alarm
+        { alarmSetOption, alarmClearOption }
+    });
+    _pages.push_back({ // page 3 - Drift
+        { driftOption, driftInfoOption }
+    });
+#if YANCHY_FEATURE_QRCODE
+    _pages.push_back({ // page 4 - QR Code
+        { viewQRCodeOption, getQRCodeOption }
+    });
+#endif
+#if YANY_GAME
+    _pages.push_back({ // page 5 - Games
+        {
+#if YANCHY_FEATURE_GAME_TETRIS
+            tetrisOption,
+#endif
+#if YANCHY_FEATURE_GAME_PONG
+            pongOption,
+#endif
+#if YANCHY_FEATURE_GAME_SNAKE
+            snakeOption,
+#endif
+#if YANCHY_FEATURE_GAME_BREAKOUT
+            breakoutOption,
+#endif
+#if YANCHY_FEATURE_GAME_FLAPPY
+            flappyOption,
+#endif
+#if YANCHY_FEATURE_GAME_2048
+            game2048Option,
+#endif
+#if YANCHY_FEATURE_GAME_SOKOBAN
+            sokobanOption,
+#endif
+#if YANCHY_FEATURE_GAME_CONNECT4
+            connect4Option,
+#endif
+#if YANCHY_FEATURE_GAME_LIGHTSOUT
+            lightsOutOption,
+#endif
+#if YANCHY_FEATURE_GAME_MINESWEEPER
+            minesweeperOption,
+#endif
+#if YANCHY_FEATURE_GAME_AWALE
+            awaleOption,
+#endif
+#if YANCHY_FEATURE_GAME_BLACKJACK
+            blackjackOption,
+#endif
+        }
+    });
+#endif
+#if YANCHY_FEATURE_METEO
+    _pages.push_back({ // page 6 - Meteo
+        { meteoOption, updateMeteoOption }
+    });
+#endif
+#if YANCHY_FEATURE_VAULT
+    _pages.push_back({ // page 7 - Vault
+        { vaultViewOption, vaultPutOption }
+    });
+#endif
 }
 
 void Menu::handleButtonPress(uint64_t wakeupBit) {
@@ -192,53 +333,20 @@ void Menu::pressNext()   { nextOption(); }
 void Menu::pressPrev()   { prevOption(); }
 
 bool Menu::tick(uint32_t elapsedMs) {
-#if YANY_GAME
-    // Only one game active at a time.
-#if YANCHY_FEATURE_GAME_TETRIS
-    if (_tetrisOption.tick(elapsedMs)) return true;
-#endif
-#if YANCHY_FEATURE_GAME_PONG
-    if (_pongOption.tick(elapsedMs)) return true;
-#endif
-#if YANCHY_FEATURE_GAME_SNAKE
-    if (_snakeOption.tick(elapsedMs)) return true;
-#endif
-#if YANCHY_FEATURE_GAME_BREAKOUT
-    if (_breakoutOption.tick(elapsedMs)) return true;
-#endif
-#if YANCHY_FEATURE_GAME_FLAPPY
-    if (_flappyOption.tick(elapsedMs)) return true;
-#endif
-#endif
-
+    // Lot 4b: drive games through the AbstractOption virtuals (lot 4a hooks).
+    // Only the real-time games override tick(); every other option returns
+    // false, so this is a no-op when built without games.
+    for (auto& option : _options) {
+        if (option->tick(elapsedMs)) return true;
+    }
     return false;
 }
 
 bool Menu::onPrevNextPressed() {
-#if YANCHY_FEATURE_GAME_TETRIS
-    if (_tetrisOption.onPrevNextPressed()) return true;
-#endif
-#if YANCHY_FEATURE_GAME_2048
-    if (_game2048Option.onPrevNextPressed()) return true;
-#endif
-#if YANCHY_FEATURE_GAME_SOKOBAN
-    if (_sokobanOption.onPrevNextPressed()) return true;
-#endif
-#if YANCHY_FEATURE_GAME_CONNECT4
-    if (_connect4Option.onPrevNextPressed()) return true;
-#endif
-#if YANCHY_FEATURE_GAME_LIGHTSOUT
-    if (_lightsOutOption.onPrevNextPressed()) return true;
-#endif
-#if YANCHY_FEATURE_GAME_MINESWEEPER
-    if (_minesweeperOption.onPrevNextPressed()) return true;
-#endif
-#if YANCHY_FEATURE_GAME_AWALE
-    if (_awaleOption.onPrevNextPressed()) return true;
-#endif
-#if YANCHY_FEATURE_GAME_BLACKJACK
-    if (_blackjackOption.onPrevNextPressed()) return true;
-#endif
+    // Lot 4b: virtual dispatch; only the drop/chord games override it.
+    for (auto& option : _options) {
+        if (option->onPrevNextPressed()) return true;
+    }
     return false;
 }
 
@@ -249,13 +357,10 @@ static_assert(static_cast<int>(SokobanOption::CHORD_UNDO) == static_cast<int>(Mi
 #endif
 
 bool Menu::onSelectChord(uint8_t chord) {
-    (void)chord;
-#if YANCHY_FEATURE_GAME_SOKOBAN
-    if (_sokobanOption.onSelectChord(chord)) return true;
-#endif
-#if YANCHY_FEATURE_GAME_MINESWEEPER
-    if (_minesweeperOption.onSelectChord(chord)) return true;
-#endif
+    // Lot 4b: virtual dispatch; only Sokoban / Minesweeper override it.
+    for (auto& option : _options) {
+        if (option->onSelectChord(chord)) return true;
+    }
     return false;
 }
 
