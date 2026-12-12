@@ -1,0 +1,37 @@
+# clang-format configuration for the Yanchy repository.
+#
+# The codebase uses 4-space indentation and pointers attached to the type
+# (e.g. `Adafruit_GFX* display`). This file keeps clang-format (used by the
+# pi-cpp-lsp extension on every edit) from reformatting files into an
+# unrelated style.
+#
+# BasedOnStyle is None on purpose: the repository's hand-tuned layout
+# (include order, nested-map formatting, brace placement) must be preserved
+# exactly. Only indentation and pointer alignment are enforced, so running
+# clang-format on an existing file produces no diff.
+
+BasedOnStyle: None
+
+# --- Indentation: 4 spaces ---
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+AccessModifierOffset: -4
+
+# --- Pointers attached to the type: `Adafruit_GFX* display` ---
+DerivePointerAlignment: false
+PointerAlignment: Left
+
+# --- Preserve the existing layout ---
+ColumnLimit: 0
+SortIncludes: false
+ReflowComments: false
+FixNamespaceComments: false
+BreakBeforeBraces: Attach
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: false
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: false
+IndentCaseLabels: false
+SpaceAfterCStyleCast: false
+Cpp11BracedListStyle: true

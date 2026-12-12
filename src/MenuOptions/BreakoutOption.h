@@ -47,7 +47,7 @@ public:
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
     // One physics step. Returns true if the state changed.
-    bool tick(uint32_t elapsedMs = 0);
+    bool tick(uint32_t elapsedMs = 0) override;
 
     static bool isRunning();
     static bool isActive();

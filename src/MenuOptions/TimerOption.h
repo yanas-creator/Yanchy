@@ -38,15 +38,10 @@ public:
     void onBackButtonPressed() override;
     void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) override;
 
-    // Call once per wake-up to detect the timer ending (vibration).
-    // Also called from drawMenuEntry: without an external call, the timer is
-    // only monitored while the Timer screen is displayed and selected.
-    void tick();
-
     static bool isRunning();
 
     // true  : leaving the menu (Back) stops the timer (original behavior)
-    // false : the timer continues in the background (tick() must then be called)
+    // false : the timer continues in the background
     static constexpr bool STOP_ON_BACK = true;
 
 private:

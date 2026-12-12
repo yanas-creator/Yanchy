@@ -54,7 +54,7 @@ public:
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
     // Simultaneous Prev+Next press: cursor one row down.
-    bool onPrevNextPressed();
+    bool onPrevNextPressed() override;
 
     // Simultaneous presses with Select. Same values as SokobanOption::Chord
     // (Prev+Select = 1, Next+Select = 2): dispatch happens in Menu.
@@ -62,7 +62,7 @@ public:
         CHORD_FLAG = 1,   // Prev + Select
         CHORD_UP   = 2    // Next + Select
     };
-    bool onSelectChord(uint8_t chord);
+    bool onSelectChord(uint8_t chord) override;
 
     static bool isRunning();
     static bool isActive();

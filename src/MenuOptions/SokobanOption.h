@@ -50,14 +50,14 @@ public:
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
     // Simultaneous Prev+Next press: move down.
-    bool onPrevNextPressed();
+    bool onPrevNextPressed() override;
 
     // Simultaneous presses with Select: CHORD_UNDO = Prev+Select, CHORD_RESTART = Next+Select.
     enum Chord : uint8_t {
         CHORD_UNDO    = 1,
         CHORD_RESTART = 2
     };
-    bool onSelectChord(uint8_t chord);
+    bool onSelectChord(uint8_t chord) override;
 
     static bool isRunning();
     static bool isActive();

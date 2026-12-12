@@ -48,7 +48,7 @@ public:
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
     // Simultaneous Prev+Next press: slide down.
-    bool onPrevNextPressed();
+    bool onPrevNextPressed() override;
 
     static bool isRunning();
     static bool isActive();

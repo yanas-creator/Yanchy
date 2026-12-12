@@ -41,7 +41,7 @@ public:
                        int16_t y,
                        bool selected) override;
 
-    bool tick(uint32_t elapsedMs = 0);
+    bool tick(uint32_t elapsedMs = 0) override;
 
     static bool isRunning();
     static bool isActive();

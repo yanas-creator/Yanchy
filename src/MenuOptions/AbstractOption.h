@@ -21,6 +21,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #ifndef YANCHY_ABSTRACTOPTION_H
 #define YANCHY_ABSTRACTOPTION_H
 
+#include <cstdint>
 #include <string>
 #include <vector>
 #include "StackPage.h"
@@ -43,6 +44,14 @@ public:
     virtual void onPrevButtonPressed() = 0;
     virtual bool onSelectButtonPressed(const StackPage& stackPage) = 0;
     virtual void onBackButtonPressed() = 0;
+
+    // Game hooks (performance plan lot 4a): virtual so Menu can drive games
+    // through AbstractOption* without type-specific members. Defaults are
+    // no-ops; only the game options override them. Each game checks its own
+    // running state internally, so iterating all options is safe.
+    virtual bool tick(uint32_t elapsedMs = 0) { (void)elapsedMs; return false; }
+    virtual bool onPrevNextPressed() { return false; }
+    virtual bool onSelectChord(uint8_t chord) { (void)chord; return false; }
 };
 
 #endif //YANCHY_ABSTRACTOPTION_H

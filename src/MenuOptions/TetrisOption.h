@@ -52,10 +52,10 @@ public:
 
     // Apply gravity for elapsedMs milliseconds.
     // Returns true if the state changed (redraw needed).
-    bool tick(uint32_t elapsedMs = 0);
+    bool tick(uint32_t elapsedMs = 0) override;
 
     // Simultaneous Prev+Next press: instant drop.
-    bool onPrevNextPressed();
+    bool onPrevNextPressed() override;
 
     // True while a game is in progress (not game over).
     static bool isRunning();

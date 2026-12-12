@@ -48,7 +48,7 @@ public:
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
     // One physics step (ball + AI). Returns true if the state changed.
-    bool tick(uint32_t elapsedMs = 0);
+    bool tick(uint32_t elapsedMs = 0) override;
 
     // True while the ball is in play (not waiting for a serve / game over).
     static bool isRunning();

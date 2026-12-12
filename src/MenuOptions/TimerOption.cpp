@@ -125,14 +125,6 @@ void TimerOption::finish() {
     }
 }
 
-void TimerOption::tick() {
-    if (!_running) return;
-
-    const uint32_t remaining = remainingSeconds(readEpoch());
-    ESP_LOGI("Timer", "remaining : %" PRIu32, remaining);
-    if (remaining == 0) finish();
-}
-
 // === Computations and formatting ===
 uint32_t TimerOption::remainingSeconds(uint32_t now) {
     const uint32_t totalSeconds = static_cast<uint32_t>(_minutes) * 60;
