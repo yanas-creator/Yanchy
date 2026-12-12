@@ -54,8 +54,11 @@ before moving to the next.
 
 ### Lot 3 — Footprint (optional)
 
-- [ ] Audit `resources.h`: fonts/images actually used vs embedded
-      (pi-lens project report lists dead weight in `resources/`)
+- [x] Audit `resources.h`: fonts/images actually used vs embedded
+      — done, see `docs/Resources_Audit.md`: 49 of 73 resource families
+      (~310 KB, 78.5% of embedded resources) are dead weight — 45 unused
+      font TTFs + 4 unused images. Deletion not performed yet (lot is
+      optional and destructive); report lists exact source files to remove.
 
 ### Lot 4 — Structural refactor (last, riskiest)
 
