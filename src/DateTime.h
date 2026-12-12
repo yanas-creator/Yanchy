@@ -34,7 +34,10 @@ typedef struct DateTime {
 
     DateTime operator-(const DateTime& other) const
     {
-        DateTime result;
+        // Value-init: only hour/minute are meaningful for a duration, but
+        // leaving the rest uninitialized is UB if the result is ever copied
+        // or inspected (cppcheck uninitStructMember).
+        DateTime result = {};
 
         int16_t hours   = static_cast<int16_t>(hour) - other.hour;
         int16_t minutes = static_cast<int16_t>(minute) - other.minute;

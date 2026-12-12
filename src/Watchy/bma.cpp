@@ -12,6 +12,11 @@ BMA423::BMA423() {
   __writeRegisterFptr  = nullptr;
   __delayCallBlackFptr = nullptr;
   __init               = false;
+  // __IRQ_MASK is read by isTilt()/isDoubleClick() after getINT(); if the
+  // I2C read fails, getINT() leaves it untouched, so zero-init avoids
+  // reading garbage (cppcheck uninitMemberVar).
+  __IRQ_MASK           = 0;
+  __address            = 0;
 }
 
 BMA423::~BMA423() {}

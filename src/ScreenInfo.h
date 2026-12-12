@@ -38,7 +38,7 @@ struct ScreenInfo {
     bool humanInSleep = false;
     float temperature = 0;
     bool menuVisible = false;
-    bool hasAlarm;
+    bool hasAlarm = false;
     AbstractOption* currentOption = nullptr;
 };
 

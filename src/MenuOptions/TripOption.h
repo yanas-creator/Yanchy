@@ -39,7 +39,7 @@ public:
     bool onSelectButtonPressed(const StackPage &stackPage) override;
     void onBackButtonPressed() override;
 
-    void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected);
+    void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) override;
 
     static bool isRunning() { return _running;}
 
