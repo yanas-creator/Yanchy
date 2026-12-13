@@ -67,6 +67,6 @@ generate_variant() {
 generate_variant "Normal" 42 788 90 100
 
 # 2. Condensed, same height (~65 px tall, ~84% width like Roboto Condensed)
-generate_variant "Condensed" 42 788 90 25
+generate_variant "Condensed" 42 560 90 25
 
 echo "Done! The 2 clean fonts are ready in '$OUT_DIR'."

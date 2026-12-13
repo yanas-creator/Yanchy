@@ -59,10 +59,11 @@ void FluxFace::drawTime(const DateTime &time) {
     // Staggered 2x2 grid like the Flux face: the left column (tens digits)
     // is top-aligned in its half, the right column (units digits) is
     // bottom-aligned, so the digits snap into offset positions.
-    drawDigit(time.hour / 10, &RobotoFlex_Condensed42pt7b, 50, 6, false);
+    // Normal digits are ~65px tall, condensed ones ~46px.
+    drawDigit(time.hour / 10, &RobotoFlex_Condensed42pt7b, 50, 8, false);
     drawDigit(time.hour % 10, &RobotoFlex_Normal42pt7b, 150, 96, true);
     drawDigit(time.minute / 10, &RobotoFlex_Normal42pt7b, 50, 104, false);
-    drawDigit(time.minute % 10, &RobotoFlex_Condensed42pt7b, 150, 196, true);
+    drawDigit(time.minute % 10, &RobotoFlex_Condensed42pt7b, 150, 194, true);
 }
 
 void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, int16_t anchor, bool fromBottom) {
