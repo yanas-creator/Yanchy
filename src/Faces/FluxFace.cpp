@@ -77,18 +77,18 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo) {
     snprintf(buffer, sizeof(buffer), "%s %d %s %d", days[wday], day, months[month], 2000 + time.year);
 
     // Black band at the top whose width tracks the battery level.
-    const int16_t bandHeight = 20;
+    const int16_t bandHeight = 24;
     int16_t bandWidth = static_cast<int16_t>((static_cast<uint16_t>(screenInfo.battery) * WatchyDisplay::WIDTH) / 100);
     _display->fillRect(0, 0, bandWidth, bandHeight, GxEPD_BLACK);
 
-    // Date in grey dither, centered in the band (readable on black and white).
-    _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_BOLD_15);
-    _styledDisplay->setTextColor(GREY);
+    // Date in white, centered in the band (readable on the black band).
+    _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_15);
+    _display->setTextColor(GxEPD_WHITE);
     int16_t x, y;
     uint16_t w, h;
-    _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
-    _styledDisplay->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 2);
-    _styledDisplay->print(buffer);
+    _display->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
+    _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 3);
+    _display->print(buffer);
 }
 
 void FluxFace::drawTime(const DateTime &time) {
