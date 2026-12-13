@@ -219,6 +219,6 @@ void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
     // Alarm bell in the bottom right corner, like the default face.
     if (screenInfo.hasAlarm) {
         _display->drawBitmap(WatchyDisplay::WIDTH - BELL_IMAGE_WIDTH - 4, WatchyDisplay::HEIGHT - BELL_IMAGE_HEIGHT - 4,
-                             resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, GxEPD_BLACK);
+                             resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, GxEPD_WHITE);
     }
 }
