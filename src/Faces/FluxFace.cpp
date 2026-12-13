@@ -61,7 +61,7 @@ void FluxFace::drawTime(const DateTime &time) {
     // bottom-aligned, so the digits snap into offset positions.
     // Normal digits are ~86px tall, condensed ones ~61px.
     drawDigit(time.hour / 10, &RobotoFlex_Condensed56pt7b, 70, 20, false);
-    drawDigit(time.hour % 10, &RobotoFlex_Normal56pt7b, 130, 96, true);
+    drawDigit(time.hour % 10, &RobotoFlex_Normal56pt7b, 130, 104, true);
     drawDigit(time.minute / 10, &RobotoFlex_Normal56pt7b, 70, 100, false);
     drawDigit(time.minute % 10, &RobotoFlex_Condensed56pt7b, 130, 184, true);
 }
