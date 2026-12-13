@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # --- Configuration ---
-FONT_SRC="RobotoFlex-VariableFont_GRAD,XOPQ,XTRA,YOPQ,YTAS,YTDE,YTFI,YTLC,YTUC,opsz,slnt,wdth,wght.ttf"
+FONT_SRC="Oxanium.ttf"   # Exact name of the source .ttf file
+FONT_PREFIX="Oxanium"    # Prefix of the generated .h files
 OUT_DIR="./fonts"
 FONTCONVERT="../../.pio/libdeps/esp32dev/Adafruit GFX Library/fontconvert/fontconvert"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,16 +20,11 @@ else
     fi
 fi
 
-# --- Shared settings ---
-OPSZ=8      # Maximal counter opening for a 200x200 screen
-WGHT=750    # Marked weight (readable in 1-bit)
-GRAD=100    # Strengthens the outline without widening the glyphs
-
 # --- Checks ---
 [[ -f "$FONT_SRC" ]] || { echo "Error: '$FONT_SRC' not found." >&2; exit 1; }
 [[ -x "$FONTCONVERT" ]] || { echo "Error: '$FONTCONVERT' not found or not executable." >&2; exit 1; }
-command -v fonttools &> /dev/null || { echo "Error: 'fonttools' not installed." >&2; exit 1; }
 command -v python3 &> /dev/null || { echo "Error: 'python3' not installed." >&2; exit 1; }
+python3 -c "import fontTools" &> /dev/null || { echo "Error: 'fonttools' Python package not installed." >&2; exit 1; }
 
 mkdir -p "$OUT_DIR"
 
@@ -100,40 +96,23 @@ fi
 generate_variant() {
     local NAME="$1"
     local SIZE_PT="$2"
-    local YTFI_VAL="$3"
-    local YOPQ_VAL="$4"
-    local WDTH_VAL="$5"
-    local XTRA_VAL="$6"
-    local SCALE_X="$7"
-    local SCALE_Y="$8"
-    local WGHT_VAL="${9:-$WGHT}"
-    local GRAD_VAL="${10:-$GRAD}"
+    local SCALE_X="$3"
+    local SCALE_Y="$4"
 
-    local INSTANCED_TTF="$TMP_DIR/RobotoFlex_${NAME}_raw.ttf"
-    local CLEAN_TTF="$TMP_DIR/RobotoFlex_${NAME}.ttf"
+    local CLEAN_TTF="$TMP_DIR/${FONT_PREFIX}_${NAME}.ttf"
 
-    echo "Generating RobotoFlex_${NAME} (${SIZE_PT}pt | YTFI=$YTFI_VAL | wdth=$WDTH_VAL | XTRA=$XTRA_VAL | wght=$WGHT_VAL | grad=$GRAD_VAL | sx=$SCALE_X | sy=$SCALE_Y)..."
-    fonttools varLib.instancer "$FONT_SRC" \
-        YTFI="$YTFI_VAL" \
-        YOPQ="$YOPQ_VAL" \
-        opsz="$OPSZ" \
-        wght="$WGHT_VAL" \
-        wdth="$WDTH_VAL" \
-        XTRA="$XTRA_VAL" \
-        GRAD="$GRAD_VAL" \
-        -o "$INSTANCED_TTF"
+    echo "Generating ${FONT_PREFIX}_${NAME} (${SIZE_PT}pt | sx=$SCALE_X | sy=$SCALE_Y)..."
+    python3 "$STRETCHER" "$FONT_SRC" "$CLEAN_TTF" --sx "$SCALE_X" --sy "$SCALE_Y"
 
-    python3 "$STRETCHER" "$INSTANCED_TTF" "$CLEAN_TTF" --sx "$SCALE_X" --sy "$SCALE_Y"
-
-    local OUT_FILE="$OUT_DIR/RobotoFlex_${NAME}_${SIZE_PT}pt.h"
+    local OUT_FILE="$OUT_DIR/${FONT_PREFIX}_${NAME}_${SIZE_PT}pt.h"
     "$FONTCONVERT" "$CLEAN_TTF" "$SIZE_PT" 48 57 > "$OUT_FILE"
     echo " -> $OUT_FILE"
 }
 
-# 1. Large and wide (~90 px tall)
-generate_variant "Normal" 56 788 90 151 603 1.00 1.00
+# 1. Tall and wide variant (stretched to 135% width)
+generate_variant "Normal" 56 1.35 1.00
 
-# 2. Squashed in height and widened, with lighter weight/grade so '5' renders cleanly in 1-bit
-generate_variant "Condensed" 66 680 85 151 603 1.06 0.75 650 25
+# 2. Height-squashed and width-stretched variant (Flux effect)
+generate_variant "Condensed" 66 1.45 0.50
 
 echo "Done! The 2 clean fonts are ready in '$OUT_DIR'."
