@@ -21,16 +21,15 @@ else
     fi
 fi
 
-# --- Réglages communs ---
-OPSZ=8      # Ouverture maximale des contreformes pour écran 200x200
-WGHT=750    # Graisse marquée (bien lisible en 1-bit)
-WDTH=95     # Largeur quasi normale pour garder une bonne assise
-GRAD=100    # Renforce le contour sans élargir le caractère
+# --- Shared settings ---
+OPSZ=8      # Maximal counter opening for a 200x200 screen
+WGHT=750    # Marked weight (readable in 1-bit)
+GRAD=100    # Strengthens the outline without widening the glyphs
 
-# --- Vérifications ---
-[[ -f "$FONT_SRC" ]] || { echo "Erreur : '$FONT_SRC' introuvable." >&2; exit 1; }
-[[ -x "$FONTCONVERT" ]] || { echo "Erreur : '$FONTCONVERT' introuvable ou non exécutable." >&2; exit 1; }
-command -v fonttools &> /dev/null || { echo "Erreur : 'fonttools' non installé." >&2; exit 1; }
+# --- Checks ---
+[[ -f "$FONT_SRC" ]] || { echo "Error: '$FONT_SRC' not found." >&2; exit 1; }
+[[ -x "$FONTCONVERT" ]] || { echo "Error: '$FONTCONVERT' not found or not executable." >&2; exit 1; }
+command -v fonttools &> /dev/null || { echo "Error: 'fonttools' not installed." >&2; exit 1; }
 
 mkdir -p "$OUT_DIR"
 
@@ -43,17 +42,18 @@ generate_variant() {
     local SIZE_PT="$2"
     local YTFI_VAL="$3"
     local YOPQ_VAL="$4"
+    local WDTH_VAL="$5"
 
-    # Le nom du fichier .ttf définit le nom de la police dans le .h
+    # The .ttf file name defines the font symbol name in the .h
     local CLEAN_TTF="$TMP_DIR/RobotoFlex_${NAME}.ttf"
 
-    echo "Génération de RobotoFlex_${NAME} (${SIZE_PT}pt | YTFI=$YTFI_VAL | YOPQ=$YOPQ_VAL)..."
+    echo "Generating RobotoFlex_${NAME} (${SIZE_PT}pt | YTFI=$YTFI_VAL | YOPQ=$YOPQ_VAL | wdth=$WDTH_VAL)..."
     fonttools varLib.instancer "$FONT_SRC" \
         YTFI="$YTFI_VAL" \
         YOPQ="$YOPQ_VAL" \
         opsz="$OPSZ" \
         wght="$WGHT" \
-        wdth="$WDTH" \
+        wdth="$WDTH_VAL" \
         GRAD="$GRAD" \
         -o "$CLEAN_TTF"
 
@@ -62,10 +62,11 @@ generate_variant() {
     echo " -> $OUT_FILE"
 }
 
-# 1. Police haute (~78 px de haut)
-generate_variant "Normal" 42 788 90
+# Both variants share the same height (YTFI/YOPQ); only the width axis differs:
+# 1. Normal width (~65 px tall)
+generate_variant "Normal" 42 788 90 100
 
-# 2. Police condensée en hauteur (~40 px de haut)
-generate_variant "Compact" 32 560 45
+# 2. Condensed, same height (~65 px tall, ~84% width like Roboto Condensed)
+generate_variant "Condensed" 42 788 90 25
 
-echo "Terminé ! Les 2 polices propres sont prêtes dans '$OUT_DIR'."
+echo "Done! The 2 clean fonts are ready in '$OUT_DIR'."
