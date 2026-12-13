@@ -36,7 +36,7 @@ constexpr int16_t CLOCK_AREA_HEIGHT = CLOCK_AREA_BOTTOM - CLOCK_AREA_TOP;
 constexpr int16_t CLOCK_CENTER_Y = CLOCK_AREA_TOP + (CLOCK_AREA_HEIGHT / 2);
 }  // namespace
 
-RTC_DATA_ATTR uint8_t FluxFace::_swapSizes = 0;
+uint8_t FluxFace::_swapSizes = 0;
 
 FluxFace::FluxFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display)
         : AbstractFace(display), _styledDisplay(std::make_unique<GreyStyle>(display)) {
@@ -215,11 +215,11 @@ void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, in
 
 void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
     // White band so the menu stays readable over the digits and the fill.
-    _display->fillRect(0, 148, WatchyDisplay::WIDTH, WatchyDisplay::HEIGHT - 148, GxEPD_WHITE);
+    _display->fillRect(0, 100, WatchyDisplay::WIDTH, WatchyDisplay::HEIGHT - 100, GxEPD_WHITE);
 
     _display->setTextColor(GxEPD_BLACK);
 
-    _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_15);
+    _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
     int16_t x, y;
     uint16_t w, h;
     _display->getTextBounds(screenInfo.title.c_str(), 0, 0, &x, &y, &w, &h);
