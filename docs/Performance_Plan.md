@@ -74,9 +74,13 @@ before moving to the next.
       drive games through the `AbstractOption` virtuals (lot 4a, `f9c89db`);
       `Menu.h` reduced to `AbstractOption.h` + `MenuPage.h` + forward
       declarations (option headers moved to `Menu.cpp`/`Yanchy.cpp`).
-      Lazy instantiation deferred: option objects are light (pointers +
-      strings), heavy game state lives in `RTC_DATA_ATTR` statics — revisit
-      only if profiling justifies it.
+      Lazy instantiation **done** (lot 4c, `742b00c`, v1.7.2): each menu entry
+      stores a factory + a lazy `unique_ptr`; the option object is created on
+      first access (`MenuEntry::get()`). Boot only builds the factories; the
+      ~45 option objects are created when the user reaches them. `tick()` /
+      `onPrevNextPressed()` / `onSelectChord()` instantiate the current item
+      then dispatch only to instantiated options. `RTC_DATA_ATTR` game state
+      untouched. Hardware-tested: menu navigation and games OK.
 
 ## Verification Rules
 
