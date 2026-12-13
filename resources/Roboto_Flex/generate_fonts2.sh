@@ -129,10 +129,10 @@ generate_variant() {
 }
 
 # 1. Large and wide (~90 px tall)
-generate_variant "Normal" 56 788 90 151 603 1.08 1.00
+generate_variant "Normal" 56 788 90 151 603 1.00 1.00
 
 # 2. Squashed in height (~70 px tall) and widened
-generate_variant "Condensed" 66 560 90 151 603 1.08 0.72
+generate_variant "Condensed" 66 560 90 151 603 1.00 0.72
 
 
 echo "Done! The 2 clean fonts are ready in '$OUT_DIR'."
