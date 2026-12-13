@@ -28,9 +28,9 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 // Flux-inspired face (Apple Watch Series 10): giant stacked typography —
 // hours on top, minutes below — in dark ink on a light background, with the
-// digits bleeding off the screen edges. A "flux" fill rises from the bottom
-// as the hour progresses. On e-ink there is no per-second animation, so the
-// fill advances one step per minute instead.
+// digits bleeding off the screen edges. A grey steps progress bar (like the
+// default face's) sits at the bottom, and a black band at the top reflects
+// the battery level with the date in grey dither.
 class FluxFace : public AbstractFace {
 public:
     explicit FluxFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display);
@@ -41,7 +41,7 @@ public:
 private:
     std::unique_ptr<GreyStyle> _styledDisplay;   // for the grey dither flux fill
 
-    void drawFluxFill(uint8_t minute);
+    void drawStepsBar(const ScreenInfo &screenInfo);
     void drawDate(const ScreenInfo &screenInfo);
     void drawTime(const DateTime &time);
     void drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, int16_t anchor, bool fromBottom);

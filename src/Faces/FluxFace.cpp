@@ -44,9 +44,8 @@ void FluxFace::draw(const ScreenInfo &screenInfo) {
     // Light background, like the reference Flux face.
     _display->fillScreen(GxEPD_WHITE);
 
-    // The flux fill is drawn before the digits so the dark ink sits on top.
-    drawFluxFill(screenInfo.time.minute);
     drawTime(screenInfo.time);
+    drawStepsBar(screenInfo);
     drawDate(screenInfo);
 
     if (screenInfo.menuVisible) {
@@ -54,14 +53,15 @@ void FluxFace::draw(const ScreenInfo &screenInfo) {
     }
 }
 
-void FluxFace::drawFluxFill(uint8_t minute) {
-    // Grey dither band rising from the bottom: height tracks the minute of the
-    // current hour (0 -> empty, 59 -> almost full), then resets on the hour.
-    int16_t fillHeight = static_cast<int16_t>((static_cast<uint16_t>(minute) * WatchyDisplay::HEIGHT) / 60);
-    if (fillHeight <= 0) {
-        return;
+void FluxFace::drawStepsBar(const ScreenInfo &screenInfo) {
+    // Horizontal progress bar like the default face's steps bar: outlined
+    // track with a grey dither fill, width tracks steps (capped at 10000).
+    unsigned int barSteps = screenInfo.steps;
+    if (barSteps > 10000) {
+        barSteps = 10000;
     }
-    _styledDisplay->fillRect(0, WatchyDisplay::HEIGHT - fillHeight, WatchyDisplay::WIDTH, fillHeight, GREY);
+    _display->drawRect(35, 192, 50, 5, GxEPD_BLACK);
+    _styledDisplay->fillRect(35, 192, static_cast<int16_t>(barSteps * 50 / 10000), 5, GREY);
 }
 
 void FluxFace::drawDate(const ScreenInfo &screenInfo) {
