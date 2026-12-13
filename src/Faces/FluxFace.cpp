@@ -20,35 +20,19 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 #include "FluxFace.h"
 #include "resources.h"
-#include "Watchy/icons.h"
 #include <cstdio>
-
-namespace {
-// Compact French labels (day 1 = Sunday, month 1-12 per the patched SmallRTC).
-const char *const DAYS[]   = {"DIM.", "LUN.", "MAR.", "MER.", "JEU.", "VEN.", "SAM."};
-const char *const MONTHS[] = {"JAN.", "FÉV.", "MAR.", "AVR.", "MAI.", "JUIN",
-                              "JUIL.", "AOÛT", "SEP.", "OCT.", "NOV.", "DÉC."};
-}
 
 FluxFace::FluxFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display)
         : AbstractFace(display), _styledDisplay(std::make_unique<GreyStyle>(display)) {
 }
 
 void FluxFace::draw(const ScreenInfo &screenInfo) {
-    // The flux fill is drawn first so every other element sits on top of it.
+    // The flux fill is drawn first so the digits sit on top of it.
     drawFluxFill(screenInfo.time.minute);
-
-    drawBattery(screenInfo.battery);
-    drawSteps(screenInfo.steps);
     drawTime(screenInfo.time);
-    drawDate(screenInfo.time);
 
     if (screenInfo.menuVisible) {
-        drawMenuTitle(screenInfo.title);
-        drawMenuDescription(screenInfo.description);
-        if (!screenInfo.description2.empty()) {
-            drawMenuDescription2(screenInfo.description2);
-        }
+        drawMenu(screenInfo);
     }
 }
 
@@ -63,58 +47,47 @@ void FluxFace::drawFluxFill(uint8_t minute) {
 }
 
 void FluxFace::drawTime(const DateTime &time) {
-    char buf[6];
-    std::snprintf(buf, sizeof(buf), "%02d:%02d", time.hour, time.minute);
+    _display->setFont(&resources::ROBOTO_CONDENSED_EXTRABOLD_64);
 
-    _display->setFont(&resources::ROBOTO_CONDENSED_EXTRABOLD_42);
+    char buf[3];
     int16_t x, y;
     uint16_t w, h;
-    _display->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
 
-    // Center horizontally, and place the block slightly above the vertical
-    // middle so the rising fill and the menu text have room below.
-    int16_t tx = static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x;
-    int16_t ty = static_cast<int16_t>(78 - h / 2) - y;
-    drawOutlinedText(buf, tx, ty);
+    // Hours: top block, ink starts at y=2.
+    std::snprintf(buf, sizeof(buf), "%02u", time.hour);
+    _display->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
+    drawOutlinedText(buf, static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 2 - y);
+
+    // Minutes: bottom block, ink starts at y=100.
+    std::snprintf(buf, sizeof(buf), "%02u", time.minute);
+    _display->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
+    drawOutlinedText(buf, static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 100 - y);
 }
 
-void FluxFace::drawDate(const DateTime &time) {
-    if (time.dayOfTheWeek < 1 || time.dayOfTheWeek > 7 || time.month < 1 || time.month > 12) {
-        return;
+void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
+    // Black band so the menu stays readable over the digits and the fill.
+    _display->fillRect(0, 148, WatchyDisplay::WIDTH, WatchyDisplay::HEIGHT - 148, GxEPD_BLACK);
+
+    _display->setTextColor(GxEPD_WHITE);
+
+    _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_15);
+    int16_t x, y;
+    uint16_t w, h;
+    _display->getTextBounds(screenInfo.title.c_str(), 0, 0, &x, &y, &w, &h);
+    _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 152);
+    _display->print(screenInfo.title.c_str());
+
+    _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
+    _display->getTextBounds(screenInfo.description.c_str(), 0, 0, &x, &y, &w, &h);
+    _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 172);
+    _display->print(screenInfo.description.c_str());
+
+    if (!screenInfo.description2.empty()) {
+        _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
+        _display->getTextBounds(screenInfo.description2.c_str(), 0, 0, &x, &y, &w, &h);
+        _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 186);
+        _display->print(screenInfo.description2.c_str());
     }
-    char buf[16];
-    std::snprintf(buf, sizeof(buf), "%s %d %s", DAYS[time.dayOfTheWeek - 1], time.day, MONTHS[time.month - 1]);
-
-    _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
-    int16_t x, y;
-    uint16_t w, h;
-    _display->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
-
-    int16_t tx = static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x;
-    drawOutlinedText(buf, tx, 128);
-}
-
-void FluxFace::drawBattery(const uint8_t &battery) {
-    drawBatteryIcon(8, 8, battery, _display);
-    _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
-    _display->setTextColor(GxEPD_WHITE);
-    _display->setCursor(48, 12);
-    _display->print(String(battery) + "%");
-}
-
-void FluxFace::drawSteps(const unsigned int &steps) {
-    _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
-    _display->setTextColor(GxEPD_WHITE);
-    char buf[12];
-    std::snprintf(buf, sizeof(buf), "%u", steps);
-    int16_t x, y;
-    uint16_t w, h;
-    _display->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
-    // Right-aligned, leaving room for the steps icon on its left.
-    int16_t tx = static_cast<int16_t>(WatchyDisplay::WIDTH - 8 - w);
-    _display->drawBitmap(tx - 22, 8, ICON_STEPS, 19, 23, GxEPD_WHITE);
-    _display->setCursor(tx, 12);
-    _display->print(buf);
 }
 
 void FluxFace::drawOutlinedText(const char *text, int16_t x, int16_t y) {
@@ -132,34 +105,4 @@ void FluxFace::drawOutlinedText(const char *text, int16_t x, int16_t y) {
     _display->setTextColor(GxEPD_WHITE);
     _display->setCursor(x, y);
     _display->print(text);
-}
-
-void FluxFace::drawMenuTitle(const std::string &title) {
-    _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_15);
-    _display->setTextColor(GxEPD_WHITE);
-    int16_t x, y;
-    uint16_t w, h;
-    _display->getTextBounds(title.c_str(), 0, 0, &x, &y, &w, &h);
-    _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 158);
-    _display->print(title.c_str());
-}
-
-void FluxFace::drawMenuDescription(const std::string &description) {
-    _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-    _display->setTextColor(GxEPD_WHITE);
-    int16_t x, y;
-    uint16_t w, h;
-    _display->getTextBounds(description.c_str(), 0, 0, &x, &y, &w, &h);
-    _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 176);
-    _display->print(description.c_str());
-}
-
-void FluxFace::drawMenuDescription2(const std::string &description) {
-    _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
-    _display->setTextColor(GxEPD_WHITE);
-    int16_t x, y;
-    uint16_t w, h;
-    _display->getTextBounds(description.c_str(), 0, 0, &x, &y, &w, &h);
-    _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 190);
-    _display->print(description.c_str());
 }
