@@ -187,9 +187,8 @@ void DefaultFace::drawSteps(const unsigned int &steps) {
 void DefaultFace::drawMenuTitle(const std::string &title) {
     int16_t x, y;
     uint16_t w, h;
-    String text(title.c_str());
     _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
-    _display->getTextBounds(text, 0, 0, &x, &y, &w, &h);
+    _display->getTextBounds(title.c_str(), 0, 0, &x, &y, &w, &h);
     _display->setCursor(static_cast<int16_t>(100-(w/2)), 147);
     _display->setTextColor(GxEPD_BLACK);
     _display->print(title.c_str());
@@ -198,9 +197,8 @@ void DefaultFace::drawMenuTitle(const std::string &title) {
 void DefaultFace::drawMenuDescription(const std::string &description) {
     int16_t x, y;
     uint16_t w, h;
-    String text(description.c_str());
     _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-    _display->getTextBounds(text, 0, 0, &x, &y, &w, &h);
+    _display->getTextBounds(description.c_str(), 0, 0, &x, &y, &w, &h);
     _display->setCursor(static_cast<int16_t>(100-(w/2)), 170);
     _display->setTextColor(GxEPD_BLACK);
     _display->print(description.c_str());
@@ -209,9 +207,8 @@ void DefaultFace::drawMenuDescription(const std::string &description) {
 void DefaultFace::drawMenuDescription2(const std::string &description) {
     int16_t x, y;
     uint16_t w, h;
-    String text(description.c_str());
     _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
-    _display->getTextBounds(text, 0, 0, &x, &y, &w, &h);
+    _display->getTextBounds(description.c_str(), 0, 0, &x, &y, &w, &h);
     _display->setCursor(static_cast<int16_t>(100-(w/2)), 192);
     _display->setTextColor(GxEPD_BLACK);
     _display->print(description.c_str());

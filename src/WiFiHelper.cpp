@@ -17,6 +17,7 @@ You should have received a copy of the GNU General Public License
 along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 */
+#include <string>
 #include <WiFi.h>
 #include "defines.h"
 #include "defines_private.h"
@@ -43,16 +44,16 @@ void WiFiHelper::setNvs(ArduinoNvs *nvs) {
 
 bool WiFiHelper::hasStoredCredentials() {
     if (!s_nvs) return false;
-    String ssid = s_nvs->getString(NVS_KEY_SSID);
-    return ssid.length() > 0;
+    std::string ssid = s_nvs->getString(NVS_KEY_SSID).c_str();
+    return !ssid.empty();
 }
 
 // Returns true if NVS credentials are used, false when falling back to defines_private.h
-static bool loadCredentials(String &ssid, String &pass) {
+static bool loadCredentials(std::string &ssid, std::string &pass) {
     if (s_nvs) {
-        ssid = s_nvs->getString(NVS_KEY_SSID);
-        if (ssid.length() > 0) {
-            pass = s_nvs->getString(NVS_KEY_PASS);
+        ssid = s_nvs->getString(NVS_KEY_SSID).c_str();
+        if (!ssid.empty()) {
+            pass = s_nvs->getString(NVS_KEY_PASS).c_str();
             return true;
         }
     }
@@ -62,21 +63,21 @@ static bool loadCredentials(String &ssid, String &pass) {
 }
 
 bool WiFiHelper::hasCredentials() {
-    String ssid, pass;
+    std::string ssid, pass;
     loadCredentials(ssid, pass);
-    return ssid.length() > 0;
+    return !ssid.empty();
 }
 
-String WiFiHelper::getSsid() {
-    String ssid, pass;
+std::string WiFiHelper::getSsid() {
+    std::string ssid, pass;
     loadCredentials(ssid, pass);
     return ssid;
 }
 
-bool WiFiHelper::saveCredentials(const String &ssid, const String &pass) {
-    if (!s_nvs || ssid.length() == 0) return false;
-    bool ok = s_nvs->setString(NVS_KEY_SSID, ssid);
-    ok = s_nvs->setString(NVS_KEY_PASS, pass) && ok;
+bool WiFiHelper::saveCredentials(const std::string &ssid, const std::string &pass) {
+    if (!s_nvs || ssid.empty()) return false;
+    bool ok = s_nvs->setString(NVS_KEY_SSID, ssid.c_str());
+    ok = s_nvs->setString(NVS_KEY_PASS, pass.c_str()) && ok;
     ESP_LOGI(TAG, "Credentials saved for '%s': %s", ssid.c_str(), ok ? "OK" : "FAIL");
     return ok;
 }
@@ -92,9 +93,9 @@ bool WiFiHelper::connect() {
 
         ESP_LOGI(TAG,"connection attempt...");
 
-        String ssid, pass;
+        std::string ssid, pass;
         bool fromNvs = loadCredentials(ssid, pass);
-        if (ssid.length() == 0) {
+        if (ssid.empty()) {
             ESP_LOGE(TAG,"No WiFi credentials: use the WiFi Setup menu");
             return false;
         }

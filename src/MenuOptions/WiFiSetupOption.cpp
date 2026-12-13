@@ -182,7 +182,7 @@ static String buildPage(const std::vector<ScannedNet> &nets) {
     if (WiFiHelper::hasStoredCredentials()) {
         page += "<br><form action='/forget' method='POST'>"
                 "<button class='forget' type='submit'>Forget saved network (";
-        page += htmlEscape(WiFiHelper::getSsid());
+        page += htmlEscape(String(WiFiHelper::getSsid().c_str()));
         page += ")</button></form>";
     }
     page += FPSTR(HTML_TAIL);
@@ -209,9 +209,9 @@ std::string WiFiSetupOption::getTitle() {
 std::string WiFiSetupOption::getDescription(const StackPage &stackPage) {
     if (!_status.empty()) return _status;
     if (WiFiHelper::hasStoredCredentials()) {
-        String ssid = WiFiHelper::getSsid();
-        if (ssid.length() > 15) ssid = ssid.substring(0, 15);
-        return std::string("Net: ") + ssid.c_str();
+        std::string ssid = WiFiHelper::getSsid();
+        if (ssid.length() > 15) ssid = ssid.substr(0, 15);
+        return std::string("Net: ") + ssid;
     }
     return "AP: Yanchy";
 }
@@ -277,7 +277,7 @@ void WiFiSetupOption::runConfigPortal() {
     WebServer server(80);
     bool saved = false;
     bool forgotten = false;
-    String savedSsid;
+    std::string savedSsid;
 
     // Portal IP (fixed, avoids the 0.0.0.0 bug of client().localIP() on some cores)
     const String apIpStr = "192.168.4.1";
@@ -329,12 +329,12 @@ void WiFiSetupOption::runConfigPortal() {
                         buildMessagePage("Oops", "Invalid network name or password length."));
             return;
         }
-        if (WiFiHelper::saveCredentials(ssid, pass)) {
+        if (WiFiHelper::saveCredentials(ssid.c_str(), pass.c_str())) {
             ESP_LOGI(TAG, "Network '%s' saved", ssid.c_str());
             server.send(200, "text/html",
                         buildMessagePage("OK !", "Saved: <b>" + htmlEscape(ssid) + "</b><br>The watch will now test the connection."));
             saved = true;
-            savedSsid = ssid;
+            savedSsid = ssid.c_str();
         } else {
             server.send(500, "text/html", buildMessagePage("Error", "Could not save to the watch."));
         }
@@ -426,8 +426,8 @@ void WiFiSetupOption::runConfigPortal() {
         ESP_LOGI(TAG, "Connection to '%s': %s", savedSsid.c_str(), ok ? "OK" : "FAIL");
 
         if (ok) {
-            if (savedSsid.length() > 15) savedSsid = savedSsid.substring(0, 15);
-            _status = std::string("OK: ") + savedSsid.c_str();
+            if (savedSsid.length() > 15) savedSsid = savedSsid.substr(0, 15);
+            _status = std::string("OK: ") + savedSsid;
         } else {
             _status = "Connect failed";
         }

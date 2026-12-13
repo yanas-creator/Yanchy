@@ -40,7 +40,7 @@ public:
 
     static float getLatitude();
     static float getLongitude();
-    static String getTimezone();
+    static std::string getTimezone();
     static int getSleepStart();   // hour 0..23
     static int getSleepEnd();     // hour 0..24 (exclusive)
 
@@ -48,7 +48,7 @@ public:
     static bool hasStoredSettings();
 
     static bool saveSettings(float latitude, float longitude,
-                             const String &timezone,
+                             const std::string &timezone,
                              int sleepStart, int sleepEnd);
     static void clearSettings();
 };

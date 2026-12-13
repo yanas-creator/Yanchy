@@ -58,26 +58,26 @@ bool SettingsHelper::hasStoredSettings() {
 
 float SettingsHelper::getLatitude() {
     if (s_nvs && hasStoredSettings()) {
-        String s = s_nvs->getString(NVS_KEY_LAT);
-        if (s.length() > 0) return s.toFloat();
+        std::string s = s_nvs->getString(NVS_KEY_LAT).c_str();
+        if (!s.empty()) return strtof(s.c_str(), nullptr);
     }
     return static_cast<float>(LATITUDE);
 }
 
 float SettingsHelper::getLongitude() {
     if (s_nvs && hasStoredSettings()) {
-        String s = s_nvs->getString(NVS_KEY_LON);
-        if (s.length() > 0) return s.toFloat();
+        std::string s = s_nvs->getString(NVS_KEY_LON).c_str();
+        if (!s.empty()) return strtof(s.c_str(), nullptr);
     }
     return static_cast<float>(LONGITUDE);
 }
 
-String SettingsHelper::getTimezone() {
+std::string SettingsHelper::getTimezone() {
     if (s_nvs && hasStoredSettings()) {
-        String s = s_nvs->getString(NVS_KEY_TZ);
-        if (s.length() > 0) return s;
+        std::string s = s_nvs->getString(NVS_KEY_TZ).c_str();
+        if (!s.empty()) return s;
     }
-    return String(TIMEZONE);
+    return std::string(TIMEZONE);
 }
 
 int SettingsHelper::getSleepStart() {
@@ -97,19 +97,19 @@ int SettingsHelper::getSleepEnd() {
 }
 
 void SettingsHelper::applyTimezone() {
-    String tz = getTimezone();
+    std::string tz = getTimezone();
     setenv("TZ", tz.c_str(), 1);
     tzset();
     ESP_LOGI(TAG, "Timezone applied: %s", tz.c_str());
 }
 
 bool SettingsHelper::saveSettings(float latitude, float longitude,
-                                  const String &timezone,
+                                  const std::string &timezone,
                                   int sleepStart, int sleepEnd) {
     if (!s_nvs) return false;
     if (latitude < -90.0f || latitude > 90.0f) return false;
     if (longitude < -180.0f || longitude > 180.0f) return false;
-    if (timezone.length() == 0 || timezone.length() > 63) return false;
+    if (timezone.empty() || timezone.length() > 63) return false;
     if (sleepStart < 0 || sleepStart > 23) return false;
     if (sleepEnd < 0 || sleepEnd > 24) return false;
 
@@ -119,7 +119,7 @@ bool SettingsHelper::saveSettings(float latitude, float longitude,
 
     bool ok = s_nvs->setString(NVS_KEY_LAT, latBuf);
     ok = s_nvs->setString(NVS_KEY_LON, lonBuf) && ok;
-    ok = s_nvs->setString(NVS_KEY_TZ, timezone) && ok;
+    ok = s_nvs->setString(NVS_KEY_TZ, timezone.c_str()) && ok;
     ok = s_nvs->setInt(NVS_KEY_SLEEP_S,(int32_t) sleepStart) && ok;
     ok = s_nvs->setInt(NVS_KEY_SLEEP_E,(int32_t) sleepEnd) && ok;
     ok = s_nvs->setInt(NVS_KEY_FLAG,(int32_t) 1) && ok;

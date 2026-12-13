@@ -111,9 +111,8 @@ void UwUFace::drawSteps(const unsigned int &steps) {
 void UwUFace::drawMenuTitle(const std::string &title) {
     int16_t x, y;
     uint16_t w, h;
-    String text(title.c_str());
     _display->setFont(&resources::EIGHT_BIT_OPERATOR_PLUS_BOLD_10);
-    _display->getTextBounds(text, 0, 0, &x, &y, &w, &h);
+    _display->getTextBounds(title.c_str(), 0, 0, &x, &y, &w, &h);
 
     _display->setCursor(static_cast<int16_t>(70-(w/2)), 150);
     _display->print(title.c_str());
@@ -122,9 +121,8 @@ void UwUFace::drawMenuTitle(const std::string &title) {
 void UwUFace::drawMenuDescription(const std::string &description) {
     int16_t x, y;
     uint16_t w, h;
-    String text(description.c_str());
     _display->setFont(&resources::EIGHT_BIT_OPERATOR_PLUS_BOLD_6);
-    _display->getTextBounds(text, 0, 0, &x, &y, &w, &h);
+    _display->getTextBounds(description.c_str(), 0, 0, &x, &y, &w, &h);
 
     _display->setCursor(static_cast<int16_t>(70-(w/2)), 180);
     _display->print(description.c_str());
@@ -133,9 +131,8 @@ void UwUFace::drawMenuDescription(const std::string &description) {
 void UwUFace::drawMenuDescription2(const std::string &description) {
     int16_t x, y;
     uint16_t w, h;
-    String text(description.c_str());
     _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
-    _display->getTextBounds(text, 0, 0, &x, &y, &w, &h);
+    _display->getTextBounds(description.c_str(), 0, 0, &x, &y, &w, &h);
 
     _display->setCursor(static_cast<int16_t>(70-(w/2)), 190);
     _display->print(description.c_str());

@@ -82,7 +82,7 @@ static String buildPage() {
     snprintf(lonBuf, sizeof(lonBuf), "%.5f", SettingsHelper::getLongitude());
     snprintf(ssBuf, sizeof(ssBuf), "%d", SettingsHelper::getSleepStart());
     snprintf(seBuf, sizeof(seBuf), "%d", SettingsHelper::getSleepEnd());
-    String tz = htmlEscape(SettingsHelper::getTimezone());
+    String tz = htmlEscape(String(SettingsHelper::getTimezone().c_str()));
 
     String page;
     page.reserve(6000);
@@ -232,7 +232,7 @@ void SettingsSetupOption::runConfigPortal() {
             return;
         }
 
-        if (SettingsHelper::saveSettings(lat, lon, tz, sleepStart, sleepEnd)) {
+        if (SettingsHelper::saveSettings(lat, lon, tz.c_str(), sleepStart, sleepEnd)) {
             SettingsHelper::applyTimezone();
             // Reload the system alarms (SLEEP_START / SLEEP_END)
             yanchy.getAlarmHandler().reloadSystemAlarms();

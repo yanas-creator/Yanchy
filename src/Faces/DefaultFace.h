@@ -21,6 +21,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #ifndef YANCHY_DEFAULTFACE_H
 #define YANCHY_DEFAULTFACE_H
 
+#include <memory>
 #include "AbstractFace.h"
 #include "GreyStyle.h"
 
@@ -33,7 +34,7 @@ public:
     std::string getName() override { return "Default"; };
 
 private:
-    GreyStyle *_styledDisplay; 
+    std::unique_ptr<GreyStyle> _styledDisplay;
     void drawTime(const DateTime &time,bool hasAlarm);
     void drawBattery(const uint8_t &battery);
     void drawSteps(const unsigned int &steps);

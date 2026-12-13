@@ -21,6 +21,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #ifndef YANCHY_WIFIHELPER_H
 #define YANCHY_WIFIHELPER_H
 
+#include <string>
 #include <WiFi.h>
 #include <ArduinoNvs.h>
 #include "defines.h"
@@ -35,9 +36,9 @@ public:
     // Credentials stored via the portal (NVS), otherwise fallback to
     // WIFI_SSID / WIFI_PASS from defines_private.h if defined.
     static bool hasCredentials();
-    static String getSsid();                       // SSID actually used ("" if none)
+    static std::string getSsid();                  // SSID actually used ("" if none)
     static bool hasStoredCredentials();            // true if credentials are stored in NVS
-    static bool saveCredentials(const String &ssid, const String &pass);
+    static bool saveCredentials(const std::string &ssid, const std::string &pass);
     static void clearCredentials();
 
     static bool connect();
