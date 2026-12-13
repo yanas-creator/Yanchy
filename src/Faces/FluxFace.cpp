@@ -45,7 +45,7 @@ void FluxFace::draw(const ScreenInfo &screenInfo) {
     _display->fillScreen(GxEPD_BLACK);
 
     drawTime(screenInfo.time);
-    drawStepsBar(screenInfo);
+    drawStepsFill(screenInfo);
     drawDate(screenInfo);
 
     if (screenInfo.menuVisible) {
@@ -53,15 +53,18 @@ void FluxFace::draw(const ScreenInfo &screenInfo) {
     }
 }
 
-void FluxFace::drawStepsBar(const ScreenInfo &screenInfo) {
-    // Horizontal progress bar like the default face's steps bar: outlined
-    // track with a grey dither fill, width tracks steps (capped at 10000).
+void FluxFace::drawStepsFill(const ScreenInfo &screenInfo) {
+    // Grey dither fill covering the whole screen, height tracks steps
+    // (capped at 10000): 0 steps -> empty, 10000 steps -> full screen.
     unsigned int barSteps = screenInfo.steps;
     if (barSteps > 10000) {
         barSteps = 10000;
     }
-    _display->drawRect(35, 192, 50, 5, GxEPD_WHITE);
-    _styledDisplay->fillRect(35, 192, static_cast<int16_t>(barSteps * 50 / 10000), 5, GREY);
+    int16_t fillHeight = static_cast<int16_t>((static_cast<uint32_t>(barSteps) * WatchyDisplay::HEIGHT) / 10000);
+    if (fillHeight <= 0) {
+        return;
+    }
+    _styledDisplay->fillRect(0, WatchyDisplay::HEIGHT - fillHeight, WatchyDisplay::WIDTH, fillHeight, GREY);
 }
 
 void FluxFace::drawDate(const ScreenInfo &screenInfo) {
@@ -89,7 +92,7 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo) {
     // White band at the top whose width tracks the battery level.
     const int16_t bandHeight = TOP_BAND_HEIGHT;
     int16_t bandWidth = static_cast<int16_t>((static_cast<uint16_t>(screenInfo.battery) * WatchyDisplay::WIDTH) / 100);
-    _styledDisplay->fillRect(0, 0, bandWidth, bandHeight, GxEPD_WHITE);
+    _styledDisplay->fillRect(0, 0, bandWidth, bandHeight, GxEPD_BLACK);
 
     // Date centered in the top band.
     _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
@@ -211,5 +214,11 @@ void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
         _display->getTextBounds(screenInfo.description2.c_str(), 0, 0, &x, &y, &w, &h);
         _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 186);
         _display->print(screenInfo.description2.c_str());
+    }
+
+    // Alarm bell in the bottom right corner, like the default face.
+    if (screenInfo.hasAlarm) {
+        _display->drawBitmap(WatchyDisplay::WIDTH - BELL_IMAGE_WIDTH - 4, WatchyDisplay::HEIGHT - BELL_IMAGE_HEIGHT - 4,
+                             resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, GxEPD_BLACK);
     }
 }
