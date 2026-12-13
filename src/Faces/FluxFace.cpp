@@ -37,6 +37,7 @@ void FluxFace::draw(const ScreenInfo &screenInfo) {
     // The flux fill is drawn before the digits so the dark ink sits on top.
     drawFluxFill(screenInfo.time.minute);
     drawTime(screenInfo.time);
+    drawDate(screenInfo);
 
     if (screenInfo.menuVisible) {
         drawMenu(screenInfo);
@@ -51,6 +52,43 @@ void FluxFace::drawFluxFill(uint8_t minute) {
         return;
     }
     _styledDisplay->fillRect(0, WatchyDisplay::HEIGHT - fillHeight, WatchyDisplay::WIDTH, fillHeight, GREY);
+}
+
+void FluxFace::drawDate(const ScreenInfo &screenInfo) {
+    static const char *days[] = {"Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"};
+    static const char *months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+
+    const DateTime &time = screenInfo.time;
+    int month = time.month - 1;
+    int wday = time.dayOfTheWeek;
+    int day = time.day;
+    // Protection against corrupted RTC values.
+    if (month < 0 || month > 11) {
+        month = 0;
+    }
+    if (wday < 0 || wday > 6) {
+        wday = 0;
+    }
+    if (day < 1 || day > 31) {
+        day = 1;
+    }
+
+    char buffer[24];
+    snprintf(buffer, sizeof(buffer), "%s %d %s %d", days[wday], day, months[month], 2000 + time.year);
+
+    // Black band at the top whose width tracks the battery level.
+    const int16_t bandHeight = 20;
+    int16_t bandWidth = static_cast<int16_t>((static_cast<uint16_t>(screenInfo.battery) * WatchyDisplay::WIDTH) / 100);
+    _display->fillRect(0, 0, bandWidth, bandHeight, GxEPD_BLACK);
+
+    // Date in grey dither, centered in the band (readable on black and white).
+    _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_BOLD_15);
+    _styledDisplay->setTextColor(GREY);
+    int16_t x, y;
+    uint16_t w, h;
+    _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
+    _styledDisplay->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 2);
+    _styledDisplay->print(buffer);
 }
 
 void FluxFace::drawTime(const DateTime &time) {

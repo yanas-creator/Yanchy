@@ -42,6 +42,7 @@ private:
     std::unique_ptr<GreyStyle> _styledDisplay;   // for the grey dither flux fill
 
     void drawFluxFill(uint8_t minute);
+    void drawDate(const ScreenInfo &screenInfo);
     void drawTime(const DateTime &time);
     void drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, int16_t anchor, bool fromBottom);
     void drawMenu(const ScreenInfo &screenInfo);
