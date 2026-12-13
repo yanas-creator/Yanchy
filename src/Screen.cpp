@@ -22,6 +22,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "Faces/DefaultFace.h"
 #include "Faces/UwUFace.h"
 #include "Faces/AnalogFace.h"
+#include "Faces/FluxFace.h"
 #if PRIVATE == 1
 #include "Faces/Private/Include.h"
 #endif
@@ -35,6 +36,9 @@ Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const S
 #endif
     // Added last: do not shift the indices already stored in NVS ("watchface")
     _faces.emplace_back(std::make_unique<AnalogFace>(display));
+    // Flux is appended after AnalogFace for the same reason: existing NVS
+    // watchface indices must not shift.
+    _faces.emplace_back(std::make_unique<FluxFace>(display));
 }
 
 
