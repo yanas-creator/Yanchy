@@ -20,10 +20,28 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #ifndef YANCHY_MENUPAGE_H
 #define YANCHY_MENUPAGE_H
 
+#include <functional>
+#include <memory>
+#include <vector>
 #include "MenuOptions/AbstractOption.h"
 
+// Lot 4c: lazy registry entry. The option object is created on first access
+// (get()) instead of at boot, so options the user never visits cost nothing
+// beyond the factory. Menu owns the entries (in a deque, for stable addresses);
+// MenuPage only holds pointers into them, mirroring the former raw-pointer
+// design.
+struct MenuEntry {
+    std::function<std::unique_ptr<AbstractOption>()> factory;
+    std::unique_ptr<AbstractOption> option;  // null until first get()
+
+    AbstractOption* get() {
+        if (!option) option = factory();
+        return option.get();
+    }
+};
+
 struct MenuPage {
-    std::vector<AbstractOption*> items;
+    std::vector<MenuEntry*> items;
 };
 
 #endif //YANCHY_MENUPAGE_H

@@ -23,6 +23,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <string>
 #include <map>
 #include <vector>
+#include <deque>
 #include <memory>
 #include "MenuOptions/AbstractOption.h"
 #include "MenuPage.h"
@@ -87,9 +88,11 @@ private:
 
     BMA423 *_accelerometer;
 
-    // Lot 4b: eager registry. Every option is owned by Menu and built at
-    // runtime by buildMenu(); _pages holds raw pointers into _options.
-    std::vector<std::unique_ptr<AbstractOption>> _options;
+    // Lot 4c: lazy registry. buildMenu() registers one factory per option in
+    // _entries (deque => stable element addresses); the option object itself is
+    // only created on first access via MenuEntry::get(). _pages holds pointers
+    // into _entries.
+    std::deque<MenuEntry> _entries;
     std::vector<MenuPage> _pages;
 
 };

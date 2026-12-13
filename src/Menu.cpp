@@ -141,127 +141,128 @@ Menu::Menu(NTP *ntp, BMA423* accelerometer, SmallRTC *smallRTC, Screen *screen, 
     buildMenu(ntp, accelerometer, smallRTC, screen, nvs, alarmHandler);
 }
 
-// Lot 4b: eager registry. Every option is created here and owned by _options;
-// _pages then holds raw pointers into them. Adding an option = one make_unique
-// line + one page entry. Page indices are positional (same layout as the former
-// _pages[8] array), so a disabled feature shifts the pages that follow it.
+// Lot 4c: lazy registry. buildMenu() registers one factory per option in
+// _entries; the option object is only created on first access (MenuEntry::get()).
+// _pages holds pointers into _entries. Adding an option = one add() line + one
+// page entry. Page indices are positional (same layout as the former _pages[8]
+// array), so a disabled feature shifts the pages that follow it.
 void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen *screen,
                      ArduinoNvs *nvs, AlarmHandler *alarmHandler) {
-    // Own the option and return the raw pointer used by the pages.
-    auto add = [this](std::unique_ptr<AbstractOption> option) -> AbstractOption* {
-        AbstractOption* raw = option.get();
-        _options.push_back(std::move(option));
-        return raw;
+    // Register a lazy entry: the factory is stored, the option object is only
+    // created on first access. Returns the entry pointer used by the pages.
+    auto add = [this](std::function<std::unique_ptr<AbstractOption>()> factory) -> MenuEntry* {
+        _entries.push_back(MenuEntry{std::move(factory), nullptr});
+        return &_entries.back();
     };
 
     // Submenus. Submenu objects always exist; only their menu entries are
     // conditional. (The former "Menu / Select option" header item was removed:
     // it was a no-op placeholder; isMainOption() now refers to the first real
     // item, so BACK on it hides the menu.)
-    AbstractOption* watchySubmenu = add(std::make_unique<SubMenuOption>(">Yanchy...", "Manage system",
-            [this]{ changePage(1); return false; }));
-    AbstractOption* alarmSubmenu = add(std::make_unique<SubMenuOption>(">Alarm...", "Manage alarm",
-            [this]{ changePage(2); return false; }));
-    AbstractOption* driftSubmenu = add(std::make_unique<SubMenuOption>(">Drift...", "Manage drift",
-            [this]{ changePage(3); return false; }));
+    MenuEntry* watchySubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Yanchy...", "Manage system",
+            [this]{ changePage(1); return false; }); });
+    MenuEntry* alarmSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Alarm...", "Manage alarm",
+            [this]{ changePage(2); return false; }); });
+    MenuEntry* driftSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Drift...", "Manage drift",
+            [this]{ changePage(3); return false; }); });
 #if YANCHY_FEATURE_QRCODE
-    AbstractOption* qrSubmenu = add(std::make_unique<SubMenuOption>(">QR Code...", "View / set QR",
-            [this]{ changePage(4); return false; }));
+    MenuEntry* qrSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">QR Code...", "View / set QR",
+            [this]{ changePage(4); return false; }); });
 #endif
 #if YANCHY_FEATURE_VAULT
-    AbstractOption* vaultSubmenu = add(std::make_unique<SubMenuOption>(">Vault...", "View / set text",
-            [this]{ changePage(7); return false; }));
+    MenuEntry* vaultSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Vault...", "View / set text",
+            [this]{ changePage(7); return false; }); });
 #endif
 #if YANY_GAME
-    AbstractOption* gamesSubmenu = add(std::make_unique<SubMenuOption>(">Games...", "Have some fun",
-            [this]{ changePage(5); return false; }));
+    MenuEntry* gamesSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Games...", "Have some fun",
+            [this]{ changePage(5); return false; }); });
 #endif
 #if YANCHY_FEATURE_METEO
-    AbstractOption* meteoSubmenu = add(std::make_unique<SubMenuOption>(">Weather...", "OpenWeatherMap",
-            [this]{ changePage(6); return false; }));
+    MenuEntry* meteoSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Weather...", "OpenWeatherMap",
+            [this]{ changePage(6); return false; }); });
 #endif
 
     // Individual options
-    AbstractOption* aboutOption = add(std::make_unique<AboutOption>());
-    AbstractOption* uptimeOption = add(std::make_unique<UptimeOption>(smallRTC, nvs));
-    AbstractOption* rebootOption = add(std::make_unique<RebootOption>(smallRTC, nvs));
-    AbstractOption* voltageOption = add(std::make_unique<VoltageOption>());
-    AbstractOption* accelerometerOption = add(std::make_unique<AccelerometerOption>(accelerometer));
-    AbstractOption* watchfaceOption = add(std::make_unique<WatchfaceOption>(screen, nvs));
-    AbstractOption* ntpOption = add(std::make_unique<NTPOption>(ntp));
-    AbstractOption* driftOption = add(std::make_unique<DriftOption>(ntp, smallRTC, nvs));
-    AbstractOption* driftInfoOption = add(std::make_unique<DriftInfoOption>(nvs));
+    MenuEntry* aboutOption = add([]{ return std::make_unique<AboutOption>(); });
+    MenuEntry* uptimeOption = add([smallRTC, nvs]{ return std::make_unique<UptimeOption>(smallRTC, nvs); });
+    MenuEntry* rebootOption = add([smallRTC, nvs]{ return std::make_unique<RebootOption>(smallRTC, nvs); });
+    MenuEntry* voltageOption = add([]{ return std::make_unique<VoltageOption>(); });
+    MenuEntry* accelerometerOption = add([accelerometer]{ return std::make_unique<AccelerometerOption>(accelerometer); });
+    MenuEntry* watchfaceOption = add([screen, nvs]{ return std::make_unique<WatchfaceOption>(screen, nvs); });
+    MenuEntry* ntpOption = add([ntp]{ return std::make_unique<NTPOption>(ntp); });
+    MenuEntry* driftOption = add([ntp, smallRTC, nvs]{ return std::make_unique<DriftOption>(ntp, smallRTC, nvs); });
+    MenuEntry* driftInfoOption = add([nvs]{ return std::make_unique<DriftInfoOption>(nvs); });
     // UiOption: disabled.
-    AbstractOption* sunsetOption = add(std::make_unique<SunsetOption>());
-    AbstractOption* moonOption = add(std::make_unique<MoonOption>());
+    MenuEntry* sunsetOption = add([]{ return std::make_unique<SunsetOption>(); });
+    MenuEntry* moonOption = add([]{ return std::make_unique<MoonOption>(); });
 #if YANCHY_FEATURE_STEPSGRAPH
-    AbstractOption* stepsGraphOption = add(std::make_unique<StepsGraphOption>());
+    MenuEntry* stepsGraphOption = add([]{ return std::make_unique<StepsGraphOption>(); });
 #endif
-    AbstractOption* alarmSetOption = add(std::make_unique<AlarmSetOption>(alarmHandler, nvs));
-    AbstractOption* alarmClearOption = add(std::make_unique<AlarmClearOption>(nvs));
-    AbstractOption* timerOption = add(std::make_unique<TimerOption>(smallRTC));
+    MenuEntry* alarmSetOption = add([alarmHandler, nvs]{ return std::make_unique<AlarmSetOption>(alarmHandler, nvs); });
+    MenuEntry* alarmClearOption = add([nvs]{ return std::make_unique<AlarmClearOption>(nvs); });
+    MenuEntry* timerOption = add([smallRTC]{ return std::make_unique<TimerOption>(smallRTC); });
 #if YANCHY_FEATURE_TRIP
-    AbstractOption* tripOption = add(std::make_unique<TripOption>(smallRTC, accelerometer));
+    MenuEntry* tripOption = add([smallRTC, accelerometer]{ return std::make_unique<TripOption>(smallRTC, accelerometer); });
 #endif
 #if YANCHY_FEATURE_GAME_TETRIS
-    AbstractOption* tetrisOption = add(std::make_unique<TetrisOption>(nvs));
+    MenuEntry* tetrisOption = add([nvs]{ return std::make_unique<TetrisOption>(nvs); });
 #endif
 #if YANCHY_FEATURE_GAME_PONG
-    AbstractOption* pongOption = add(std::make_unique<PongOption>());
+    MenuEntry* pongOption = add([]{ return std::make_unique<PongOption>(); });
 #endif
 #if YANCHY_FEATURE_GAME_SNAKE
-    AbstractOption* snakeOption = add(std::make_unique<SnakeOption>());
+    MenuEntry* snakeOption = add([]{ return std::make_unique<SnakeOption>(); });
 #endif
 #if YANCHY_FEATURE_GAME_BREAKOUT
-    AbstractOption* breakoutOption = add(std::make_unique<BreakoutOption>());
+    MenuEntry* breakoutOption = add([]{ return std::make_unique<BreakoutOption>(); });
 #endif
 #if YANCHY_FEATURE_GAME_FLAPPY
-    AbstractOption* flappyOption = add(std::make_unique<FlappyOption>());
+    MenuEntry* flappyOption = add([]{ return std::make_unique<FlappyOption>(); });
 #endif
 #if YANCHY_FEATURE_GAME_2048
-    AbstractOption* game2048Option = add(std::make_unique<Game2048Option>(nvs));
+    MenuEntry* game2048Option = add([nvs]{ return std::make_unique<Game2048Option>(nvs); });
 #endif
 #if YANCHY_FEATURE_GAME_SOKOBAN
-    AbstractOption* sokobanOption = add(std::make_unique<SokobanOption>(nvs));
+    MenuEntry* sokobanOption = add([nvs]{ return std::make_unique<SokobanOption>(nvs); });
 #endif
 #if YANCHY_FEATURE_GAME_CONNECT4
-    AbstractOption* connect4Option = add(std::make_unique<Connect4Option>(nvs));
+    MenuEntry* connect4Option = add([nvs]{ return std::make_unique<Connect4Option>(nvs); });
 #endif
 #if YANCHY_FEATURE_GAME_LIGHTSOUT
-    AbstractOption* lightsOutOption = add(std::make_unique<LightsOutOption>(nvs));
+    MenuEntry* lightsOutOption = add([nvs]{ return std::make_unique<LightsOutOption>(nvs); });
 #endif
 #if YANCHY_FEATURE_GAME_MINESWEEPER
-    AbstractOption* minesweeperOption = add(std::make_unique<MinesweeperOption>(nvs));
+    MenuEntry* minesweeperOption = add([nvs]{ return std::make_unique<MinesweeperOption>(nvs); });
 #endif
 #if YANCHY_FEATURE_GAME_AWALE
-    AbstractOption* awaleOption = add(std::make_unique<AwaleOption>(nvs));
+    MenuEntry* awaleOption = add([nvs]{ return std::make_unique<AwaleOption>(nvs); });
 #endif
 #if YANCHY_FEATURE_GAME_BLACKJACK
-    AbstractOption* blackjackOption = add(std::make_unique<BlackjackOption>(nvs));
+    MenuEntry* blackjackOption = add([nvs]{ return std::make_unique<BlackjackOption>(nvs); });
 #endif
 #if YANCHY_FEATURE_QRCODE
-    AbstractOption* viewQRCodeOption = add(std::make_unique<ViewQRCodeOption>(nvs));
-    AbstractOption* getQRCodeOption = add(std::make_unique<GetQRCodeOption>(nvs));
+    MenuEntry* viewQRCodeOption = add([nvs]{ return std::make_unique<ViewQRCodeOption>(nvs); });
+    MenuEntry* getQRCodeOption = add([nvs]{ return std::make_unique<GetQRCodeOption>(nvs); });
 #endif
 #if YANCHY_FEATURE_VAULT
-    AbstractOption* vaultViewOption = add(std::make_unique<VaultViewOption>(nvs));
-    AbstractOption* vaultPutOption = add(std::make_unique<VaultPutOption>(nvs));
+    MenuEntry* vaultViewOption = add([nvs]{ return std::make_unique<VaultViewOption>(nvs); });
+    MenuEntry* vaultPutOption = add([nvs]{ return std::make_unique<VaultPutOption>(nvs); });
 #endif
-    AbstractOption* wifiSetupOption = add(std::make_unique<WiFiSetupOption>());
-    AbstractOption* settingsSetupOption = add(std::make_unique<SettingsSetupOption>());
+    MenuEntry* wifiSetupOption = add([]{ return std::make_unique<WiFiSetupOption>(); });
+    MenuEntry* settingsSetupOption = add([]{ return std::make_unique<SettingsSetupOption>(); });
 #if YANCHY_FEATURE_LEVEL
-    AbstractOption* bubbleLevelOption = add(std::make_unique<BubbleLevelOption>(accelerometer));
+    MenuEntry* bubbleLevelOption = add([accelerometer]{ return std::make_unique<BubbleLevelOption>(accelerometer); });
 #endif
 #if YANCHY_FEATURE_TIDES
-    AbstractOption* tideOption = add(std::make_unique<TideOption>());
+    MenuEntry* tideOption = add([]{ return std::make_unique<TideOption>(); });
 #endif
-    AbstractOption* diceOption = add(std::make_unique<DiceOption>());
+    MenuEntry* diceOption = add([]{ return std::make_unique<DiceOption>(); });
 #if YANCHY_FEATURE_SOLARCOMPASS
-    AbstractOption* solarCompassOption = add(std::make_unique<SolarCompassOption>());
+    MenuEntry* solarCompassOption = add([]{ return std::make_unique<SolarCompassOption>(); });
 #endif
 #if YANCHY_FEATURE_METEO
-    AbstractOption* meteoOption = add(std::make_unique<MeteoOption>());
-    AbstractOption* updateMeteoOption = add(std::make_unique<UpdateMeteoOption>());
+    MenuEntry* meteoOption = add([]{ return std::make_unique<MeteoOption>(); });
+    MenuEntry* updateMeteoOption = add([]{ return std::make_unique<UpdateMeteoOption>(); });
 #endif
 
     // Pages and submenus organization (positional indices, as before).
@@ -421,19 +422,26 @@ void Menu::pressNext()   { nextOption(); }
 void Menu::pressPrev()   { prevOption(); }
 
 bool Menu::tick(uint32_t elapsedMs) {
-    // Lot 4b: drive games through the AbstractOption virtuals (lot 4a hooks).
-    // Only the real-time games override tick(); every other option returns
-    // false, so this is a no-op when built without games.
-    for (auto& option : _options) {
-        if (option->tick(elapsedMs)) return true;
+    // Lot 4c: lazy registry. Ensure the current item exists (an active game is
+    // always the current selected item), then dispatch to every instantiated
+    // option. Only the real-time games override tick(); the rest return false.
+    getCurrentItem();
+    for (auto& page : _pages) {
+        for (MenuEntry* entry : page.items) {
+            if (entry->option && entry->option->tick(elapsedMs)) return true;
+        }
     }
     return false;
 }
 
 bool Menu::onPrevNextPressed() {
-    // Lot 4b: virtual dispatch; only the drop/chord games override it.
-    for (auto& option : _options) {
-        if (option->onPrevNextPressed()) return true;
+    // Lot 4c: lazy registry; instantiate the current item (active game) first.
+    // Virtual dispatch; only the drop/chord games override it.
+    getCurrentItem();
+    for (auto& page : _pages) {
+        for (MenuEntry* entry : page.items) {
+            if (entry->option && entry->option->onPrevNextPressed()) return true;
+        }
     }
     return false;
 }
@@ -445,9 +453,13 @@ static_assert(static_cast<int>(SokobanOption::CHORD_UNDO) == static_cast<int>(Mi
 #endif
 
 bool Menu::onSelectChord(uint8_t chord) {
-    // Lot 4b: virtual dispatch; only Sokoban / Minesweeper override it.
-    for (auto& option : _options) {
-        if (option->onSelectChord(chord)) return true;
+    // Lot 4c: lazy registry; instantiate the current item (active game) first.
+    // Virtual dispatch; only Sokoban / Minesweeper override it.
+    getCurrentItem();
+    for (auto& page : _pages) {
+        for (MenuEntry* entry : page.items) {
+            if (entry->option && entry->option->onSelectChord(chord)) return true;
+        }
     }
     return false;
 }
@@ -580,7 +592,8 @@ AbstractOption* Menu::getCurrentItem() {
         getCurrentStackPage().itemIndex = 0;
     }
 
-    return page.items[getCurrentStackPage().itemIndex];
+    // Lot 4c: lazy instantiation — create the option on first access.
+    return page.items[getCurrentStackPage().itemIndex]->get();
 }
 
 StackPage& Menu::getCurrentStackPage() {
