@@ -27,7 +27,10 @@ FluxFace::FluxFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display)
 }
 
 void FluxFace::draw(const ScreenInfo &screenInfo) {
-    // The flux fill is drawn first so the digits sit on top of it.
+    // Light background, like the reference Flux face.
+    _display->fillScreen(GxEPD_WHITE);
+
+    // The flux fill is drawn before the digits so the dark ink sits on top.
     drawFluxFill(screenInfo.time.minute);
     drawTime(screenInfo.time);
 
@@ -48,20 +51,24 @@ void FluxFace::drawFluxFill(uint8_t minute) {
 
 void FluxFace::drawTime(const DateTime &time) {
     _display->setFont(&resources::ROBOTO_CONDENSED_EXTRABOLD_64);
+    _display->setTextColor(GxEPD_BLACK);
 
     char buf[3];
     int16_t x, y;
     uint16_t w, h;
 
-    // Hours: top block, ink starts at y=2.
+    // Hours: top block, ink starts at y=2. The digits are wider than the
+    // screen, so they bleed off the left and right edges like the reference.
     std::snprintf(buf, sizeof(buf), "%02u", time.hour);
     _display->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
-    drawOutlinedText(buf, static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 2 - y);
+    _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 2 - y);
+    _display->print(buf);
 
     // Minutes: bottom block, ink starts at y=100.
     std::snprintf(buf, sizeof(buf), "%02u", time.minute);
     _display->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
-    drawOutlinedText(buf, static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 100 - y);
+    _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 100 - y);
+    _display->print(buf);
 }
 
 void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
@@ -88,21 +95,4 @@ void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
         _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 186);
         _display->print(screenInfo.description2.c_str());
     }
-}
-
-void FluxFace::drawOutlinedText(const char *text, int16_t x, int16_t y) {
-    // Black halo (8 neighbours) first, then the white glyph on top.
-    _display->setTextColor(GxEPD_BLACK);
-    for (int8_t dx = -1; dx <= 1; ++dx) {
-        for (int8_t dy = -1; dy <= 1; ++dy) {
-            if (dx == 0 && dy == 0) {
-                continue;
-            }
-            _display->setCursor(static_cast<int16_t>(x + dx), static_cast<int16_t>(y + dy));
-            _display->print(text);
-        }
-    }
-    _display->setTextColor(GxEPD_WHITE);
-    _display->setCursor(x, y);
-    _display->print(text);
 }
