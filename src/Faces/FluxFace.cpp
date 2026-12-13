@@ -41,8 +41,8 @@ FluxFace::FluxFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display)
 }
 
 void FluxFace::draw(const ScreenInfo &screenInfo) {
-    // Light background, like the reference Flux face.
-    _display->fillScreen(GxEPD_WHITE);
+    // Dark background, inverted Flux face.
+    _display->fillScreen(GxEPD_BLACK);
 
     drawTime(screenInfo.time);
     drawStepsBar(screenInfo);
@@ -60,7 +60,7 @@ void FluxFace::drawStepsBar(const ScreenInfo &screenInfo) {
     if (barSteps > 10000) {
         barSteps = 10000;
     }
-    _display->drawRect(35, 192, 50, 5, GxEPD_BLACK);
+    _display->drawRect(35, 192, 50, 5, GxEPD_WHITE);
     _styledDisplay->fillRect(35, 192, static_cast<int16_t>(barSteps * 50 / 10000), 5, GREY);
 }
 
@@ -86,10 +86,10 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo) {
     char buffer[24];
     snprintf(buffer, sizeof(buffer), "%s %d %s %d", days[wday], day, months[month], 2000 + time.year);
 
-    // Black band at the top whose width tracks the battery level.
+    // White band at the top whose width tracks the battery level.
     const int16_t bandHeight = TOP_BAND_HEIGHT;
     int16_t bandWidth = static_cast<int16_t>((static_cast<uint16_t>(screenInfo.battery) * WatchyDisplay::WIDTH) / 100);
-    _styledDisplay->fillRect(0, 0, bandWidth, bandHeight, GxEPD_BLACK);
+    _styledDisplay->fillRect(0, 0, bandWidth, bandHeight, GxEPD_WHITE);
 
     // Date centered in the top band.
     _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
@@ -102,7 +102,7 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo) {
 }
 
 void FluxFace::drawTime(const DateTime &time) {
-    _display->setTextColor(GxEPD_BLACK);
+    _display->setTextColor(GxEPD_WHITE);
 
     // Measure actual glyph bounds so the 2x2 clock grid is centered horizontally
     // and vertically inside [CLOCK_AREA_TOP, CLOCK_AREA_BOTTOM].
@@ -189,10 +189,10 @@ void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, in
 }
 
 void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
-    // Black band so the menu stays readable over the digits and the fill.
-    _display->fillRect(0, 148, WatchyDisplay::WIDTH, WatchyDisplay::HEIGHT - 148, GxEPD_BLACK);
+    // White band so the menu stays readable over the digits and the fill.
+    _display->fillRect(0, 148, WatchyDisplay::WIDTH, WatchyDisplay::HEIGHT - 148, GxEPD_WHITE);
 
-    _display->setTextColor(GxEPD_WHITE);
+    _display->setTextColor(GxEPD_BLACK);
 
     _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_15);
     int16_t x, y;
