@@ -62,10 +62,10 @@ generate_variant() {
     echo " -> $OUT_FILE"
 }
 
-# 1. Normal width (~80 px tall at 52pt)
-generate_variant "Normal" 52 788 90 100
+# 1. Normal width (~86 px tall at 56pt)
+generate_variant "Normal" 56 788 90 100
 
-# 2. Condensed in height (~71% of normal) and narrow (~57 px tall)
-generate_variant "Condensed" 52 560 90 25
+# 2. Condensed in height (~71% of normal) and narrow (~61 px tall)
+generate_variant "Condensed" 56 560 90 25
 
 echo "Done! The 2 clean fonts are ready in '$OUT_DIR'."
