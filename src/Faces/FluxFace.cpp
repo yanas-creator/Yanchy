@@ -53,22 +53,23 @@ void FluxFace::drawTime(const DateTime &time) {
     _display->setFont(&resources::ROBOTO_CONDENSED_EXTRABOLD_64);
     _display->setTextColor(GxEPD_BLACK);
 
-    char buf[3];
+    // Flux "snap" effect: the two digits of a line are not the same size.
+    // Line 1 (hours) is small/large, line 2 (minutes) is large/small.
+    drawDigit(time.hour / 10, 1, 2);
+    drawDigit(time.hour % 10, 2, 2);
+    drawDigit(time.minute / 10, 2, 100);
+    drawDigit(time.minute % 10, 1, 100);
+}
+
+void FluxFace::drawDigit(uint8_t digit, uint8_t size, int16_t inkTop) {
+    char buf[2] = {static_cast<char>('0' + digit), '\0'};
+    _display->setTextSize(size);
     int16_t x, y;
     uint16_t w, h;
-
-    // Hours: top block, ink starts at y=2. The digits are wider than the
-    // screen, so they bleed off the left and right edges like the reference.
-    std::snprintf(buf, sizeof(buf), "%02u", time.hour);
     _display->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
-    _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 2 - y);
+    _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, inkTop - y);
     _display->print(buf);
-
-    // Minutes: bottom block, ink starts at y=100.
-    std::snprintf(buf, sizeof(buf), "%02u", time.minute);
-    _display->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
-    _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 100 - y);
-    _display->print(buf);
+    _display->setTextSize(1);
 }
 
 void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
