@@ -42,13 +42,14 @@ public:
 private:
     std::unique_ptr<GreyStyle> _styledDisplay;   // for the grey dither flux fill
 
-    // Toggled on every draw so the digit columns swap on each refresh.
-    // RTC memory survives deep sleep, so the swap alternates across wakes.
-    RTC_DATA_ATTR static uint8_t _swapColumns;
+    // Toggled on every draw so the digit sizes swap on each refresh: the
+    // small digits become large and the large ones small. RTC memory survives
+    // deep sleep, so the swap alternates across wakes.
+    RTC_DATA_ATTR static uint8_t _swapSizes;
 
     void drawStepsFill(const ScreenInfo &screenInfo);
     void drawDate(const ScreenInfo &screenInfo, bool hasAlarm);
-    void drawTime(const DateTime &time, bool swapColumns);
+    void drawTime(const DateTime &time, bool swapSizes);
     void drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, int16_t anchor, bool fromBottom);
     void drawMenu(const ScreenInfo &screenInfo);
 };

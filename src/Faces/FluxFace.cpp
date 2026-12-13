@@ -36,7 +36,7 @@ constexpr int16_t CLOCK_AREA_HEIGHT = CLOCK_AREA_BOTTOM - CLOCK_AREA_TOP;
 constexpr int16_t CLOCK_CENTER_Y = CLOCK_AREA_TOP + (CLOCK_AREA_HEIGHT / 2);
 }  // namespace
 
-RTC_DATA_ATTR uint8_t FluxFace::_swapColumns = 0;
+RTC_DATA_ATTR uint8_t FluxFace::_swapSizes = 0;
 
 FluxFace::FluxFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display)
         : AbstractFace(display), _styledDisplay(std::make_unique<GreyStyle>(display)) {
@@ -46,10 +46,10 @@ void FluxFace::draw(const ScreenInfo &screenInfo) {
     // Dark background, inverted Flux face.
     _display->fillScreen(GxEPD_BLACK);
 
-    // Alternate the digit columns on every refresh (RTC memory survives
+    // Alternate the digit sizes on every refresh (RTC memory survives
     // deep sleep, so the swap flips across wakes).
-    _swapColumns = static_cast<uint8_t>(_swapColumns ? 0 : 1);
-    drawTime(screenInfo.time, _swapColumns != 0);
+    _swapSizes = static_cast<uint8_t>(_swapSizes ? 0 : 1);
+    drawTime(screenInfo.time, _swapSizes != 0);
     drawStepsFill(screenInfo);
     drawDate(screenInfo,screenInfo.hasAlarm);
 
@@ -118,27 +118,25 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo, bool hasAlarm) {
 
 }
 
-void FluxFace::drawTime(const DateTime &time, bool swapColumns) {
+void FluxFace::drawTime(const DateTime &time, bool swapSizes) {
     _display->setTextColor(GxEPD_WHITE);
 
-    // Column fonts: the left column pairs a condensed digit on top with a
-    // normal digit below, the right column the other way round. swapColumns
-    // flips which digits (tens vs units) sit in each column so the layout
-    // alternates on every refresh.
-    const GFXfont *leftTopFont = &RobotoFlex_Condensed66pt7b;
-    const GFXfont *leftBottomFont = &RobotoFlex_Normal56pt7b;
-    const GFXfont *rightTopFont = &RobotoFlex_Normal56pt7b;
-    const GFXfont *rightBottomFont = &RobotoFlex_Condensed66pt7b;
+    // Each column keeps its digits (tens on top, units below) and its
+    // position; swapSizes only flips the font sizes: the small digits become
+    // large and the large ones small, so the layout alternates on every
+    // refresh.
+    const GFXfont *smallFont = &RobotoFlex_Condensed66pt7b;
+    const GFXfont *largeFont = &RobotoFlex_Normal56pt7b;
 
-    uint8_t leftTopDigit = swapColumns ? time.hour % 10 : time.hour / 10;
-    uint8_t leftBottomDigit = swapColumns ? time.minute % 10 : time.minute / 10;
-    uint8_t rightTopDigit = swapColumns ? time.hour / 10 : time.hour % 10;
-    uint8_t rightBottomDigit = swapColumns ? time.minute / 10 : time.minute % 10;
+    const GFXfont *leftTopFont = swapSizes ? largeFont : smallFont;
+    const GFXfont *leftBottomFont = swapSizes ? smallFont : largeFont;
+    const GFXfont *rightTopFont = swapSizes ? smallFont : largeFont;
+    const GFXfont *rightBottomFont = swapSizes ? largeFont : smallFont;
 
-    char leftTopCh[2] = {static_cast<char>('0' + leftTopDigit), '\0'};
-    char leftBottomCh[2] = {static_cast<char>('0' + leftBottomDigit), '\0'};
-    char rightTopCh[2] = {static_cast<char>('0' + rightTopDigit), '\0'};
-    char rightBottomCh[2] = {static_cast<char>('0' + rightBottomDigit), '\0'};
+    char leftTopCh[2] = {static_cast<char>('0' + (time.hour / 10)), '\0'};
+    char leftBottomCh[2] = {static_cast<char>('0' + (time.minute / 10)), '\0'};
+    char rightTopCh[2] = {static_cast<char>('0' + (time.hour % 10)), '\0'};
+    char rightBottomCh[2] = {static_cast<char>('0' + (time.minute % 10)), '\0'};
 
     // Measure actual glyph bounds so the 2x2 clock grid is centered horizontally
     // and vertically inside [CLOCK_AREA_TOP, CLOCK_AREA_BOTTOM].
@@ -184,10 +182,10 @@ void FluxFace::drawTime(const DateTime &time, bool swapColumns) {
     int16_t rightTopY = static_cast<int16_t>(clockTop + (totalClockH - rightSpanH) / 2);
     int16_t rightBottomY = static_cast<int16_t>(rightTopY + rightSpanH);
 
-    drawDigit(leftTopDigit, leftTopFont, leftCenterX, leftTopY, false);
-    drawDigit(leftBottomDigit, leftBottomFont, leftCenterX, leftBottomY, true);
-    drawDigit(rightTopDigit, rightTopFont, rightCenterX, rightTopY, false);
-    drawDigit(rightBottomDigit, rightBottomFont, rightCenterX, rightBottomY, true);
+    drawDigit(time.hour / 10, leftTopFont, leftCenterX, leftTopY, false);
+    drawDigit(time.minute / 10, leftBottomFont, leftCenterX, leftBottomY, true);
+    drawDigit(time.hour % 10, rightTopFont, rightCenterX, rightTopY, false);
+    drawDigit(time.minute % 10, rightBottomFont, rightCenterX, rightBottomY, true);
 }
 
 void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, int16_t anchor, bool fromBottom) {
