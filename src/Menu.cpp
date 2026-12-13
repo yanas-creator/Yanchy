@@ -382,7 +382,7 @@ void Menu::handleButtonPress(uint64_t wakeupBit) {
     AccelParser::Orientation orientation = AccelParser::normalizeOrientation(data);
 
     if (gotData && orientation == AccelParser::RIGHT_EDGE) {
-        ESP_LOGE("Menu", "Appui ignoré : montre sur la tranche (RIGHT_EDGE) x=%d y=%d z=%d", data.x, data.y, data.z);
+        ESP_LOGE("Menu", "Press ignored: watch on its edge (RIGHT_EDGE) x=%d y=%d z=%d", data.x, data.y, data.z);
         return;
     }
 
