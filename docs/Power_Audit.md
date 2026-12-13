@@ -139,7 +139,7 @@ connexions (piste 2).
 | # | Piste | Gain estimé | Risque | Effort | État |
 |---|---|---|---|---|---|
 | 1 | **BMA423 : CONTINUOUS @ 200 Hz → LOW_POWER @ 50 Hz** | **~100 µA en continu** (le plus gros gain) | Moyen (précision step detector) | Moyen | **Implémenté + hardware-validated** (`52d77bb`) ✅ |
-| 2 | **Cron meteo : `setSleep(true)` + tx power réduite** | ~100-500 mA·s/jour | Faible (latence connexion) | Faible | **Implémenté + hardware-validated** (`071c285`) ✅ |
+| 2 | **Cron meteo : `setSleep(true)` + tx power réduite** | ~100-500 mA·s/jour | Faible (latence connexion) | Faible | **Partiellement reverté** : modem sleep gardé, tx power remise à 19.5 dBm (15 dBm échoue sur hardware, v1.7.1) |
 | 3 | Refresh e-ink | Négligeable (déjà optimisé) | — | — | — |
 | 4 | WiFi / Serial / logs | Rien (déjà bon) | — | — | — |
 
@@ -150,9 +150,10 @@ continu = ~2.4 mAh/jour = ~16% du budget journalier. **Implémentée et
 hardware-validated** dans `52d77bb` (LOW_POWER_MODE @ 50 Hz) : double-tap
 et comptage de pas vérifiés OK par l'utilisateur.
 
-**La piste 2 (meteo)** est un gain plus modeste mais sans risque sur les
-fonctionnalités. **Implémentée et hardware-validated** dans `071c285`
-(tx power 15 dBm + modem sleep) : WiFi vérifié OK par l'utilisateur.
+**La piste 2 (meteo)** : le modem sleep (`setSleep(true)`) est gardé, mais la
+tx power réduite à 15 dBm (`071c285`) **échoue sur hardware** (connexion
+impossible) — remise à 19.5 dBm dans v1.7.1. Le gain tx power de cette piste
+est donc perdu ; le modem sleep reste.
 
 **Limites de cet audit** : sans mesure physique, les estimations ont une
 marge de ±50%. Un power profiler (PPK2 ~60 €) permettrait de valider la

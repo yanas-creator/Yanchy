@@ -179,7 +179,8 @@ Rules:
 3. Keep `RELEASE` in `platformio.ini` and the latest tag in sync.
 
 History: `v1.5.4` (initial) → `v1.5.5` (games/weather/fonts WIP) → `v1.6.0`
-(English translation) → `v1.7.0` (lot 4 menu registry refactor + perf lots 1-3).
+(English translation) → `v1.7.0` (lot 4 menu registry refactor + perf lots 1-3)
+→ `v1.7.1` (WiFi tx power reverted to 19.5 dBm, 15 dBm unreliable on hardware).
 
 ## Documentation
 
