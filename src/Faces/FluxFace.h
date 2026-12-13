@@ -23,6 +23,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 #include "AbstractFace.h"
 #include "GreyStyle.h"
+#include <Arduino.h>
 #include <memory>
 #include <string>
 
@@ -41,9 +42,13 @@ public:
 private:
     std::unique_ptr<GreyStyle> _styledDisplay;   // for the grey dither flux fill
 
+    // Toggled on every draw so the digit columns swap on each refresh.
+    // RTC memory survives deep sleep, so the swap alternates across wakes.
+    RTC_DATA_ATTR static uint8_t _swapColumns;
+
     void drawStepsFill(const ScreenInfo &screenInfo);
-    void drawDate(const ScreenInfo &screenInfo);
-    void drawTime(const DateTime &time);
+    void drawDate(const ScreenInfo &screenInfo, bool hasAlarm);
+    void drawTime(const DateTime &time, bool swapColumns);
     void drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, int16_t anchor, bool fromBottom);
     void drawMenu(const ScreenInfo &screenInfo);
 };

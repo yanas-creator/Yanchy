@@ -36,6 +36,8 @@ constexpr int16_t CLOCK_AREA_HEIGHT = CLOCK_AREA_BOTTOM - CLOCK_AREA_TOP;
 constexpr int16_t CLOCK_CENTER_Y = CLOCK_AREA_TOP + (CLOCK_AREA_HEIGHT / 2);
 }  // namespace
 
+RTC_DATA_ATTR uint8_t FluxFace::_swapColumns = 0;
+
 FluxFace::FluxFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display)
         : AbstractFace(display), _styledDisplay(std::make_unique<GreyStyle>(display)) {
 }
@@ -44,9 +46,12 @@ void FluxFace::draw(const ScreenInfo &screenInfo) {
     // Dark background, inverted Flux face.
     _display->fillScreen(GxEPD_BLACK);
 
-    drawTime(screenInfo.time);
+    // Alternate the digit columns on every refresh (RTC memory survives
+    // deep sleep, so the swap flips across wakes).
+    _swapColumns = static_cast<uint8_t>(_swapColumns ? 0 : 1);
+    drawTime(screenInfo.time, _swapColumns != 0);
     drawStepsFill(screenInfo);
-    drawDate(screenInfo);
+    drawDate(screenInfo,screenInfo.hasAlarm);
 
     if (screenInfo.menuVisible) {
         drawMenu(screenInfo);
@@ -67,7 +72,7 @@ void FluxFace::drawStepsFill(const ScreenInfo &screenInfo) {
     _styledDisplay->fillRect(0, WatchyDisplay::HEIGHT - fillHeight, WatchyDisplay::WIDTH, fillHeight, GREY);
 }
 
-void FluxFace::drawDate(const ScreenInfo &screenInfo) {
+void FluxFace::drawDate(const ScreenInfo &screenInfo, bool hasAlarm) {
     static const char *days[] = {"Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"};
     static const char *months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
@@ -95,46 +100,65 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo) {
     _styledDisplay->fillRect(0, 0, bandWidth, bandHeight, GxEPD_BLACK);
 
     // Date centered in the top band.
-    _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
+    _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     _styledDisplay->setTextColor(GREY);
     int16_t x, y;
     uint16_t w, h;
     _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
     _styledDisplay->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 18);
     _styledDisplay->print(buffer);
+
+    // Alarm bell in the top right corner.
+    if (hasAlarm) {
+        _styledDisplay->drawBitmap(WatchyDisplay::WIDTH - BELL_IMAGE_WIDTH - 4,  BELL_IMAGE_HEIGHT - 12,
+                             resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, GxEPD_WHITE);
+    }
+
+
+
 }
 
-void FluxFace::drawTime(const DateTime &time) {
+void FluxFace::drawTime(const DateTime &time, bool swapColumns) {
     _display->setTextColor(GxEPD_WHITE);
+
+    // Column fonts: the left column pairs a condensed digit on top with a
+    // normal digit below, the right column the other way round. swapColumns
+    // flips which digits (tens vs units) sit in each column so the layout
+    // alternates on every refresh.
+    const GFXfont *leftTopFont = &RobotoFlex_Condensed66pt7b;
+    const GFXfont *leftBottomFont = &RobotoFlex_Normal56pt7b;
+    const GFXfont *rightTopFont = &RobotoFlex_Normal56pt7b;
+    const GFXfont *rightBottomFont = &RobotoFlex_Condensed66pt7b;
+
+    uint8_t leftTopDigit = swapColumns ? time.hour % 10 : time.hour / 10;
+    uint8_t leftBottomDigit = swapColumns ? time.minute % 10 : time.minute / 10;
+    uint8_t rightTopDigit = swapColumns ? time.hour / 10 : time.hour % 10;
+    uint8_t rightBottomDigit = swapColumns ? time.minute / 10 : time.minute % 10;
+
+    char leftTopCh[2] = {static_cast<char>('0' + leftTopDigit), '\0'};
+    char leftBottomCh[2] = {static_cast<char>('0' + leftBottomDigit), '\0'};
+    char rightTopCh[2] = {static_cast<char>('0' + rightTopDigit), '\0'};
+    char rightBottomCh[2] = {static_cast<char>('0' + rightBottomDigit), '\0'};
 
     // Measure actual glyph bounds so the 2x2 clock grid is centered horizontally
     // and vertically inside [CLOCK_AREA_TOP, CLOCK_AREA_BOTTOM].
-    const GFXfont *hTensFont = &RobotoFlex_Condensed66pt7b;
-    const GFXfont *hUnitsFont = &RobotoFlex_Normal56pt7b;
-    const GFXfont *mTensFont = &RobotoFlex_Normal56pt7b;
-    const GFXfont *mUnitsFont = &RobotoFlex_Condensed66pt7b;
-
-    char hTensCh[2] = {static_cast<char>('0' + (time.hour / 10)), '\0'};
-    char hUnitsCh[2] = {static_cast<char>('0' + (time.hour % 10)), '\0'};
-    char mTensCh[2] = {static_cast<char>('0' + (time.minute / 10)), '\0'};
-    char mUnitsCh[2] = {static_cast<char>('0' + (time.minute % 10)), '\0'};
-
     int16_t bx, by;
-    uint16_t hTensW, hTensH, hUnitsW, hUnitsH, mTensW, mTensH, mUnitsW, mUnitsH;
+    uint16_t leftTopW, leftTopH, leftBottomW, leftBottomH;
+    uint16_t rightTopW, rightTopH, rightBottomW, rightBottomH;
 
-    _display->setFont(hTensFont);
-    _display->getTextBounds(hTensCh, 0, 0, &bx, &by, &hTensW, &hTensH);
-    _display->setFont(hUnitsFont);
-    _display->getTextBounds(hUnitsCh, 0, 0, &bx, &by, &hUnitsW, &hUnitsH);
-    _display->setFont(mTensFont);
-    _display->getTextBounds(mTensCh, 0, 0, &bx, &by, &mTensW, &mTensH);
-    _display->setFont(mUnitsFont);
-    _display->getTextBounds(mUnitsCh, 0, 0, &bx, &by, &mUnitsW, &mUnitsH);
+    _display->setFont(leftTopFont);
+    _display->getTextBounds(leftTopCh, 0, 0, &bx, &by, &leftTopW, &leftTopH);
+    _display->setFont(leftBottomFont);
+    _display->getTextBounds(leftBottomCh, 0, 0, &bx, &by, &leftBottomW, &leftBottomH);
+    _display->setFont(rightTopFont);
+    _display->getTextBounds(rightTopCh, 0, 0, &bx, &by, &rightTopW, &rightTopH);
+    _display->setFont(rightBottomFont);
+    _display->getTextBounds(rightBottomCh, 0, 0, &bx, &by, &rightBottomW, &rightBottomH);
 
     // Center the two columns horizontally around SCREEN_WIDTH / 2.
     const int16_t colGap = 4;
-    int16_t leftColW = static_cast<int16_t>(std::max(hTensW, mTensW));
-    int16_t rightColW = static_cast<int16_t>(std::max(hUnitsW, mUnitsW));
+    int16_t leftColW = static_cast<int16_t>(std::max(leftTopW, leftBottomW));
+    int16_t rightColW = static_cast<int16_t>(std::max(rightTopW, rightBottomW));
     int16_t totalClockW = static_cast<int16_t>(leftColW + colGap + rightColW);
 
     int16_t clockLeft = static_cast<int16_t>((SCREEN_WIDTH - totalClockW) / 2);
@@ -146,8 +170,8 @@ void FluxFace::drawTime(const DateTime &time) {
 
     // Compute total vertical span of the staggered grid so its midpoint sits at CLOCK_CENTER_Y.
     const int16_t staggerOffset = 6;
-    int16_t leftSpanH = static_cast<int16_t>(hTensH + staggerOffset + mTensH);
-    int16_t rightSpanH = static_cast<int16_t>(hUnitsH + staggerOffset + mUnitsH);
+    int16_t leftSpanH = static_cast<int16_t>(leftTopH + staggerOffset + leftBottomH);
+    int16_t rightSpanH = static_cast<int16_t>(rightTopH + staggerOffset + rightBottomH);
     int16_t totalClockH = std::max(leftSpanH, rightSpanH);
 
     int16_t clockTop = static_cast<int16_t>(CLOCK_CENTER_Y - totalClockH / 2);
@@ -155,15 +179,15 @@ void FluxFace::drawTime(const DateTime &time) {
         clockTop = CLOCK_AREA_TOP;
     }
 
-    int16_t hTensTop = clockTop;
-    int16_t mTensBottom = static_cast<int16_t>(hTensTop + leftSpanH);
-    int16_t hUnitsTop = static_cast<int16_t>(clockTop + (totalClockH - rightSpanH) / 2);
-    int16_t mUnitsBottom = static_cast<int16_t>(hUnitsTop + rightSpanH);
+    int16_t leftTopY = clockTop;
+    int16_t leftBottomY = static_cast<int16_t>(leftTopY + leftSpanH);
+    int16_t rightTopY = static_cast<int16_t>(clockTop + (totalClockH - rightSpanH) / 2);
+    int16_t rightBottomY = static_cast<int16_t>(rightTopY + rightSpanH);
 
-    drawDigit(time.hour / 10,   hTensFont,  leftCenterX,  hTensTop,    false);
-    drawDigit(time.hour % 10,   hUnitsFont, rightCenterX, hUnitsTop,   false);
-    drawDigit(time.minute / 10, mTensFont,  leftCenterX,  mTensBottom, true);
-    drawDigit(time.minute % 10, mUnitsFont, rightCenterX, mUnitsBottom, true);
+    drawDigit(leftTopDigit, leftTopFont, leftCenterX, leftTopY, false);
+    drawDigit(leftBottomDigit, leftBottomFont, leftCenterX, leftBottomY, true);
+    drawDigit(rightTopDigit, rightTopFont, rightCenterX, rightTopY, false);
+    drawDigit(rightBottomDigit, rightBottomFont, rightCenterX, rightBottomY, true);
 }
 
 void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, int16_t anchor, bool fromBottom) {
@@ -216,9 +240,4 @@ void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
         _display->print(screenInfo.description2.c_str());
     }
 
-    // Alarm bell in the bottom right corner, like the default face.
-    if (screenInfo.hasAlarm) {
-        _display->drawBitmap(WatchyDisplay::WIDTH - BELL_IMAGE_WIDTH - 4, WatchyDisplay::HEIGHT - BELL_IMAGE_HEIGHT - 4,
-                             resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, GxEPD_WHITE);
-    }
 }
