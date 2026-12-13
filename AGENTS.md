@@ -178,9 +178,37 @@ Rules:
    matters. Tags are annotated (`git tag -a`).
 3. Keep `RELEASE` in `platformio.ini` and the latest tag in sync.
 
+### Automated releases (`install.sh`)
+
+`./install.sh` automates the whole release workflow in one command:
+
+1. **Detects the bump** from the last commit message (conventional commits):
+   - `BREAKING CHANGE` or `feat!:` / `fix!:` / `refactor!:` / `perf!:`
+     (with or without a scope, e.g. `feat(menu)!:`) → **major**
+   - `feat:` or `feat(scope):` → **minor**
+   - everything else (`fix:`, `refactor:`, `perf:`, `docs:`, `chore:`) → **patch**
+2. **Bumps `RELEASE`** in `platformio.ini` and commits it.
+3. **Flashes** the watch (`pio run --target upload`).
+4. **Tags** the flashed commit (`git tag -a vX.Y.Z`) — only after a successful
+   flash, so the tag always marks the firmware actually on the device.
+
+Usage:
+```bash
+./install.sh            # auto-detect the bump from the last commit
+./install.sh patch      # force patch
+./install.sh minor      # force minor
+./install.sh major      # force major
+```
+
+A confirmation prompt (`Release v1.7.2 -> v1.7.3 (patch bump). Flash and tag?
+[Y/n]`) is shown before flashing; the bump can be forced with an argument if
+the detection is wrong. `RELEASE` in `platformio.ini` is the single source of
+truth for the version — never edit the git tag by hand.
+
 History: `v1.5.4` (initial) → `v1.5.5` (games/weather/fonts WIP) → `v1.6.0`
 (English translation) → `v1.7.0` (lot 4 menu registry refactor + perf lots 1-3)
-→ `v1.7.1` (WiFi tx power reverted to 19.5 dBm, 15 dBm unreliable on hardware).
+→ `v1.7.1` (WiFi tx power reverted to 19.5 dBm, 15 dBm unreliable on hardware)
+→ `v1.7.2` (lazy menu instantiation, lot 4c).
 
 ## Documentation
 
