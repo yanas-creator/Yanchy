@@ -43,7 +43,7 @@ private:
 
     void drawFluxFill(uint8_t minute);
     void drawTime(const DateTime &time);
-    void drawDigit(uint8_t digit, uint8_t size, int16_t inkTop);
+    void drawLine(uint8_t d1, uint8_t d2, const GFXfont *f1, const GFXfont *f2, int16_t inkBottom);
     void drawMenu(const ScreenInfo &screenInfo);
 };
 

@@ -50,26 +50,47 @@ void FluxFace::drawFluxFill(uint8_t minute) {
 }
 
 void FluxFace::drawTime(const DateTime &time) {
-    _display->setFont(&resources::ROBOTO_CONDENSED_EXTRABOLD_64);
     _display->setTextColor(GxEPD_BLACK);
 
     // Flux "snap" effect: the two digits of a line are not the same size.
     // Line 1 (hours) is small/large, line 2 (minutes) is large/small.
-    drawDigit(time.hour / 10, 1, 2);
-    drawDigit(time.hour % 10, 2, 2);
-    drawDigit(time.minute / 10, 2, 100);
-    drawDigit(time.minute % 10, 1, 100);
+    // The size contrast comes from two font sizes (48pt vs 64pt), not from
+    // setTextSize(): a 2x scale would make each line 182px tall and the two
+    // stacked lines would not fit the 200px screen.
+    drawLine(time.hour / 10, time.hour % 10,
+             &resources::ROBOTO_CONDENSED_EXTRABOLD_48, &resources::ROBOTO_CONDENSED_EXTRABOLD_64, 96);
+    drawLine(time.minute / 10, time.minute % 10,
+             &resources::ROBOTO_CONDENSED_EXTRABOLD_64, &resources::ROBOTO_CONDENSED_EXTRABOLD_48, 196);
 }
 
-void FluxFace::drawDigit(uint8_t digit, uint8_t size, int16_t inkTop) {
-    char buf[2] = {static_cast<char>('0' + digit), '\0'};
-    _display->setTextSize(size);
-    int16_t x, y;
-    uint16_t w, h;
-    _display->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
-    _display->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, inkTop - y);
-    _display->print(buf);
-    _display->setTextSize(1);
+void FluxFace::drawLine(uint8_t d1, uint8_t d2, const GFXfont *f1, const GFXfont *f2, int16_t inkBottom) {
+    char b1[2] = {static_cast<char>('0' + d1), '\0'};
+    char b2[2] = {static_cast<char>('0' + d2), '\0'};
+
+    // Measure both digits with their own font.
+    _display->setFont(f1);
+    int16_t x1, y1;
+    uint16_t w1, h1;
+    _display->getTextBounds(b1, 0, 0, &x1, &y1, &w1, &h1);
+
+    _display->setFont(f2);
+    int16_t x2, y2;
+    uint16_t w2, h2;
+    _display->getTextBounds(b2, 0, 0, &x2, &y2, &w2, &h2);
+
+    // Pack the two digits side by side (tight 2px gap) and center the pair.
+    const int16_t gap = 2;
+    int16_t totalW = static_cast<int16_t>(w1 + gap + w2);
+    int16_t startX = static_cast<int16_t>((WatchyDisplay::WIDTH - totalW) / 2);
+
+    // Baseline alignment: both ink bottoms sit on inkBottom.
+    _display->setFont(f1);
+    _display->setCursor(static_cast<int16_t>(startX - x1), static_cast<int16_t>(inkBottom - (y1 + h1 - 1)));
+    _display->print(b1);
+
+    _display->setFont(f2);
+    _display->setCursor(static_cast<int16_t>(startX + w1 + gap - x2), static_cast<int16_t>(inkBottom - (y2 + h2 - 1)));
+    _display->print(b2);
 }
 
 void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
