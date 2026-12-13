@@ -20,6 +20,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "DriftOption.h"
 #include "Yanchy.h"
 #include "WiFiHelper.h"
+#include <inttypes.h>
 
 DriftOption::DriftOption(NTP *ntp, SmallRTC *smallRTC, ArduinoNvs *nvs)
     : _ntp(ntp), _smallRTC(smallRTC), _nvs(nvs) {}
@@ -161,7 +162,7 @@ bool DriftOption::onSelectButtonPressed(const StackPage &stackPage) {
         _nvs->setInt("drift_fast", (int32_t)(isFast ? 1 : 0));
         _nvs->setInt("drift_status", (int32_t)0);
         _nvs->setInt("drift_start", (int64_t)0);
-        ESP_LOGI("Drift", "drift saved: %u cs/h, %s",
+        ESP_LOGI("Drift", "drift saved: %" PRIu32 " cs/h, %s",
                  driftCentiseconds, isFast ? "fast" : "slow");
    }
 
