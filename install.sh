@@ -41,7 +41,7 @@ else
 fi
 
 # --- 2. read current version from platformio.ini -------------------------
-CURRENT=$(grep -oE 'RELEASE=v[0-9]+\.[0-9]+\.[0-9]+' platformio.ini | head -1 | cut -d= -f2)
+CURRENT=$(grep -oE 'RELEASE=v[0-9]+\.[0-9]+\.[0-9]+' platformio.ini | head -1 | cut -d= -f2 | sed 's/^v//')
 if [ -z "$CURRENT" ]; then
     echo "ERROR: could not read RELEASE from platformio.ini" >&2
     exit 1
