@@ -51,9 +51,10 @@ void FluxFace::draw(const ScreenInfo &screenInfo) {
     // Dark background, inverted Flux face.
     _display->fillScreen(GxEPD_BLACK);
 
-    // Alternate the digit sizes on every refresh (RTC memory survives
-    // deep sleep, so the swap flips across wakes).
-    _swapSizes = static_cast<uint8_t>(_swapSizes ? 0 : 1);
+    // Cycle the layout phase on every refresh (RTC memory survives deep
+    // sleep, so the phase alternates across wakes): 0 = top/bottom swap,
+    // 1 = left/right swap.
+    _swapSizes = static_cast<uint8_t>((_swapSizes + 1) % 2);
     drawStepsFill(screenInfo);
     drawTime(screenInfo.time, _swapSizes != 0);
     drawDate(screenInfo,screenInfo.hasAlarm);
@@ -127,15 +128,17 @@ void FluxFace::drawTime(const DateTime &time, bool swapSizes) {
     _display->setTextColor(GxEPD_WHITE);
 
     // Each column keeps its digits (tens on top, units below) and its
-    // position. On every refresh the two columns swap styles entirely: the
-    // narrow column (75%) becomes wide (125%) and vice versa, while the
-    // Normal/Condensed sizes flip within each column as well.
+    // position. Two layout phases alternate on every refresh:
+    //  - swapSizes=false: top/bottom swap (sizes flip within each column);
+    //  - swapSizes=true: left/right swap (narrow 75% column becomes wide
+    //    125% and vice versa, sizes flip within each column as well).
     const GFXfont *normalNarrow = &Oxanium_Normal_Narrow56pt7b;
     const GFXfont *condensedNarrow = &Oxanium_Condensed_Narrow66pt7b;
     const GFXfont *normalWide = &Oxanium_Normal_Wide56pt7b;
     const GFXfont *condensedWide = &Oxanium_Condensed_Wide66pt7b;
 
-    // swapSizes=false: left narrow / right wide. swapSizes=true: swapped.
+    // Phase 0 (top/bottom): left narrow, right wide, sizes flipped per column.
+    // Phase 1 (left/right): columns exchange their narrow/wide style.
     const GFXfont *leftTopFont = swapSizes ? normalWide : condensedNarrow;
     const GFXfont *leftBottomFont = swapSizes ? condensedWide : normalWide;
     const GFXfont *rightTopFont = swapSizes ? condensedNarrow : normalWide;
