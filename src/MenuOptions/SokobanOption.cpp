@@ -357,17 +357,18 @@ void SokobanOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
 
 }
 
-// 8x8 worker sprite: cap, face with eyes, torso, arms, legs.
-// Bit 7 of each byte is the leftmost pixel; 0 bits stay white (eyes).
+// 8x8 worker sprite: tall domed cap, face with eyes, torso, boots.
+// Modeled on the elf character (big green cap). Bit 7 of each byte is the
+// leftmost pixel; 0 bits stay white (eyes).
 static const uint8_t kWorkerSprite[8] = {
+    0x3C,  // ..####..  cap crown
     0x7E,  // .######.  cap dome
     0xFF,  // ########  cap brim (full width)
     0x99,  // #..##..#  face + eyes
     0x99,  // #..##..#  face + eyes
     0xFF,  // ########  shoulders
     0x7E,  // .######.  torso
-    0xE7,  // ###..###  legs
-    0xE7,  // ###..###  feet
+    0x66,  // .##..##.  boots
 };
 
 // Worker figure drawn from the 8x8 bitmap above, scaled to the cell size
@@ -483,7 +484,7 @@ void SokobanOption::drawGame(Adafruit_GFX *display) {
     // --- Level solved ---
     if (_won) {
         constexpr int bw = 150;
-        constexpr int bh = 56;
+        constexpr int bh = 66;
         const int bx = (SCREEN_W - bw) / 2;
         const int by = (SCREEN_H - bh) / 2;
         const int cx = SCREEN_W / 2;
@@ -497,6 +498,6 @@ void SokobanOption::drawGame(Adafruit_GFX *display) {
         printCentered(display, last ? "ALL SOLVED !" : "SOLVED !", cx, by + 22);
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
         printCentered(display, last ? "Select: restart at 1" : "Select: next level", cx, by + 40);
-        printCentered(display, "Prev: replay", cx, by + 51);
+        printCentered(display, "Prev: replay", cx, by + 51 +5);
     }
 }
