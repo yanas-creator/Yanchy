@@ -106,7 +106,7 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo, bool hasAlarm) {
     _styledDisplay->fillRect(0, 0, bandWidth, bandHeight, GREY);
 
     // Date centered in the top band.
-    _styledDisplay->setFont(&resources::OXANIUM_10);
+    _styledDisplay->setFont(&resources::OXANIUM_BOLD_10);
     _styledDisplay->setTextColor(GxEPD_WHITE);
     int16_t x, y;
     uint16_t w, h;
@@ -237,7 +237,7 @@ void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
     _styledDisplay->setTextColor(GxEPD_BLACK);
 
     // Title at the top of the box.
-    _styledDisplay->setFont(&resources::OXANIUM_12);
+    _styledDisplay->setFont(&resources::OXANIUM_BOLD_12);
     int16_t x, y;
     uint16_t w, h;
     _styledDisplay->getTextBounds(screenInfo.title.c_str(), 0, 0, &x, &y, &w, &h);
@@ -252,7 +252,7 @@ void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
 
     // Description.
     if (!screenInfo.description.empty()) {
-        _styledDisplay->setFont(&resources::OXANIUM_10);
+        _styledDisplay->setFont(&resources::OXANIUM_BOLD_10);
         _styledDisplay->getTextBounds(screenInfo.description.c_str(), 0, 0, &x, &y, &w, &h);
         _styledDisplay->setCursor(static_cast<int16_t>(100 - (w / 2)), 170);
         _styledDisplay->print(screenInfo.description.c_str());
