@@ -50,8 +50,7 @@ private:
     void drawStepsFill(const ScreenInfo &screenInfo);
     void drawDate(const ScreenInfo &screenInfo, bool hasAlarm);
     void drawTime(const DateTime &time, bool swapSizes);
-    void drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, int16_t anchor, bool fromBottom,
-                   uint8_t scaleX = 100);
+    void drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, int16_t anchor, bool fromBottom);
     void drawMenu(const ScreenInfo &screenInfo);
 };
 

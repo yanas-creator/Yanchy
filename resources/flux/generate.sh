@@ -109,10 +109,17 @@ generate_variant() {
     echo " -> $OUT_FILE"
 }
 
-# 1. Tall and wide variant (stretched to 135% width)
-generate_variant "Normal" 56 1.35 1.00
+# Column scaling factors applied on top of the base Flux stretch:
+# left column compressed to 75%, right column stretched to 125%.
+# Each column swaps between the Normal and Condensed faces on every refresh,
+# so both base fonts need a narrow and a wide variant (4 fonts total).
 
-# 2. Height-squashed and width-stretched variant (Flux effect)
-generate_variant "Condensed" 66 1.45 0.50
+# 1. Normal 56pt (base sx=1.35): narrow = 1.35*0.75, wide = 1.35*1.25
+generate_variant "Normal_Narrow" 56 1.0125 1.00
+generate_variant "Normal_Wide" 56 1.6875 1.00
 
-echo "Done! The 2 clean fonts are ready in '$OUT_DIR'."
+# 2. Condensed 66pt (base sx=1.45, sy=0.50): narrow = 1.45*0.75, wide = 1.45*1.25
+generate_variant "Condensed_Narrow" 66 1.0875 0.50
+generate_variant "Condensed_Wide" 66 1.8125 0.50
+
+echo "Done! The 4 clean fonts are ready in '$OUT_DIR'."
