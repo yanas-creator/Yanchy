@@ -42,6 +42,7 @@ constexpr int16_t CLOCK_CENTER_Y = CLOCK_AREA_TOP + (CLOCK_AREA_HEIGHT / 2);
 }  // namespace
 
 uint8_t FluxFace::_swapSizes = 0;
+uint8_t FluxFace::_swapColumns = 0;
 
 FluxFace::FluxFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display)
         : AbstractFace(display), _styledDisplay(std::make_unique<GreyStyle>(display)) {
@@ -51,12 +52,16 @@ void FluxFace::draw(const ScreenInfo &screenInfo) {
     // Dark background, inverted Flux face.
     _display->fillScreen(GxEPD_BLACK);
 
-    // Cycle the layout phase on every refresh (RTC memory survives deep
-    // sleep, so the phase alternates across wakes): 0 = top/bottom swap,
-    // 1 = left/right swap.
-    _swapSizes = static_cast<uint8_t>((_swapSizes + 1) % 2);
+    // Two independent toggles, both kept in RTC memory across deep sleep:
+    //  - _swapSizes: top/bottom size swap, flipped on every refresh;
+    //  - _swapColumns: left/right style swap, flipped only on odd refreshes
+    //    (so the column state is preserved while the top/bottom swap runs).
+    _swapSizes = static_cast<uint8_t>(_swapSizes ? 0 : 1);
+    if (_swapSizes != 0) {
+        _swapColumns = static_cast<uint8_t>(_swapColumns ? 0 : 1);
+    }
     drawStepsFill(screenInfo);
-    drawTime(screenInfo.time, _swapSizes != 0);
+    drawTime(screenInfo.time, _swapSizes != 0, _swapColumns != 0);
     drawDate(screenInfo,screenInfo.hasAlarm);
 
     if (screenInfo.menuVisible) {
@@ -124,27 +129,32 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo, bool hasAlarm) {
 
 }
 
-void FluxFace::drawTime(const DateTime &time, bool swapSizes) {
+void FluxFace::drawTime(const DateTime &time, bool swapSizes, bool swapColumns) {
     _display->setTextColor(GxEPD_WHITE);
 
     // Each column keeps its digits (tens on top, units below) and its
-    // position. Two layout phases alternate on every refresh, each doing
-    // exactly one swap:
-    //  - swapSizes=false: top/bottom swap only (sizes flip within each
-    //    column, narrow stays left, wide stays right);
-    //  - swapSizes=true: left/right swap only (columns exchange their
-    //    narrow/wide style, sizes stay put within each column).
+    // position. Two independent toggles:
+    //  - swapSizes: flips the Normal/Condensed sizes within each column
+    //    (top/bottom swap), on every refresh;
+    //  - swapColumns: exchanges the narrow/wide style between the columns
+    //    (left/right swap), only on odd refreshes so the column state is
+    //    preserved while the top/bottom swap runs.
     const GFXfont *normalNarrow = &Oxanium_Normal_Narrow56pt7b;
     const GFXfont *condensedNarrow = &Oxanium_Condensed_Narrow66pt7b;
     const GFXfont *normalWide = &Oxanium_Normal_Wide56pt7b;
     const GFXfont *condensedWide = &Oxanium_Condensed_Wide66pt7b;
 
-    // Phase 0 (top/bottom): left narrow, right wide, sizes flipped.
-    // Phase 1 (left/right): columns exchange narrow/wide, sizes unchanged.
-    const GFXfont *leftTopFont = swapSizes ? normalWide : condensedNarrow;
-    const GFXfont *leftBottomFont = swapSizes ? condensedWide : normalWide;
-    const GFXfont *rightTopFont = swapSizes ? condensedNarrow : normalWide;
-    const GFXfont *rightBottomFont = swapSizes ? normalNarrow : condensedWide;
+    // Base layout: left narrow, right wide. swapColumns exchanges the two.
+    const GFXfont *leftTopFont = swapColumns ? normalWide : condensedNarrow;
+    const GFXfont *leftBottomFont = swapColumns ? condensedWide : normalWide;
+    const GFXfont *rightTopFont = swapColumns ? condensedNarrow : normalWide;
+    const GFXfont *rightBottomFont = swapColumns ? normalNarrow : condensedWide;
+
+    // swapSizes flips the sizes within each column (top/bottom swap).
+    if (swapSizes) {
+        std::swap(leftTopFont, leftBottomFont);
+        std::swap(rightTopFont, rightBottomFont);
+    }
 
     char leftTopCh[2] = {static_cast<char>('0' + (time.hour / 10)), '\0'};
     char leftBottomCh[2] = {static_cast<char>('0' + (time.minute / 10)), '\0'};

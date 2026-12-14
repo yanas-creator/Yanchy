@@ -46,10 +46,13 @@ private:
     // small digits become large and the large ones small. RTC memory survives
     // deep sleep, so the swap alternates across wakes.
     RTC_DATA_ATTR static uint8_t _swapSizes;
+    // Left/right column style swap, flipped only on odd refreshes so the
+    // column state is preserved while the top/bottom swap runs.
+    RTC_DATA_ATTR static uint8_t _swapColumns;
 
     void drawStepsFill(const ScreenInfo &screenInfo);
     void drawDate(const ScreenInfo &screenInfo, bool hasAlarm);
-    void drawTime(const DateTime &time, bool swapSizes);
+    void drawTime(const DateTime &time, bool swapSizes, bool swapColumns);
     void drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, int16_t anchor, bool fromBottom);
     void drawMenu(const ScreenInfo &screenInfo);
 };
