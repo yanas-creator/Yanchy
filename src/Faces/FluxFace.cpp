@@ -127,20 +127,19 @@ void FluxFace::drawTime(const DateTime &time, bool swapSizes) {
     _display->setTextColor(GxEPD_WHITE);
 
     // Each column keeps its digits (tens on top, units below) and its
-    // position; swapSizes only flips the font sizes: the small digits become
-    // large and the large ones small, so the layout alternates on every
-    // refresh.
+    // position. On every refresh the two columns swap styles entirely: the
+    // narrow column (75%) becomes wide (125%) and vice versa, while the
+    // Normal/Condensed sizes flip within each column as well.
     const GFXfont *normalNarrow = &Oxanium_Normal_Narrow56pt7b;
     const GFXfont *condensedNarrow = &Oxanium_Condensed_Narrow66pt7b;
     const GFXfont *normalWide = &Oxanium_Normal_Wide56pt7b;
     const GFXfont *condensedWide = &Oxanium_Condensed_Wide66pt7b;
 
-    // Left column: narrow fonts (75%); right column: wide fonts (125%).
-    // swapSizes flips Normal/Condensed within each column on every refresh.
-    const GFXfont *leftTopFont = swapSizes ? normalNarrow : condensedNarrow;
-    const GFXfont *leftBottomFont = swapSizes ? condensedNarrow : normalNarrow;
-    const GFXfont *rightTopFont = swapSizes ? condensedWide : normalWide;
-    const GFXfont *rightBottomFont = swapSizes ? normalWide : condensedWide;
+    // swapSizes=false: left narrow / right wide. swapSizes=true: swapped.
+    const GFXfont *leftTopFont = swapSizes ? normalWide : condensedNarrow;
+    const GFXfont *leftBottomFont = swapSizes ? condensedWide : normalWide;
+    const GFXfont *rightTopFont = swapSizes ? condensedNarrow : normalWide;
+    const GFXfont *rightBottomFont = swapSizes ? normalNarrow : condensedNarrow;
 
     char leftTopCh[2] = {static_cast<char>('0' + (time.hour / 10)), '\0'};
     char leftBottomCh[2] = {static_cast<char>('0' + (time.minute / 10)), '\0'};
