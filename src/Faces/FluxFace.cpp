@@ -154,10 +154,11 @@ void FluxFace::drawTime(const DateTime &time, bool swapSizes) {
     _styledDisplay->setFont(rightBottomFont);
     _styledDisplay->getTextBounds(rightBottomCh, 0, 0, &bx, &by, &rightBottomW, &rightBottomH);
 
-    // Center the two columns horizontally around SCREEN_WIDTH / 2.
+    // Center the two columns horizontally around SCREEN_WIDTH / 2, using the
+    // rescaled widths (left column 75%, right column 125%).
     const int16_t colGap = 4;
-    int16_t leftColW = static_cast<int16_t>(std::max(leftTopW, leftBottomW));
-    int16_t rightColW = static_cast<int16_t>(std::max(rightTopW, rightBottomW));
+    int16_t leftColW = static_cast<int16_t>((static_cast<uint16_t>(std::max(leftTopW, leftBottomW)) * 75) / 100);
+    int16_t rightColW = static_cast<int16_t>((static_cast<uint16_t>(std::max(rightTopW, rightBottomW)) * 125) / 100);
     int16_t totalClockW = static_cast<int16_t>(leftColW + colGap + rightColW);
 
     int16_t clockLeft = static_cast<int16_t>((SCREEN_WIDTH - totalClockW) / 2);
@@ -183,13 +184,15 @@ void FluxFace::drawTime(const DateTime &time, bool swapSizes) {
     int16_t rightTopY = static_cast<int16_t>(clockTop + (totalClockH - rightSpanH) / 2);
     int16_t rightBottomY = static_cast<int16_t>(rightTopY + rightSpanH);
 
-    drawDigit(time.hour / 10, leftTopFont, leftCenterX, leftTopY, false);
-    drawDigit(time.minute / 10, leftBottomFont, leftCenterX, leftBottomY, true);
-    drawDigit(time.hour % 10, rightTopFont, rightCenterX, rightTopY, false);
-    drawDigit(time.minute % 10, rightBottomFont, rightCenterX, rightBottomY, true);
+    // Left column compressed to 75% width, right column stretched to 125%.
+    drawDigit(time.hour / 10, leftTopFont, leftCenterX, leftTopY, false, 75);
+    drawDigit(time.minute / 10, leftBottomFont, leftCenterX, leftBottomY, true, 75);
+    drawDigit(time.hour % 10, rightTopFont, rightCenterX, rightTopY, false, 125);
+    drawDigit(time.minute % 10, rightBottomFont, rightCenterX, rightBottomY, true, 125);
 }
 
-void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, int16_t anchor, bool fromBottom) {
+void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, int16_t anchor, bool fromBottom,
+                         uint8_t scaleX) {
     char buf[2] = {static_cast<char>('0' + digit), '\0'};
 
     _styledDisplay->setFont(font);
@@ -197,8 +200,14 @@ void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, in
     uint16_t w, h;
     _styledDisplay->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
 
+    // Horizontal scale applied to the glyph ink only (vertical untouched).
+    int16_t scaledW = static_cast<int16_t>((static_cast<uint16_t>(w) * scaleX) / 100);
+    if (scaledW < 1) {
+        scaledW = 1;
+    }
+
     // Clamp horizontal center so wide digits stay within the 200px screen.
-    int16_t halfW = static_cast<int16_t>(w / 2);
+    int16_t halfW = static_cast<int16_t>(scaledW / 2);
     int16_t clampedCenterX = centerX;
     if (clampedCenterX - halfW < 2) {
         clampedCenterX = static_cast<int16_t>(2 + halfW);
@@ -210,8 +219,25 @@ void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, in
     int16_t top = fromBottom ? static_cast<int16_t>(anchor - (h - 1)) : anchor;
     int16_t left = static_cast<int16_t>(clampedCenterX - halfW);
 
-    _styledDisplay->setCursor(static_cast<int16_t>(left - x), static_cast<int16_t>(top - y));
-    _styledDisplay->print(buf);
+    // Nearest-neighbor horizontal rescale of the glyph bitmap, read directly
+    // from the font's PROGMEM data (no per-pixel print overhead).
+    const GFXglyph *glyph = &font->glyph[(digit - font->first)];
+    const uint8_t *bits = &font->bitmap[glyph->bitmapOffset];
+    const int16_t glyphTop = static_cast<int16_t>(top - y);
+
+    // Nearest-neighbor resample: each output column samples the source at
+    // col * w / scaledW (compression drops pixels, stretch repeats them).
+    for (int16_t col = 0; col < scaledW; ++col) {
+        const int16_t srcCol = static_cast<int16_t>((static_cast<uint16_t>(col) * w) / scaledW);
+        for (int16_t row = 0; row < static_cast<int16_t>(h); ++row) {
+            const uint8_t byte = pgm_read_byte(&bits[row * ((w + 7) / 8) + (srcCol >> 3)]);
+            if (byte & (0x80 >> (srcCol & 7))) {
+                _styledDisplay->drawPixel(static_cast<int16_t>(left + col),
+                                          static_cast<int16_t>(glyphTop + row), GxEPD_WHITE);
+            }
+        }
+    }
+    (void)buf;
 }
 
 
