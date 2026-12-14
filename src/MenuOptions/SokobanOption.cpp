@@ -360,14 +360,14 @@ void SokobanOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
 // 8x8 worker sprite: cap, face with eyes, torso, arms, legs.
 // Bit 7 of each byte is the leftmost pixel; 0 bits stay white (eyes).
 static const uint8_t kWorkerSprite[8] = {
-    0x3C,  // ..####..  cap dome
-    0x7E,  // .######.  cap brim
-    0x5A,  // .#.##.#.  face + eyes
-    0x3C,  // ..####..  chin
+    0x7E,  // .######.  cap dome
+    0xFF,  // ########  cap brim (full width)
+    0x99,  // #..##..#  face + eyes
+    0x99,  // #..##..#  face + eyes
+    0xFF,  // ########  shoulders
     0x7E,  // .######.  torso
-    0xDB,  // ##.##.##  arms + torso
-    0x66,  // .##..##.  legs
-    0x66,  // .##..##.  feet
+    0xE7,  // ###..###  legs
+    0xE7,  // ###..###  feet
 };
 
 // Worker figure drawn from the 8x8 bitmap above, scaled to the cell size
