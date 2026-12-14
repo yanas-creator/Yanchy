@@ -354,16 +354,23 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
 #if YANY_GAME
                 // Shims expand to false/0 for disabled games (see features.h).
                 const bool selectChordGame = YGAME_SOK_RUNNING || YGAME_MINE_RUNNING;
-                if ((YGAME_TET_RUNNING || YGAME_G2048_RUNNING || selectChordGame ||
-                     YGAME_CON4_RUNNING || YGAME_LOUT_RUNNING ||
-                     YGAME_AWALE_RUNNING || YGAME_BJ_RUNNING) &&
-                    (wakeupBit & (LEFT_BTN_MASK | RIGHT_BTN_MASK | (selectChordGame ? SELECT_BTN_MASK : 0ULL)))) {
+#endif
+                // Confirm a simultaneous press by reading the pins after a short
+                // debounce. This runs for any LEFT/RIGHT press (not only during a
+                // game) so the Prev+Next chord can also toggle the global color
+                // inversion; SELECT joins the mask for the Sokoban / Minesweeper
+                // chords.
+                uint64_t chordMask = LEFT_BTN_MASK | RIGHT_BTN_MASK;
+#if YANY_GAME
+                if (selectChordGame) chordMask |= SELECT_BTN_MASK;
+#endif
+                if (wakeupBit & chordMask) {
                     delay(30);
                     const bool leftDown   = (digitalRead(LEFT_BTN_PIN) == HIGH);
                     const bool rightDown  = (digitalRead(RIGHT_BTN_PIN) == HIGH);
-                    const bool selectDown = selectChordGame && (digitalRead(SELECT_BTN_PIN) == HIGH);
-
                     prevNextChord = leftDown && rightDown;
+#if YANY_GAME
+                    const bool selectDown = selectChordGame && (digitalRead(SELECT_BTN_PIN) == HIGH);
                     if (selectChordGame && !prevNextChord) {
                         if (leftDown && selectDown) {
                             selectChord = YGAME_SOK_UNDO;
@@ -371,13 +378,19 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
                             selectChord = YGAME_SOK_RESTART;
                         }
                     }
-                }
 #endif // YANY_GAME
+                }
 
                 if (prevNextChord) {
-                    _menu.onPrevNextPressed();
-                    updateMenu();
-                    _screenInfo.menuVisible = true;
+                    if (_menu.onPrevNextPressed()) {
+                        // A game option consumed the chord (move / drop / undo, ...).
+                        updateMenu();
+                        _screenInfo.menuVisible = true;
+                    } else {
+                        // No option consumed it: toggle the global color inversion.
+                        _screen.toggleInverted();
+                        bPartial = false; // clean full refresh on the polarity change
+                    }
                 } else if (selectChord != 0) {
                     _menu.onSelectChord(selectChord);
                     updateMenu();

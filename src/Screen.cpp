@@ -19,6 +19,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "Screen.h"
+#include "log.h"
 #include "Faces/DefaultFace.h"
 #include "Faces/UwUFace.h"
 #include "Faces/AnalogFace.h"
@@ -27,8 +28,18 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "Faces/Private/Include.h"
 #endif
 
+static const char *TAG = "Screen";
+
+// Negative-mode state, kept in RTC memory across deep sleep. The attribute
+// lives on the declaration in Screen.h only (repeating it here would trigger
+// a -Wattributes section conflict).
+bool Screen::_inverted = false;
+
 Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const ScreenInfo &screenInfo, ArduinoNvs *nvs) :
         _display(display), _screenInfo(screenInfo), _nvs(nvs) {
+    // Apply the retained inversion state (RTC memory survives deep sleep).
+    _display->epd2.invertOutput = _inverted;
+
     _faces.emplace_back(std::make_unique<DefaultFace>(display));
     _faces.emplace_back(std::make_unique<UwUFace>(display));
 #if PRIVATE == 1
@@ -43,6 +54,22 @@ Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const S
 
 
 void Screen::update(bool partial) {
+    // Apply the negative-mode flag before anything reaches the controller.
+    _display->epd2.invertOutput = _inverted;
+    // Log the retained state once per boot (Serial is up by now; a plain static
+    // resets on each deep-sleep reboot, so this fires exactly once per wake).
+    static bool loggedState = false;
+    if (!loggedState) {
+        loggedState = true;
+        ESP_LOGI(TAG, "Display inversion: %s", _inverted ? "ON" : "OFF");
+    }
+    // Right after a toggle the panel still shows the previous polarity: a full
+    // refresh avoids partial-update artifacts on the transition.
+    if (_invertFullRefresh) {
+        partial = false;
+        _invertFullRefresh = false;
+    }
+
     _display->setFullWindow();
     _display->fillScreen(GxEPD_BLACK);
 
@@ -54,6 +81,13 @@ void Screen::update(bool partial) {
     _faces.at(watchface)->draw(_screenInfo);
 
     _display->display(partial);
+}
+
+void Screen::toggleInverted() {
+    _inverted = !_inverted;
+    _invertFullRefresh = true; // clean full refresh on the polarity change
+    _display->epd2.invertOutput = _inverted;
+    ESP_LOGI(TAG, "Display inversion toggled: %s", _inverted ? "ON" : "OFF");
 }
 
 

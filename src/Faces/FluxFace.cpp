@@ -28,7 +28,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <cstdio>
 
 namespace {
-constexpr int16_t TOP_BAND_HEIGHT = 24;
+constexpr int16_t TOP_BAND_HEIGHT = 30;
 constexpr int16_t SCREEN_WIDTH = WatchyDisplay::WIDTH;
 constexpr int16_t SCREEN_HEIGHT = WatchyDisplay::HEIGHT;
 constexpr int16_t CLOCK_AREA_TOP = TOP_BAND_HEIGHT + 2;
@@ -50,8 +50,8 @@ void FluxFace::draw(const ScreenInfo &screenInfo) {
     // Alternate the digit sizes on every refresh (RTC memory survives
     // deep sleep, so the swap flips across wakes).
     _swapSizes = static_cast<uint8_t>(_swapSizes ? 0 : 1);
-    drawTime(screenInfo.time, _swapSizes != 0);
     drawStepsFill(screenInfo);
+    drawTime(screenInfo.time, _swapSizes != 0);
     drawDate(screenInfo,screenInfo.hasAlarm);
 
     if (screenInfo.menuVisible) {
@@ -98,11 +98,11 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo, bool hasAlarm) {
     // White band at the top whose width tracks the battery level.
     const int16_t bandHeight = TOP_BAND_HEIGHT;
     int16_t bandWidth = static_cast<int16_t>((static_cast<uint16_t>(screenInfo.battery) * WatchyDisplay::WIDTH) / 100);
-    _styledDisplay->fillRect(0, 0, bandWidth, bandHeight, GxEPD_BLACK);
+    _styledDisplay->fillRect(0, 0, bandWidth, bandHeight, GREY);
 
     // Date centered in the top band.
     _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
-    _styledDisplay->setTextColor(GREY);
+    _styledDisplay->setTextColor(GxEPD_WHITE);
     int16_t x, y;
     uint16_t w, h;
     _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
@@ -145,14 +145,14 @@ void FluxFace::drawTime(const DateTime &time, bool swapSizes) {
     uint16_t leftTopW, leftTopH, leftBottomW, leftBottomH;
     uint16_t rightTopW, rightTopH, rightBottomW, rightBottomH;
 
-    _display->setFont(leftTopFont);
-    _display->getTextBounds(leftTopCh, 0, 0, &bx, &by, &leftTopW, &leftTopH);
-    _display->setFont(leftBottomFont);
-    _display->getTextBounds(leftBottomCh, 0, 0, &bx, &by, &leftBottomW, &leftBottomH);
-    _display->setFont(rightTopFont);
-    _display->getTextBounds(rightTopCh, 0, 0, &bx, &by, &rightTopW, &rightTopH);
-    _display->setFont(rightBottomFont);
-    _display->getTextBounds(rightBottomCh, 0, 0, &bx, &by, &rightBottomW, &rightBottomH);
+    _styledDisplay->setFont(leftTopFont);
+    _styledDisplay->getTextBounds(leftTopCh, 0, 0, &bx, &by, &leftTopW, &leftTopH);
+    _styledDisplay->setFont(leftBottomFont);
+    _styledDisplay->getTextBounds(leftBottomCh, 0, 0, &bx, &by, &leftBottomW, &leftBottomH);
+    _styledDisplay->setFont(rightTopFont);
+    _styledDisplay->getTextBounds(rightTopCh, 0, 0, &bx, &by, &rightTopW, &rightTopH);
+    _styledDisplay->setFont(rightBottomFont);
+    _styledDisplay->getTextBounds(rightBottomCh, 0, 0, &bx, &by, &rightBottomW, &rightBottomH);
 
     // Center the two columns horizontally around SCREEN_WIDTH / 2.
     const int16_t colGap = 4;
@@ -192,10 +192,10 @@ void FluxFace::drawTime(const DateTime &time, bool swapSizes) {
 void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, int16_t anchor, bool fromBottom) {
     char buf[2] = {static_cast<char>('0' + digit), '\0'};
 
-    _display->setFont(font);
+    _styledDisplay->setFont(font);
     int16_t x, y;
     uint16_t w, h;
-    _display->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
+    _styledDisplay->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
 
     // Clamp horizontal center so wide digits stay within the 200px screen.
     int16_t halfW = static_cast<int16_t>(w / 2);
@@ -210,47 +210,47 @@ void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, in
     int16_t top = fromBottom ? static_cast<int16_t>(anchor - (h - 1)) : anchor;
     int16_t left = static_cast<int16_t>(clampedCenterX - halfW);
 
-    _display->setCursor(static_cast<int16_t>(left - x), static_cast<int16_t>(top - y));
-    _display->print(buf);
+    _styledDisplay->setCursor(static_cast<int16_t>(left - x), static_cast<int16_t>(top - y));
+    _styledDisplay->print(buf);
 }
 
 
 void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
     // Same menu box as DefaultFace/AnalogFace: black backdrop with a white
     // rounded box, title on top, the option's own graphics, then descriptions.
-    _display->fillRect(0, 122, WatchyDisplay::WIDTH, 78, GxEPD_BLACK);
-    _display->fillRoundRect(3, 125, 194, 72, 5, GxEPD_WHITE);
+    _styledDisplay->fillRect(0, 122, WatchyDisplay::WIDTH, 78, GxEPD_BLACK);
+    _styledDisplay->fillRoundRect(3, 125, 194, 72, 5, GREY);
 
-    _display->setTextColor(GxEPD_BLACK);
+    _styledDisplay->setTextColor(GxEPD_BLACK);
 
     // Title at the top of the box.
-    _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
+    _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
     int16_t x, y;
     uint16_t w, h;
-    _display->getTextBounds(screenInfo.title.c_str(), 0, 0, &x, &y, &w, &h);
-    _display->setCursor(static_cast<int16_t>(100 - (w / 2)), 147);
-    _display->print(screenInfo.title.c_str());
+    _styledDisplay->getTextBounds(screenInfo.title.c_str(), 0, 0, &x, &y, &w, &h);
+    _styledDisplay->setCursor(static_cast<int16_t>(100 - (w / 2)), 147);
+    _styledDisplay->print(screenInfo.title.c_str());
 
     // Option-specific graphics (gauge, icons, full screen...).
     if (screenInfo.currentOption != nullptr && !screenInfo.title.empty()) {
-        _display->setTextColor(GxEPD_BLACK);
+        _styledDisplay->setTextColor(GxEPD_BLACK);
         screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true);
     }
 
     // Description.
     if (!screenInfo.description.empty()) {
-        _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-        _display->getTextBounds(screenInfo.description.c_str(), 0, 0, &x, &y, &w, &h);
-        _display->setCursor(static_cast<int16_t>(100 - (w / 2)), 170);
-        _display->print(screenInfo.description.c_str());
+        _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
+        _styledDisplay->getTextBounds(screenInfo.description.c_str(), 0, 0, &x, &y, &w, &h);
+        _styledDisplay->setCursor(static_cast<int16_t>(100 - (w / 2)), 170);
+        _styledDisplay->print(screenInfo.description.c_str());
     }
 
     // Second description line (smaller font).
     if (!screenInfo.description2.empty()) {
-        _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
-        _display->getTextBounds(screenInfo.description2.c_str(), 0, 0, &x, &y, &w, &h);
-        _display->setCursor(static_cast<int16_t>(100 - (w / 2)), 186);
-        _display->print(screenInfo.description2.c_str());
+        _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
+        _styledDisplay->getTextBounds(screenInfo.description2.c_str(), 0, 0, &x, &y, &w, &h);
+        _styledDisplay->setCursor(static_cast<int16_t>(100 - (w / 2)), 186);
+        _styledDisplay->print(screenInfo.description2.c_str());
     }
 }
 

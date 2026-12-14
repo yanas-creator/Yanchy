@@ -69,6 +69,10 @@ class WatchyDisplay : public GxEPD2_EPD
     void hibernate(); // turns powerOff() and sets controller to deep sleep for minimum power use, ONLY if wakeable by RST (rst >= 0)
 
     bool darkBorder = false; // adds a dark border outside the normal screen area
+    // When true, every bitmap byte written to the controller RAM is inverted,
+    // so the whole rendered frame comes out as a negative (black <-> white).
+    // Driven by Screen (Prev+Next chord toggle), persisted in NVS.
+    bool invertOutput = false;
   private:
     void _writeScreenBuffer(uint8_t command, uint8_t value);
     void _writeImage(uint8_t command, const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h, bool invert = false, bool mirror_y = false, bool pgm = false);

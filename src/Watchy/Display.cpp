@@ -45,6 +45,7 @@ void WatchyDisplay::writeScreenBufferAgain(uint8_t value)
 
 void WatchyDisplay::_writeScreenBuffer(uint8_t command, uint8_t value)
 {
+  if (invertOutput) value = ~value; // keep the global-clear consistent with the negative mode
   _startTransfer();
   _transferCommand(command);
   for (uint32_t i = 0; i < uint32_t(WIDTH) * uint32_t(HEIGHT) / 8; i++)
@@ -111,7 +112,7 @@ void WatchyDisplay::_writeImage(uint8_t command, const uint8_t bitmap[], int16_t
       {
         data = bitmap[idx];
       }
-      if (invert) data = ~data;
+      if (invert || invertOutput) data = ~data;
       _transfer(data);
     }
   }
@@ -181,7 +182,7 @@ void WatchyDisplay::_writeImagePart(uint8_t command, const uint8_t bitmap[], int
       {
         data = bitmap[idx];
       }
-      if (invert) data = ~data;
+      if (invert || invertOutput) data = ~data;
       _transfer(data);
     }
   }

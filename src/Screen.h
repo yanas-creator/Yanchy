@@ -34,11 +34,19 @@ public:
     const std::vector<std::unique_ptr<AbstractFace>>& getFaces() const;
     void updateWithMessage(const std::string& title, const std::string& description, bool partial); 
 
+    // Global color inversion (negative mode), toggled by the Prev+Next chord.
+    // Kept in RTC memory: it survives deep sleep (the watch never really
+    // powers off between two wakes), no NVS write needed.
+    void toggleInverted();
+    bool isInverted() const { return _inverted; }
+
 private:
     GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *_display;
     std::vector<std::unique_ptr<AbstractFace>> _faces;
     const ScreenInfo &_screenInfo;
     ArduinoNvs *_nvs;
+    static RTC_DATA_ATTR bool _inverted; // negative-mode state, kept across deep sleep
+    bool _invertFullRefresh = false; // a toggle just happened: force one full refresh
 };
 
 
