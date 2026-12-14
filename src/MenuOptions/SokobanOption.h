@@ -95,6 +95,7 @@ private:
     void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y);
     void drawHelp(Adafruit_GFX *display);
     void drawGame(Adafruit_GFX *display);
+    void drawPlayer(Adafruit_GFX *display, int16_t mx, int16_t my, int cs);
 
 private:
     ArduinoNvs *_nvs;

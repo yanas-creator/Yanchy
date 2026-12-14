@@ -357,6 +357,40 @@ void SokobanOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
 
 }
 
+// Little worker figure (round head + body + two legs), scaled to the cell
+// size. A white halo keeps it readable when standing on a goal cell.
+void SokobanOption::drawPlayer(Adafruit_GFX *display, int16_t mx, int16_t my, int cs) {
+    const int headR = (cs / 6 < 2) ? 2 : (cs / 6);
+    const int16_t headY = static_cast<int16_t>(my - cs / 4);
+    int bodyW = (2 * cs) / 5;
+    if (bodyW < 4) bodyW = 4;
+    const int bodyTop = headY + headR;
+    const int bodyBot = my + cs / 4;
+    const int legBot = my + cs / 2 - 1;
+    const int legW = (bodyW / 4 < 1) ? 1 : (bodyW / 4);
+
+    // White halo so the figure stays readable on goal cells
+    display->fillCircle(mx, headY, headR + 1, GxEPD_WHITE);
+    display->fillRect(mx - bodyW / 2 - 1, bodyTop - 1, bodyW + 2,
+                      legBot - bodyTop + 2, GxEPD_WHITE);
+
+    // Head and body
+    display->fillCircle(mx, headY, headR, GxEPD_BLACK);
+    display->fillRect(mx - bodyW / 2, bodyTop, bodyW, bodyBot - bodyTop, GxEPD_BLACK);
+
+    // Legs (two, with a gap between them)
+    if (legBot > bodyBot) {
+        display->fillRect(mx - bodyW / 2, bodyBot, legW, legBot - bodyBot + 1, GxEPD_BLACK);
+        display->fillRect(mx + bodyW / 2 - legW, bodyBot, legW, legBot - bodyBot + 1, GxEPD_BLACK);
+    }
+
+    // Eyes (only when the cell is big enough to show them)
+    if (cs >= 12) {
+        display->drawPixel(mx - 1, headY, GxEPD_WHITE);
+        display->drawPixel(mx + 1, headY, GxEPD_WHITE);
+    }
+}
+
 void SokobanOption::drawGame(Adafruit_GFX *display) {
     char buf[32];
 
@@ -438,16 +472,11 @@ void SokobanOption::drawGame(Adafruit_GFX *display) {
         }
     }
 
-    // --- Joueur ---
+    // --- Player ---
     {
         const int16_t mx = static_cast<int16_t>(ox + _px * cs + cs / 2);
         const int16_t my = static_cast<int16_t>(oy + _py * cs + cs / 2);
-        const int rad = cs / 2 - 2 < 3 ? 3 : cs / 2 - 2;
-        display->fillCircle(mx, my, rad, GxEPD_BLACK);
-        display->drawCircle(mx, my, rad + 1, GxEPD_WHITE);
-        // eyes
-        display->drawPixel(mx - rad / 3, my - rad / 4, GxEPD_WHITE);
-        display->drawPixel(mx + rad / 3, my - rad / 4, GxEPD_WHITE);
+        drawPlayer(display, mx, my, cs);
     }
 
     // --- Level solved ---
