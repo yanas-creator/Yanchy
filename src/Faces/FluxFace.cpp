@@ -106,7 +106,7 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo, bool hasAlarm) {
     int16_t x, y;
     uint16_t w, h;
     _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
-    _styledDisplay->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 18);
+    _styledDisplay->setCursor(static_cast<int16_t>((WatchyDisplay::WIDTH - w) / 2) - x, 22);
     _styledDisplay->print(buffer);
 
     // Alarm bell in the top right corner.
