@@ -357,37 +357,38 @@ void SokobanOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
 
 }
 
-// Little worker figure (round head + body + two legs), scaled to the cell
-// size. A white halo keeps it readable when standing on a goal cell.
+// 8x8 worker sprite: cap, face with eyes, torso, arms, legs.
+// Bit 7 of each byte is the leftmost pixel; 0 bits stay white (eyes).
+static const uint8_t kWorkerSprite[8] = {
+    0x3C,  // ..####..  cap dome
+    0x7E,  // .######.  cap brim
+    0x5A,  // .#.##.#.  face + eyes
+    0x3C,  // ..####..  chin
+    0x7E,  // .######.  torso
+    0xDB,  // ##.##.##  arms + torso
+    0x66,  // .##..##.  legs
+    0x66,  // .##..##.  feet
+};
+
+// Worker figure drawn from the 8x8 bitmap above, scaled to the cell size
+// (x2 at the usual 16-18px cells). A white halo keeps it readable when
+// standing on a goal cell.
 void SokobanOption::drawPlayer(Adafruit_GFX *display, int16_t mx, int16_t my, int cs) {
-    const int headR = (cs / 6 < 2) ? 2 : (cs / 6);
-    const int16_t headY = static_cast<int16_t>(my - cs / 4);
-    int bodyW = (2 * cs) / 5;
-    if (bodyW < 4) bodyW = 4;
-    const int bodyTop = headY + headR;
-    const int bodyBot = my + cs / 4;
-    const int legBot = my + cs / 2 - 1;
-    const int legW = (bodyW / 4 < 1) ? 1 : (bodyW / 4);
+    const int s = (cs / 8 < 1) ? 1 : (cs / 8);  // pixel scale
+    const int size = 8 * s;
+    const int x0 = mx - size / 2;
+    const int y0 = my - size / 2;
 
     // White halo so the figure stays readable on goal cells
-    display->fillCircle(mx, headY, headR + 1, GxEPD_WHITE);
-    display->fillRect(mx - bodyW / 2 - 1, bodyTop - 1, bodyW + 2,
-                      legBot - bodyTop + 2, GxEPD_WHITE);
+    display->fillRect(x0, y0, size, size, GxEPD_WHITE);
 
-    // Head and body
-    display->fillCircle(mx, headY, headR, GxEPD_BLACK);
-    display->fillRect(mx - bodyW / 2, bodyTop, bodyW, bodyBot - bodyTop, GxEPD_BLACK);
-
-    // Legs (two, with a gap between them)
-    if (legBot > bodyBot) {
-        display->fillRect(mx - bodyW / 2, bodyBot, legW, legBot - bodyBot + 1, GxEPD_BLACK);
-        display->fillRect(mx + bodyW / 2 - legW, bodyBot, legW, legBot - bodyBot + 1, GxEPD_BLACK);
-    }
-
-    // Eyes (only when the cell is big enough to show them)
-    if (cs >= 12) {
-        display->drawPixel(mx - 1, headY, GxEPD_WHITE);
-        display->drawPixel(mx + 1, headY, GxEPD_WHITE);
+    for (int r = 0; r < 8; r++) {
+        const uint8_t row = kWorkerSprite[r];
+        for (int c = 0; c < 8; c++) {
+            if (row & (0x80 >> c)) {
+                display->fillRect(x0 + c * s, y0 + r * s, s, s, GxEPD_BLACK);
+            }
+        }
     }
 }
 
