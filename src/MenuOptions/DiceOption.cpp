@@ -42,9 +42,6 @@ void DiceOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool
 
     const int size = 38; // Die size (38x38 pixel square)
 
-    // --- 0. Clear the die area first (the menu box may be dark on some faces) ---
-    display->fillRect(x - 2, y - 2, size + 4, size + 4, GxEPD_WHITE);
-
     // --- 1. Draw the die outline with rounded corners ---
     display->drawRoundRect(x, y, size, size, 6, GxEPD_BLACK);
 

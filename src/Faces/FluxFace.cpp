@@ -130,7 +130,11 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo, bool hasAlarm) {
 }
 
 void FluxFace::drawTime(const DateTime &time, bool swapSizes, bool swapColumns) {
-    _display->setTextColor(GxEPD_WHITE);
+    // The digits are printed through _styledDisplay (GreyStyle), so the text
+    // color must be set on it — not on _display. Otherwise the digits use
+    // GreyStyle's stale _textcolor (left BLACK by drawMenu on the previous
+    // draw) and render black-on-black, making the time disappear.
+    _styledDisplay->setTextColor(GxEPD_WHITE);
 
     // Each column keeps its digits (tens on top, units below) and its
     // position. Two independent toggles:
