@@ -237,6 +237,17 @@ void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, in
     int16_t top = fromBottom ? static_cast<int16_t>(anchor - (h - 1)) : anchor;
     int16_t left = static_cast<int16_t>(clampedCenterX - halfW);
 
+    // Outline effect: draw the glyph 8 times at ±1px offsets in white, then
+    // once at the center in black to hollow it out (white outline, black core).
+    static const int8_t dx[8] = {-1, 0, 1, -1, 1, -1, 0, 1};
+    static const int8_t dy[8] = {-1, -1, -1, 0, 0, 1, 1, 1};
+    _styledDisplay->setTextColor(GxEPD_WHITE);
+    for (int i = 0; i < 8; i++) {
+        _styledDisplay->setCursor(static_cast<int16_t>(left - x + dx[i]),
+                                  static_cast<int16_t>(top - y + dy[i]));
+        _styledDisplay->print(buf);
+    }
+    _styledDisplay->setTextColor(GxEPD_BLACK);
     _styledDisplay->setCursor(static_cast<int16_t>(left - x), static_cast<int16_t>(top - y));
     _styledDisplay->print(buf);
 }
