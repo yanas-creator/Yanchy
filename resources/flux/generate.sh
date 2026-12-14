@@ -118,8 +118,8 @@ generate_variant() {
 generate_variant "Normal_Narrow" 56 1.0125 1.00
 generate_variant "Normal_Wide" 56 1.6875 1.00
 
-# 2. Condensed 66pt (base sx=1.45, sy=0.50): narrow = 1.45*0.75, wide = 1.45*1.25
-generate_variant "Condensed_Narrow" 66 1.0875 0.50
-generate_variant "Condensed_Wide" 66 1.8125 0.50
+# 2. Condensed 66pt (base sx=1.25, sy=0.50): narrow = 1.25*0.75, wide = 1.25*1.25
+generate_variant "Condensed_Narrow" 66 0.9375 0.50
+generate_variant "Condensed_Wide" 66 1.5625 0.50
 
 echo "Done! The 4 clean fonts are ready in '$OUT_DIR'."
