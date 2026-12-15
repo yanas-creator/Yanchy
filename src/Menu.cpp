@@ -89,6 +89,9 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #if YANCHY_FEATURE_GAME_BLACKJACK
 #include "MenuOptions/BlackjackOption.h"
 #endif
+#if YANCHY_FEATURE_FASTWAVE
+#include "MenuOptions/FastWaveOption.h"
+#endif
 #if YANCHY_FEATURE_QRCODE
 #include "MenuOptions/ViewQRCodeOption.h"
 #include "MenuOptions/GetQRCodeOption.h"
@@ -240,6 +243,9 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #if YANCHY_FEATURE_GAME_BLACKJACK
     MenuEntry* blackjackOption = add([nvs]{ return std::make_unique<BlackjackOption>(nvs); });
 #endif
+#if YANCHY_FEATURE_FASTWAVE
+    MenuEntry* fastWaveOption = add([]{ return std::make_unique<FastWaveOption>(); });
+#endif
 #if YANCHY_FEATURE_QRCODE
     MenuEntry* viewQRCodeOption = add([nvs]{ return std::make_unique<ViewQRCodeOption>(nvs); });
     MenuEntry* getQRCodeOption = add([nvs]{ return std::make_unique<GetQRCodeOption>(nvs); });
@@ -356,6 +362,9 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #endif
 #if YANCHY_FEATURE_GAME_BLACKJACK
             blackjackOption,
+#endif
+#if YANCHY_FEATURE_FASTWAVE
+            fastWaveOption,
 #endif
         }
     });

@@ -78,6 +78,9 @@ private:
 #if YANCHY_FEATURE_GAME_SOKOBAN
     void runSokobanLoop();
 #endif
+#if YANCHY_FEATURE_FASTWAVE
+    void runFastWaveLoop();
+#endif
 #if YANCHY_FEATURE_GAME_BREAKOUT
     void runBreakoutLoop();
 #endif

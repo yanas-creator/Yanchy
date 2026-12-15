@@ -75,6 +75,9 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #if YANCHY_FEATURE_GAME_BLACKJACK
 #include "MenuOptions/BlackjackOption.h"
 #endif
+#if YANCHY_FEATURE_FASTWAVE
+#include "MenuOptions/FastWaveOption.h"
+#endif
 
 
 BMA423 Yanchy::_accelerometer;
@@ -269,6 +272,14 @@ void Yanchy::setup() {
         ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", (int)getCpuFrequencyMhz());
         ranAwakeLoop = true;
         runSokobanLoop();
+    } else
+#endif
+#if YANCHY_FEATURE_FASTWAVE
+    if (FastWaveOption::isActive()) {
+        setCpuFrequencyMhz(80);
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", (int)getCpuFrequencyMhz());
+        ranAwakeLoop = true;
+        runFastWaveLoop();
     } else
 #endif
 #if YANCHY_FEATURE_VAULT
@@ -934,6 +945,92 @@ void Yanchy::runSokobanLoop() {
     ESP_LOGE("Yanchy", "Sokoban loop end -> deep sleep");
 }
 #endif // YANCHY_FEATURE_GAME_SOKOBAN
+
+#if YANCHY_FEATURE_FASTWAVE
+// FastWave test loop: move a sprite on the glass with the custom fast
+// differential waveform. Ghosting (a trail behind the sprite) and the frame
+// rate (busy microseconds per move) are the two things being measured. Not a
+// game; a development tool for the e-ink fast port (see TODO.md).
+//
+//   Left / Right : move horizontally   Select : move up
+//   Left + Right : move down (chord)   Back   : quit
+void Yanchy::runFastWaveLoop() {
+    pinMode(RIGHT_BTN_PIN, INPUT);
+    pinMode(LEFT_BTN_PIN, INPUT);
+    pinMode(SELECT_BTN_PIN, INPUT);
+    pinMode(BACK_BTN_PIN, INPUT);
+
+    ESP_LOGE("Yanchy", "FastWave test loop start (sprite + frame rate)");
+    waitButtonsReleased();
+
+    // Arm the custom fast waveform. The initial draw below goes through the
+    // OTP partial (fastDiff still off), which seeds the differential shadow to
+    // what the glass will show; the moves then use the differential.
+    const bool fastReady = _display.epd2.loadFastWaveform();
+
+    const int SZ   = 24;          // sprite edge, px
+    const int STEP = 8;           // px per move
+    const int MAXC = 200 - SZ;
+    int sx = (200 - SZ) / 2;
+    int sy = (200 - SZ) / 2;
+
+    // Initial frame: white glass + black sprite. Seeds the shadow.
+    _display.setFullWindow();
+    _display.fillScreen(GxEPD_WHITE);
+    _display.fillRect(sx, sy, SZ, SZ, GxEPD_BLACK);
+    _display.display(true);
+
+    if (fastReady) _display.epd2.fastDiffEnabled = true;
+
+    uint32_t moveCount  = 0;
+    bool     prevBack   = false;
+    uint32_t lastMoveMs = 0;
+
+    while (FastWaveOption::isActive()) {
+        const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
+        const bool left   = digitalRead(LEFT_BTN_PIN)   == HIGH;
+        const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
+        const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
+        const uint32_t now = millis();
+
+        bool moved = false;
+        if (left && right) {                        // chord: move down
+            if (now - lastMoveMs >= 130) { sy += STEP; moved = true; lastMoveMs = now; }
+        } else if (right || left || select) {
+            if (now - lastMoveMs >= 130) {
+                if (right)     sx += STEP;
+                else if (left) sx -= STEP;
+                else           sy -= STEP;          // select: move up
+                moved = true;
+                lastMoveMs = now;
+            }
+        }
+        if (back && !prevBack) FastWaveOption::setActive(false);   // quit
+        prevBack = back;
+
+        if (sx < 0)    sx = 0;
+        if (sx > MAXC) sx = MAXC;
+        if (sy < 0)    sy = 0;
+        if (sy > MAXC) sy = MAXC;
+
+        if (moved) {
+            _display.fillScreen(GxEPD_WHITE);
+            _display.fillRect(sx, sy, SZ, SZ, GxEPD_BLACK);
+            const uint32_t t0 = micros();
+            _display.display(true);                 // differential when armed
+            const uint32_t us = micros() - t0;
+            ++moveCount;
+            ESP_LOGE("Yanchy", "FastWave move %u at (%d,%d): %u us",
+                     (unsigned)moveCount, sx, sy, (unsigned)us);
+        }
+
+        delay(5);
+    }
+
+    _display.epd2.fastDiffEnabled = false;          // back to OTP outside FastWave
+    ESP_LOGE("Yanchy", "FastWave test loop end -> deep sleep");
+}
+#endif // YANCHY_FEATURE_FASTWAVE
 
 // True when a NEXT/PREV button is physically held right now. Used to decide
 // whether a wake should enter the hold-to-scroll loop (a quick tap leaves the

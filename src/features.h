@@ -79,6 +79,12 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #define YANCHY_FEATURE_STEPSGRAPH 1
 #endif
 
+// FastWave e-ink waveform test tool (sprite + frame rate). Development aid for
+// the custom fast differential port; not a user-facing feature.
+#ifndef YANCHY_FEATURE_FASTWAVE
+#define YANCHY_FEATURE_FASTWAVE 1
+#endif
+
 // -------------------------------------------------------------- games ------
 
 #ifndef YANCHY_FEATURE_GAME_TETRIS
