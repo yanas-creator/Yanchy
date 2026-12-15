@@ -87,6 +87,10 @@ private:
 #if YANCHY_FEATURE_VAULT
     void runVaultLoop();
 #endif
+    // Hold-to-scroll on the menu: keeps the device awake while NEXT/PREV is
+    // held and scrolls the option list with progressive acceleration.
+    bool isNavHeld();
+    void runMenuScrollLoop();
 
     void updateData();
     void updateStepHistory();

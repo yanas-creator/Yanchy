@@ -279,6 +279,13 @@ void Yanchy::setup() {
         ESP_LOGI(TAG, "Awake loop done: CPU restored to %d MHz", (int)getCpuFrequencyMhz());
     }
 
+    // Hold-to-scroll: if a NEXT/PREV button is still held after the wake press
+    // (menu browsing, no game loop), keep scrolling with acceleration instead of
+    // bouncing through deep sleep on every step.
+    if (_screenInfo.menuVisible && !ranAwakeLoop && isNavHeld()) {
+        runMenuScrollLoop();
+    }
+
     deepSleep();
 }
 
@@ -815,6 +822,73 @@ void Yanchy::runTetrisLoop() {
     ESP_LOGE("Yanchy", "Tetris loop end -> deep sleep");
 }
 #endif // YANCHY_FEATURE_GAME_TETRIS
+
+// True when a NEXT/PREV button is physically held right now. Used to decide
+// whether a wake should enter the hold-to-scroll loop (a quick tap leaves the
+// pin low by the time we check, so it scrolls a single option and sleeps).
+bool Yanchy::isNavHeld() {
+    pinMode(RIGHT_BTN_PIN, INPUT);
+    pinMode(LEFT_BTN_PIN, INPUT);
+    return digitalRead(RIGHT_BTN_PIN) == HIGH || digitalRead(LEFT_BTN_PIN) == HIGH;
+}
+
+// Hold-to-scroll for the menu. Keeps the device awake while NEXT/PREV is held
+// and walks the option list, refreshing every step. The pace accelerates the
+// longer the button is held: it starts deliberate (~400 ms/step) and ramps down
+// to the e-ink partial-refresh floor (~250 ms/step). Exits when the nav button
+// is released, on BACK/SELECT, or after a safety timeout; the caller then goes
+// back to deep sleep as usual.
+void Yanchy::runMenuScrollLoop() {
+    pinMode(RIGHT_BTN_PIN, INPUT);
+    pinMode(LEFT_BTN_PIN, INPUT);
+    pinMode(SELECT_BTN_PIN, INPUT);
+    pinMode(BACK_BTN_PIN, INPUT);
+
+    ESP_LOGE("Yanchy", "Menu scroll loop start (hold NEXT/PREV to scroll)");
+
+    const uint32_t kBaseIntervalMs = 400; // first steps, deliberate
+    const uint32_t kMinIntervalMs  = 120; // ramp floor (refresh dominates anyway)
+    const uint32_t kRampMsPerTick  = 6;   // hold ms per 1 ms of interval reduction
+    const uint32_t kMaxHoldMs      = 6000; // safety: never scroll forever
+
+    uint32_t holdStartMs = millis();
+    uint32_t lastStepMs  = holdStartMs;
+
+    while (true) {
+        const bool next = digitalRead(RIGHT_BTN_PIN) == HIGH;
+        const bool prev = digitalRead(LEFT_BTN_PIN)  == HIGH;
+        const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
+        const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
+        const uint32_t now = millis();
+
+        // Any explicit action button ends the scroll and hands control back.
+        if (back || select) break;
+        // Releasing the nav button ends the scroll too.
+        if (!next && !prev) break;
+        if (now - holdStartMs > kMaxHoldMs) break;
+
+        const uint32_t holdMs = now - holdStartMs;
+        uint32_t intervalMs = kBaseIntervalMs - (holdMs / kRampMsPerTick);
+        if (intervalMs < kMinIntervalMs) intervalMs = kMinIntervalMs;
+
+        if (now - lastStepMs < intervalMs) {
+            delay(5);
+            continue;
+        }
+
+        // One scroll step in the held direction (RIGHT = next, LEFT = prev).
+        uint64_t bits = next ? RIGHT_BTN_MASK : LEFT_BTN_MASK;
+        _menu.handleButtonPress(bits);
+        updateMenu();
+        _screenInfo.menuVisible = true;
+        _screen.update(true);
+        lastStepMs = millis();
+
+        delay(5);
+    }
+
+    ESP_LOGE("Yanchy", "Menu scroll loop end -> deep sleep");
+}
 
 void Yanchy::deepSleep() {
 
