@@ -75,6 +75,9 @@ private:
 #if YANCHY_FEATURE_GAME_TETRIS
     void runTetrisLoop();
 #endif
+#if YANCHY_FEATURE_GAME_SOKOBAN
+    void runSokobanLoop();
+#endif
 #if YANCHY_FEATURE_GAME_BREAKOUT
     void runBreakoutLoop();
 #endif

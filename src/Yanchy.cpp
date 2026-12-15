@@ -262,6 +262,14 @@ void Yanchy::setup() {
         runBubbleLevelLoop();
     } else
 #endif
+#if YANCHY_FEATURE_GAME_SOKOBAN
+    if (SokobanOption::isActive()) {
+        setCpuFrequencyMhz(80);
+        ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", (int)getCpuFrequencyMhz());
+        ranAwakeLoop = true;
+        runSokobanLoop();
+    } else
+#endif
 #if YANCHY_FEATURE_VAULT
     if (VaultViewOption::isActive() && !VaultViewOption::isUnlocked()) {
         setCpuFrequencyMhz(80);
@@ -822,6 +830,83 @@ void Yanchy::runTetrisLoop() {
     ESP_LOGE("Yanchy", "Tetris loop end -> deep sleep");
 }
 #endif // YANCHY_FEATURE_GAME_TETRIS
+
+#if YANCHY_FEATURE_GAME_SOKOBAN
+// Sokoban runs an awake polling loop (like the other games) so every direction
+// -- including the Prev+Next "move down" chord -- auto-repeats while held.
+// Without it Sokoban bounced through deep sleep on each step, and the menu
+// hold-to-scroll could steal a held navigation button.
+void Yanchy::runSokobanLoop() {
+    pinMode(RIGHT_BTN_PIN, INPUT);
+    pinMode(LEFT_BTN_PIN, INPUT);
+    pinMode(SELECT_BTN_PIN, INPUT);
+    pinMode(BACK_BTN_PIN, INPUT);
+
+    bool prevSelect = false, prevBack = false;
+    bool prevLS = false, prevRS = false; // Prev+Select / Next+Select chord latch
+    uint32_t lastMoveMs = 0;             // throttle for held repeats
+
+    ESP_LOGE("Yanchy", "Sokoban loop start (no deep-sleep)");
+    waitButtonsReleased();
+
+    updateMenu();
+    _screenInfo.menuVisible = true;
+    _screen.update(true);
+
+    while (SokobanOption::isActive()) {
+        const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
+        const bool left   = digitalRead(LEFT_BTN_PIN)   == HIGH;
+        const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
+        const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
+        const uint32_t now = millis();
+
+        uint64_t bits = 0;
+        bool chordDown = false;
+
+        if (left && right) {
+            // Prev+Next: move down, repeats while held (the reported gap).
+            if (now - lastMoveMs >= 130) {
+                chordDown = true;
+                lastMoveMs = now;
+            }
+        } else if (left && select) {
+            // Prev+Select: undo, one shot per press.
+            if (!prevLS) _menu.onSelectChord(YGAME_SOK_UNDO);
+        } else if (right && select) {
+            // Next+Select: restart, one shot per press.
+            if (!prevRS) _menu.onSelectChord(YGAME_SOK_RESTART);
+        } else {
+            // Left / right held: repeat the move.
+            if ((left || right) && (now - lastMoveMs >= 130)) {
+                if (right) bits |= RIGHT_BTN_MASK;
+                else       bits |= LEFT_BTN_MASK;
+                lastMoveMs = now;
+            }
+            // Select (move up / dismiss help / next level) and Back (quit):
+            // rising edge only.
+            if (select && !prevSelect) bits |= SELECT_BTN_MASK;
+            if (back && !prevBack)     bits |= BACK_BTN_MASK;
+        }
+
+        prevSelect = select;
+        prevBack   = back;
+        prevLS     = (left && select);
+        prevRS     = (right && select);
+
+        if (bits != 0 || chordDown) {
+            if (chordDown) _menu.onPrevNextPressed();
+            else           _menu.handleButtonPress(bits);
+            updateMenu();
+            _screenInfo.menuVisible = true;
+            _screen.update(true);
+        }
+
+        delay(5);
+    }
+
+    ESP_LOGE("Yanchy", "Sokoban loop end -> deep sleep");
+}
+#endif // YANCHY_FEATURE_GAME_SOKOBAN
 
 // True when a NEXT/PREV button is physically held right now. Used to decide
 // whether a wake should enter the hold-to-scroll loop (a quick tap leaves the
