@@ -980,7 +980,18 @@ void Yanchy::runFastWaveLoop() {
     _display.fillRect(sx, sy, SZ, SZ, GxEPD_BLACK);
     _display.display(true);
 
-    if (fastReady) _display.epd2.fastDiffEnabled = true;
+    if (fastReady) {
+        _display.epd2.fastDiffEnabled = true;
+        // Top-up ghost fix: re-drive freshly-changed pixels so a pixel that
+        // did not complete its drive is driven again until it settles. The
+        // white trail is the symptom; ww covers it, bb covers fresh black.
+        // Depths are tunable (ring holds up to TOPUP_RING=6).
+        _display.epd2.topupBb = 4;
+        _display.epd2.topupWw = 4;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "FastWave top-up ON bb=%u ww=%u",
+                 (unsigned)_display.epd2.topupBb, (unsigned)_display.epd2.topupWw);
+    }
 
     uint32_t moveCount  = 0;
     bool     prevBack   = false;
@@ -1028,6 +1039,7 @@ void Yanchy::runFastWaveLoop() {
     }
 
     _display.epd2.fastDiffEnabled = false;          // back to OTP outside FastWave
+    _display.epd2.fastTopUpEnabled = false;
     ESP_LOGE("Yanchy", "FastWave test loop end -> deep sleep");
 }
 #endif // YANCHY_FEATURE_FASTWAVE

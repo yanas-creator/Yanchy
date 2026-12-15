@@ -15,6 +15,7 @@
 // Link: https://github.com/sqfmi/Watchy
 
 #include "Display.h"
+#include "esp_heap_caps.h" // heap_caps_malloc / MALLOC_CAP_INTERNAL (top-up SRAM)
 
 WatchyDisplay::WatchyDisplay(int16_t cs, int16_t dc, int16_t rst, int16_t busy) :
   GxEPD2_EPD(cs, dc, rst, busy, HIGH, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
@@ -555,6 +556,88 @@ uint32_t WatchyDisplay::fastUpdate()
   return _fastUpdateActivate(0x0C, 2000);
 }
 
+// --- Top-up ghost fix (port of Fastwave inkvideo_154 topup_mask_build) ------
+// SRAM only: the ESP32-D0WDQ6 on the Watchy has no PSRAM, so the reference's
+// MALLOC_CAP_SPIRAM allocation is replaced by internal SRAM. Allocated lazily
+// on first top-up use; on failure the caller falls back to the plain shadow
+// differential (no top-up), so a tight heap degrades gracefully.
+bool WatchyDisplay::_topupAlloc()
+{
+  if (_topupAllocated) return true;
+  _topupRing    = (uint8_t *)heap_caps_malloc(TOPUP_RING * PLANE_BYTES, MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL);
+  _topupMask    = (uint8_t *)heap_caps_malloc(PLANE_BYTES, MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL);
+  _topupScratch = (uint8_t *)heap_caps_malloc(PLANE_BYTES, MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL);
+  if (!_topupRing || !_topupMask || !_topupScratch)
+  {
+    Serial.printf("Top-up alloc failed (ring %p mask %p scr %p) — plain differential\r\n",
+                  _topupRing, _topupMask, _topupScratch);
+    return false;
+  }
+  memset(_topupRing, 0, TOPUP_RING * PLANE_BYTES);
+  _topupPos = 0;
+  _topupAllocated = true;
+  Serial.printf("Top-up ready: ring %u slots x %u B + 2 masks = %u B SRAM\r\n",
+                (unsigned)TOPUP_RING, (unsigned)PLANE_BYTES,
+                (unsigned)(TOPUP_RING * PLANE_BYTES + 2 * PLANE_BYTES));
+  return true;
+}
+
+// Push this frame's change map (cur XOR prev) into the ring slot.
+void WatchyDisplay::_topupPush(const uint8_t *cur, const uint8_t *prev)
+{
+  if (!_topupAllocated) return;
+  uint8_t *slot = _topupRing + (uint32_t)_topupPos * PLANE_BYTES;
+  for (uint32_t i = 0; i < PLANE_BYTES; i++) slot[i] = cur[i] ^ prev[i];
+  _topupPos = (uint8_t)((_topupPos + 1) % TOPUP_RING);
+}
+
+// OR the most recent n change maps into dst.
+void WatchyDisplay::_topupOr(uint8_t *dst, uint8_t n)
+{
+  if (!_topupAllocated || !dst) return;
+  if (n > TOPUP_RING) n = TOPUP_RING;
+  if (n < 1) n = 1;
+  memcpy(dst, _topupRing + (uint32_t)((_topupPos + TOPUP_RING - 1) % TOPUP_RING) * PLANE_BYTES, PLANE_BYTES);
+  for (uint8_t k = 1; k < n; k++)
+  {
+    const uint8_t *h = _topupRing + (uint32_t)((_topupPos + TOPUP_RING - 1 - k) % TOPUP_RING) * PLANE_BYTES;
+    for (uint32_t i = 0; i < PLANE_BYTES; i++) dst[i] |= h[i];
+  }
+}
+
+// Top-up mask: pixels that changed within the last topupBb frames and are BLACK
+// now (black = 0 in the plane), plus those changed within topupWw frames and
+// WHITE now (white = 1). Feeds _writePlaneMasked so those pixels are
+// re-classified as changed and re-driven, then age out of the ring.
+void WatchyDisplay::_topupBuild(const uint8_t *cur)
+{
+  if (!_topupAllocated) return;
+  memset(_topupMask, 0, PLANE_BYTES);
+  if (topupBb)
+  {
+    _topupOr(_topupScratch, topupBb);
+    for (uint32_t i = 0; i < PLANE_BYTES; i++) _topupMask[i] |= _topupScratch[i] & ~cur[i];
+  }
+  if (topupWw)
+  {
+    _topupOr(_topupScratch, topupWw);
+    for (uint32_t i = 0; i < PLANE_BYTES; i++) _topupMask[i] |= _topupScratch[i] & cur[i];
+  }
+}
+
+// Full-frame plane write with fb XOR mask per byte (top-up: a masked pixel
+// differs between RAM1 and RAM2, so the controller drives it again).
+void WatchyDisplay::_writePlaneMasked(uint8_t command, const uint8_t *fb, const uint8_t *mask)
+{
+  if (!_using_partial_mode) _Init_Part();
+  _setPartialRamArea(0, 0, WIDTH, HEIGHT);
+  _startTransfer();
+  _transferCommand(command);
+  for (uint32_t i = 0; i < uint32_t(WIDTH) * uint32_t(HEIGHT) / 8; i++)
+    _transfer(fb[i] ^ mask[i]);
+  _endTransfer();
+}
+
 void WatchyDisplay::_fastDifferential()
 {
   // Rails must be up for the 0x0C activate (no b6 ramp). _PowerOn would use
@@ -568,15 +651,35 @@ void WatchyDisplay::_fastDifferential()
     _waitWhileBusy("_FastRailsUp", 2000);
     _power_is_on = true;
   }
-  // Previous (displayed) frame to 0x26, then the custom LUT kicks the update.
-  // Only the two changing classes (BW/WB) are driven; unchanged pixels keep
-  // their voltage — no ghosting, no DC on static content.
-  _writeImage(0x26, _prevFrame, 0, 0, WIDTH, HEIGHT, false, false, false);
+
+  bool topup = false;
+  if (fastTopUpEnabled && (topupBb || topupWw))
+  {
+    if (_topupAllocated)
+      topup = true;
+    else if (_topupAlloc())
+      topup = true; // else: fall through to the plain shadow differential
+  }
+
+  if (topup)
+  {
+    // RAM2 = NEW ^ mask: recently-changed pixels are re-driven, then age out.
+    _topupPush(_newFrame, _prevFrame);
+    _topupBuild(_newFrame);
+    _writePlaneMasked(0x26, _newFrame, _topupMask);
+  }
+  else
+  {
+    // Previous (displayed) frame to 0x26. Only the two changing classes are
+    // driven; unchanged pixels keep their voltage.
+    _writeImage(0x26, _prevFrame, 0, 0, WIDTH, HEIGHT, false, false, false);
+  }
+
   const uint32_t busy_us = _fastUpdateActivate(0x0C, 2000);
   _fastDiffUsed = true; // writeImageAgain becomes a no-op this cycle
   // The glass now shows the new frame: it becomes the shadow for next time.
   memcpy(_prevFrame, _newFrame, sizeof(_prevFrame));
-  Serial.printf("Fast differential: busy %u us\r\n", (unsigned)busy_us);
+  Serial.printf("Fast differential%s: busy %u us\r\n", topup ? " (top-up)" : "", (unsigned)busy_us);
 }
 
 uint32_t WatchyDisplay::fastUpdateNull()

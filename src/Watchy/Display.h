@@ -85,7 +85,31 @@ class WatchyDisplay : public GxEPD2_EPD
     bool loadFastWaveform();   // arm; throws the weak first update away
     uint32_t fastUpdate();     // drive with the real LUT; returns busy us
     uint32_t fastUpdateNull(); // null LUT: drives nothing, busy measurable
+
+    // --- Top-up ghost fix (port of Fastwave inkvideo_154 topup_mask_build) ---
+    // Instead of RAM2 = previous frame (which leaves a pixel that changed but
+    // did not complete "unchanged" forever -> grey ghost trail), RAM2 = NEW ^
+    // mask re-drives every pixel that changed within the last topupBb/topupWw
+    // frames, then lets it age out. Costs no extra waveform time. Off by
+    // default; the FastWave test option turns it on. Sokoban stays on OTP.
+    bool     fastTopUpEnabled = false;
+    uint8_t  topupBb = 0;      // black top-up depth (frames of change history)
+    uint8_t  topupWw = 0;      // white top-up depth (frames of change history)
+    bool     topupReady() const { return _topupAllocated; }
   private:
+    static const uint8_t  TOPUP_RING   = 6;                 // change-map slots
+    static const uint16_t PLANE_BYTES = WIDTH * HEIGHT / 8; // 5000
+    uint8_t *_topupRing    = nullptr; // TOPUP_RING * PLANE_BYTES (SRAM)
+    uint8_t *_topupMask    = nullptr; // result mask (bb_mask)
+    uint8_t *_topupScratch = nullptr; // hist_or accumulator (trail_mask)
+    uint8_t  _topupPos     = 0;
+    bool     _topupAllocated = false;
+
+    bool     _topupAlloc();
+    void     _topupPush(const uint8_t *cur, const uint8_t *prev); // hist_push
+    void     _topupOr(uint8_t *dst, uint8_t n);                   // hist_or
+    void     _topupBuild(const uint8_t *cur);                     // topup_mask_build
+    void     _writePlaneMasked(uint8_t command, const uint8_t *fb, const uint8_t *mask);
     void _writeScreenBuffer(uint8_t command, uint8_t value);
     void _writeImage(uint8_t command, const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h, bool invert = false, bool mirror_y = false, bool pgm = false);
     void _writeImagePart(uint8_t command, const uint8_t bitmap[], int16_t x_part, int16_t y_part, int16_t w_bitmap, int16_t h_bitmap,
