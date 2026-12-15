@@ -37,8 +37,3 @@ Notes:
 - E-ink-friendly options: a short 2–4 frame face cycle with partial/windowed
   refresh, OR a single static "motion" frame (ghost faces / speed lines) to
   suggest rolling without flicker. A brief die offset (tumble) adds effect.
-
-## Ideas
-
-- Export a clean color PNG of the elf character as a resource
-  (`resources/images/`) if a colored representation is ever needed.
