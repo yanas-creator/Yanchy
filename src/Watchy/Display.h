@@ -102,6 +102,15 @@ class WatchyDisplay : public GxEPD2_EPD
     // FastWave test to sweep drive frames vs busy/contrast.
     void setFastDrive(uint8_t drive_tp);
     uint8_t fastDrive() const { return _fastDriveTp; }
+
+    // Diagnostic: swap the two changing-class blocks (blk_black <-> blk_white)
+    // and rewrite the LUT at the current drive_tp. Settles whether this SSD1681
+    // indexes transition classes the other way round vs the SSD1683 convention
+    // (trail empties -> swapped order; nothing changes -> order right). The
+    // differential shadow is untouched: classification is the controller's, the
+    // LUT only decides which table a class reads. FastWave triple chord toggles.
+    void setFastBlockOrder(bool swap);
+    bool fastBlockSwapped() const { return _fastBlockSwap; }
   private:
     static const uint8_t  TOPUP_RING   = 12;                // change-map slots
     static const uint16_t PLANE_BYTES = WIDTH * HEIGHT / 8; // 5000
@@ -110,7 +119,8 @@ class WatchyDisplay : public GxEPD2_EPD
     uint8_t *_topupScratch = nullptr; // hist_or accumulator (trail_mask)
     uint8_t  _topupPos     = 0;
     bool     _topupAllocated = false;
-    uint8_t  _fastDriveTp = 6; // current drive_tp (FastWave sweep)
+    uint8_t  _fastDriveTp = 10; // current drive_tp (FastWave sweep)
+    bool     _fastBlockSwap = false; // diagnostic: LUT blocks 2/3 exchanged
 
     bool     _topupAlloc();
     void     _topupPush(const uint8_t *cur, const uint8_t *prev); // hist_push

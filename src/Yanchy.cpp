@@ -982,20 +982,29 @@ void Yanchy::runFastWaveLoop() {
 
     if (fastReady) {
         _display.epd2.fastDiffEnabled = true;
-        // Top-up ghost fix: re-drive freshly-changed pixels so a pixel that
-        // did not complete its drive is driven again until it settles. The
-        // white trail is the symptom; ww covers it, bb covers fresh black.
-        // fr 50 Hz gives each frame 2x the impulse, so drive 6 settles better
-        // on its own; ww stays moderate (4) to avoid the big-mask busy blowup.
-        _display.epd2.topupBb = 4;
-        _display.epd2.topupWw = 4;
-        _display.epd2.fastTopUpEnabled = true;
-        ESP_LOGE("Yanchy", "FastWave top-up ON bb=%u ww=%u",
-                 (unsigned)_display.epd2.topupBb, (unsigned)_display.epd2.topupWw);
+        // DIAGNOSTIC: top-up OFF (plain differential, RAM2 = prev frame). The
+        // trail is BLACK (~3 squares) and does not clear, so isolate whether the
+        // top-up ww mask mis-classifies the trail pixels. If the trail vanishes
+        // here, the top-up was the problem; if it persists, the BW block /
+        // to_white drive itself is at fault.
+        _display.epd2.topupBb = 0;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = false;
+        ESP_LOGE("Yanchy", "FastWave top-up OFF (plain differential diagnostic)");
+        // DIAGNOSTIC: block-order swap. The trail is BLACK at the sprite's old
+        // position and does not clear however many to_white frames run, with
+        // RAM1=new / RAM2=old verified correct — so the BW block may not be the
+        // one the controller reads for black->white. Swap blk_black/blk_white
+        // (3<->2): trail empties -> SSD1681 class order differs from the
+        // SSD1683 convention; nothing changes -> order right, fault elsewhere.
+        // The Left+Right+Select triple chord toggles it live (A/B on one glass).
+        _display.epd2.setFastBlockOrder(true);
+        ESP_LOGE("Yanchy", "FastWave block-order swap diagnostic ON (chord L+R+S toggles)");
     }
 
     uint32_t moveCount  = 0;
     bool     prevBack   = false;
+    bool     prevTriple = false;
     uint32_t lastMoveMs = 0;
 
     while (FastWaveOption::isActive()) {
@@ -1006,7 +1015,14 @@ void Yanchy::runFastWaveLoop() {
         const uint32_t now = millis();
 
         bool moved = false;
-        if (left && right) {                        // chord Prev+Next: move down
+        if (left && right && select) {              // triple chord: toggle LUT block order
+            if (!prevTriple) {
+                _display.epd2.setFastBlockOrder(!_display.epd2.fastBlockSwapped());
+                ESP_LOGE("Yanchy", "FastWave LUT blocks -> %s",
+                         _display.epd2.fastBlockSwapped() ? "SWAPPED" : "normal");
+            }
+            prevTriple = true;
+        } else if (left && right) {                 // chord Prev+Next: move down
             if (now - lastMoveMs >= 130) { sy += STEP; moved = true; lastMoveMs = now; }
         } else if (right || left || select) {
             if (now - lastMoveMs >= 130) {
@@ -1019,6 +1035,7 @@ void Yanchy::runFastWaveLoop() {
         }
         if (back && !prevBack) FastWaveOption::setActive(false);   // quit
         prevBack = back;
+        if (!(left && right && select)) prevTriple = false;
 
         if (sx < 0)    sx = 0;
         if (sx > MAXC) sx = MAXC;

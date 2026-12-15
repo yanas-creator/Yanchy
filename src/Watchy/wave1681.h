@@ -79,6 +79,11 @@ static inline bool wv_fr_valid(uint8_t fr) {
 // classes. Block order: 0 = LUTC (VCOM), 1 = WW, 2 = BW, 3 = WB, 4 = BB. The
 // changing pair is 3 (ends black) and 2 (ends white); 1 / 4 must stay at zero
 // or static content gets driven (grey field).
+//
+// The reference measured this order on the SSD1681 (same as the SSD1683), but
+// the residual black trail at the sprite's old position does not clear however
+// many to_white frames run — WatchyDisplay::setFastBlockOrder() swaps blocks
+// 2 and 3 at runtime to settle it on this glass (FastWave diagnostic).
 struct Wave1681 {
   uint8_t fr;         // frame-rate code, written to all 12 groups
   uint8_t reset_tp;   // opposite-polarity kick frames (0 = no kick)

@@ -475,10 +475,44 @@ void WatchyDisplay::setFastDrive(uint8_t drive_tp)
   Wave1681 w;
   wave1681_defaults(&w);
   w.drive_tp = drive_tp;
+  if (_fastBlockSwap)
+  {
+    const uint8_t t = w.blk_black;
+    w.blk_black = w.blk_white;
+    w.blk_white = t;
+  }
   wave1681_build(_fastLut, &w);
   _fastWriteLut(_fastLut);
   _fastDriveTp = drive_tp;
   Serial.printf("Fast drive set to %u frames\r\n", (unsigned)drive_tp);
+}
+
+// Diagnostic: swap the two changing-class blocks and rewrite the LUT. The
+// reference measured block order 2 = BW / 3 = WB on this controller family,
+// but the residual black trail at the sprite's old position does not clear
+// however many to_white frames run, with RAM1/RAM2 verified correct — so
+// settle it on this glass: trail empties with the blocks swapped -> SSD1681
+// indexes the classes the other way round; nothing changes -> order right and
+// the fault is elsewhere (VSH1/VCOM or VS shape). Rebuilds at the current
+// drive_tp; the differential shadow is untouched.
+void WatchyDisplay::setFastBlockOrder(bool swap)
+{
+  if (!fastWaveformArmed) return;
+  Wave1681 w;
+  wave1681_defaults(&w);
+  w.drive_tp = _fastDriveTp;
+  if (swap)
+  {
+    const uint8_t t = w.blk_black;
+    w.blk_black = w.blk_white;
+    w.blk_white = t;
+  }
+  wave1681_build(_fastLut, &w);
+  _fastWriteLut(_fastLut);
+  _fastBlockSwap = swap;
+  Serial.printf("Fast LUT blocks %s (blk_black=%u blk_white=%u)\r\n",
+                swap ? "SWAPPED (diag)" : "normal",
+                (unsigned)w.blk_black, (unsigned)w.blk_white);
 }
 
 uint32_t WatchyDisplay::_fastUpdateActivate(uint8_t seq22, uint32_t timeout_ms)
@@ -504,17 +538,15 @@ bool WatchyDisplay::loadFastWaveform()
 {
   if (fastWaveformArmed) return true;
 
-  // Real waveform for later updates. Drive 6 at fr 50 Hz (20.2 ms/frame, 2x the
-  // impulse of fr 100) is the speed/quality pick: the longer pulse switches the
-  // ink harder per frame so the shorter drive still settles to true white, and
-  // a moderate top-up (ww=4) mops up the rest. Drive 8 + deep top-up (ww=10)
-  // was clean but measured 324 ms/update (the big mask drives most of the glass)
-  // — too slow. fr 50 + drive 6 + ww=4 targets ~140 ms clean.
+  // Real waveform for later updates. Drive 14 at fr 100 Hz: 15 frames x
+  // 10.08 ms = ~151 ms. More to_white frames than drive 10 to fully clear the
+  // residual trail (reset kick 2 did not help). Plain differential (top-up OFF).
+  // LUT re-armed every cycle (arm_wave) so it is honoured, not OTP-fallback.
   Wave1681 w;
   wave1681_defaults(&w);
-  w.fr = WV_FR_50;
-  w.drive_tp = 6;
+  w.drive_tp = 14;
   wave1681_build(_fastLut, &w);
+  _fastDriveTp = 14; // keep in sync: setFastDrive/setFastBlockOrder rebuild here
 
   // EOPT 0x07: keep pixel voltage, no discharge scan. POR 0x22 costs two
   // discharge scan frames (+40 ms) on EVERY update; one register write
@@ -543,15 +575,11 @@ bool WatchyDisplay::loadFastWaveform()
   _writeCommand(0x20);
   _waitWhileBusy("_FastRailsUp", 2000);
 
-  // Throwaway first update with the NULL LUT: VCOM/EOPT only take effect on
-  // the update AFTER they are written, and the null LUT applies no field at
-  // all, so the image cannot change. Costs one frame period (~10 ms).
-  uint8_t nullLut[WAVE1681_BYTES];
-  wave1681_build_null(nullLut, 1, WV_FR_100, WAVE1681_ORDER_TP_FIRST);
-  _fastWriteLut(nullLut);
-  _fastUpdateActivate(0x0C, 2000);
-
-  // Real LUT back in place for the actual fast updates.
+  // NOTE: a throwaway null-LUT update was removed here. It was meant to let
+  // VCOM/EOPT take effect, but its 0x0C activate (with no field) appears to
+  // lock the controller onto its OTP LUT, so the real RAM LUT written after it
+  // was ignored and every update ran the fixed ~324 ms OTP sequence instead of
+  // the drive-sized RAM LUT. Without the throwaway the RAM LUT is honoured.
   _fastWriteLut(_fastLut);
 
   // Reset the differential shadow: nothing has been captured yet. The caller
@@ -567,8 +595,8 @@ bool WatchyDisplay::loadFastWaveform()
 uint32_t WatchyDisplay::fastUpdate()
 {
   if (!fastWaveformArmed) return 0;
-  // 0x0C: mode-2 LUT select + display, rails already up. No b4 (OTP reload),
-  // no b6/b1 (rail ramp) — the RAM LUT survives.
+  // 0x0C: b3 (load LUT mode 2) + b2 (display), rails already up. Must NOT carry
+  // b4 (load LUT mode 1 / OTP reload), which would discard the RAM LUT.
   return _fastUpdateActivate(0x0C, 2000);
 }
 
@@ -691,6 +719,12 @@ void WatchyDisplay::_fastDifferential()
     _writeImage(0x26, _prevFrame, 0, 0, WIDTH, HEIGHT, false, false, false);
   }
 
+  // Re-arm the RAM LUT before the activate: any 0x22 carrying a load-LUT bit
+  // (or a reset) can restore the LUT to POR, so re-write it every cycle (the
+  // reference's arm_wave). 153 bytes is ~60 us, cheaper than a clobbered LUT
+  // falling back to the fixed ~324 ms OTP sequence. 0x0C = b3 (load LUT mode 2)
+  // + b2 (display); it must NOT carry b4 (load LUT mode 1 / OTP reload).
+  _fastWriteLut(_fastLut);
   const uint32_t busy_us = _fastUpdateActivate(0x0C, 2000);
   _fastDiffUsed = true; // writeImageAgain becomes a no-op this cycle
   // The glass now shows the new frame: it becomes the shadow for next time.
