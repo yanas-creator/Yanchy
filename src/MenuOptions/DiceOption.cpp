@@ -5,7 +5,6 @@ Copyright 2026, Yanas <sebastien.motala@gmail.com>
 
 */
 #include "DiceOption.h"
-#include "DiceSprites.h"
 #include "Yanchy.h"
 #include "resources.h"
 
@@ -13,14 +12,6 @@ extern Yanchy yanchy;
 
 // Stored in RTC memory to survive the ESP32 deep sleep
 RTC_DATA_ATTR int DiceOption::_currentRoll = 6;
-
-// Roll animation: the die tumbles through five pre-rendered 3D poses (see
-// DiceSprites.h), then lands on a flat top-down face showing the actual
-// result. On e-ink each partial refresh ghosts the previous frame, which
-// reinforces the sense of motion between the very different tumble poses.
-static const unsigned char* const kRollSprites[5] = {
-    DICE_ROLL_0, DICE_ROLL_1, DICE_ROLL_2, DICE_ROLL_3, DICE_ROLL_4,
-};
 
 DiceOption::DiceOption() {
     // Avoids re-seeding randomSeed on every instantiation when unnecessary,
@@ -44,12 +35,19 @@ bool DiceOption::onSelectButtonPressed(const StackPage &stackPage) {
     // Direct use of the ESP32 hardware generator (true randomness)
     _currentRoll = (esp_random() % 6) + 1;
 
-    // E-ink-friendly roll animation: tumble through the five 3D poses (a
-    // partial refresh per frame), then the caller's redraw settles the final
-    // flat face and description (same refresh pattern as DriftOption).
+    // Flat-die roll animation: five partially refreshed frames, each showing a
+    // different random face (never the result, never the previous face, so the
+    // tumble keeps spinning without spoiling), then the caller's redraw settles
+    // the final face and description (same refresh pattern as DriftOption).
+    int prevFace = 0;
     _rolling = true;
     for (int i = 0; i < 5; i++) {
-        _rollSprite = i;
+        int face;
+        do {
+            face = (esp_random() % 6) + 1;
+        } while (face == prevFace || face == _currentRoll);
+        _rollFrame = face;
+        prevFace = face;
         yanchy.updateMenu();
         yanchy.getScreen().update(true); // partial refresh
         delay(120);
@@ -60,26 +58,16 @@ bool DiceOption::onSelectButtonPressed(const StackPage &stackPage) {
 }
 
 void DiceOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
-    // Die sits in the left part of the menu box, clear of the centred
-    // title (y=147) and description (y=170) drawn by the face.
-    const int dieX = x + 5;
-    const int dieY = y + 8;
-    const int size = DICE_FRAME_WIDTH; // 56x56
+    // Flat die in the left part of the menu box, clear of the centred title
+    // (y=147) and description (y=170) drawn by the face. Vertically centred
+    // in the box (y 125..197, centre 161).
+    const int size = 40;
+    const int dieX = x + 12;
+    const int dieY = y + 16;
 
-    if (_rolling) {
-        // Tumbling 3D pose (pre-rendered monochrome bitmap, 1 = ink).
-        display->drawBitmap(dieX, dieY, kRollSprites[_rollSprite], size, size,
-                            GxEPD_BLACK);
-        return;
-    }
-
-    // Landing: flat top-down die showing the result. Slightly smaller than the
-    // 56px sprite cell so its visual mass matches the narrower 3D tumble die.
-    const int flatSize = 46;
-    const int flatX = dieX + (size - flatSize) / 2;
-    const int flatY = dieY + (size - flatSize) / 2;
-    display->drawRoundRect(flatX, flatY, flatSize, flatSize, 6, GxEPD_BLACK);
-    drawDiceFace(display, flatX, flatY, flatSize, _currentRoll);
+    const int value = _rolling ? _rollFrame : _currentRoll;
+    display->drawRoundRect(dieX, dieY, size, size, 6, GxEPD_BLACK);
+    drawDiceFace(display, dieX, dieY, size, value);
 }
 
 void DiceOption::drawDiceFace(Adafruit_GFX* display, int x, int y, int size, int value) {

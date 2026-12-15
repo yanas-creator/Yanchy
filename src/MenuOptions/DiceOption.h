@@ -26,7 +26,7 @@ private:
     // Roll animation state. Lives within a single wake: the animation runs
     // synchronously in onSelectButtonPressed, so no RTC persistence needed.
     bool _rolling = false;
-    int _rollSprite = 0; // index (0..4) of the 3D tumble frame being shown
+    int _rollFrame = 0; // die face value shown during the animation
 };
 
 #endif //YANCHY_DICEOPTION_H
