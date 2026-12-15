@@ -415,3 +415,104 @@ void WatchyDisplay::_transferCommand(uint8_t value)
   SPI.transfer(value);
   if (_dc >= 0) digitalWrite(_dc, HIGH);
 }
+
+// --- Fast custom waveform (Fastwave port) ----------------------------------
+
+void WatchyDisplay::_fastWriteLut(const uint8_t *lut)
+{
+  _writeCommand(0x32);
+  _writeData(lut, WAVE1681_BYTES);
+}
+
+uint32_t WatchyDisplay::_fastUpdateActivate(uint8_t seq22, uint32_t timeout_ms)
+{
+  _startTransfer();
+  _transferCommand(0x22);
+  _transfer(seq22);
+  _transferCommand(0x20);
+  _endTransfer();
+  // Microsecond-resolved busy wait: _waitWhileBusy returns nothing and adds
+  // 1 ms of margin. BUSY is high while the panel drives (busy_level HIGH).
+  const uint32_t start = micros();
+  const uint32_t limit = timeout_ms * 1000UL;
+  while (digitalRead(_busy) == _busy_level)
+  {
+    if (micros() - start > limit) break;
+    yield(); // avoid wdt
+  }
+  return micros() - start;
+}
+
+bool WatchyDisplay::loadFastWaveform()
+{
+  if (fastWaveformArmed) return true;
+
+  // Real waveform for later updates. Sokoban sweet spot: drive 3-4 at
+  // fr 0x04 (~40 ms, 4 frames). Defaults measured on this glass.
+  Wave1681 w;
+  wave1681_defaults(&w);
+  w.drive_tp = 3;
+  wave1681_build(_fastLut, &w);
+
+  // EOPT 0x07: keep pixel voltage, no discharge scan. POR 0x22 costs two
+  // discharge scan frames (+40 ms) on EVERY update; one register write
+  // removes them.
+  _writeCommand(0x3F);
+  _writeData((uint8_t)0x07);
+
+  // Voltages: VSH1/VSH2/VSL at POR values (0x04 is one three-byte register,
+  // all three go together), VCOM -0.2 V to cure DC creep. VGH (0x03) stays
+  // at POR.
+  _writeCommand(0x04);
+  _writeData(w.vsh1);
+  _writeData(w.vsh2);
+  _writeData(w.vsl);
+  _writeCommand(0x2C);
+  _writeData(w.vcom);
+
+  // Custom RAM LUT. Written before any activate byte carrying b4
+  // (0xFC/0x1C reload the OTP LUT and discard it).
+  _fastWriteLut(_fastLut);
+
+  // Hold the analog rails up ONCE. Per-update rail ramp costs +91 ms up and
+  // +141 ms down. 0xC0 = clock on + analog on; 0x20 starts the sequence.
+  _writeCommand(0x22);
+  _writeData((uint8_t)0xC0);
+  _writeCommand(0x20);
+  _waitWhileBusy("_FastRailsUp", 2000);
+
+  // Throwaway first update with the NULL LUT: VCOM/EOPT only take effect on
+  // the update AFTER they are written, and the null LUT applies no field at
+  // all, so the image cannot change. Costs one frame period (~10 ms).
+  uint8_t nullLut[WAVE1681_BYTES];
+  wave1681_build_null(nullLut, 1, WV_FR_100, WAVE1681_ORDER_TP_FIRST);
+  _fastWriteLut(nullLut);
+  _fastUpdateActivate(0x0C, 2000);
+
+  // Real LUT back in place for the actual fast updates.
+  _fastWriteLut(_fastLut);
+
+  fastWaveformArmed = true;
+  return true;
+}
+
+uint32_t WatchyDisplay::fastUpdate()
+{
+  if (!fastWaveformArmed) return 0;
+  // 0x0C: mode-2 LUT select + display, rails already up. No b4 (OTP reload),
+  // no b6/b1 (rail ramp) — the RAM LUT survives.
+  return _fastUpdateActivate(0x0C, 2000);
+}
+
+uint32_t WatchyDisplay::fastUpdateNull()
+{
+  if (!fastWaveformArmed) return 0;
+  // Null LUT: every phase at VSS, full time cost, zero field. The image
+  // cannot change — proves the timing law on serial with no glass risk.
+  uint8_t nullLut[WAVE1681_BYTES];
+  wave1681_build_null(nullLut, 1, WV_FR_100, WAVE1681_ORDER_TP_FIRST);
+  _fastWriteLut(nullLut);
+  const uint32_t busy_us = _fastUpdateActivate(0x0C, 2000);
+  _fastWriteLut(_fastLut); // real LUT back for subsequent updates
+  return busy_us;
+}

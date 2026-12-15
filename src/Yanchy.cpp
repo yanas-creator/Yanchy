@@ -19,6 +19,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "WiFiHelper.h"
 #include "SettingsHelper.h"
 #include "features.h"
+#include "Watchy/wave1681.h"
 #if YANCHY_FEATURE_METEO
 #include "MenuOptions/MeteoCache.h"
 #endif
@@ -852,6 +853,22 @@ void Yanchy::runSokobanLoop() {
     updateMenu();
     _screenInfo.menuVisible = true;
     _screen.update(true);
+
+    // Fastwave phase 1 diagnostic: arm the custom waveform, then run a
+    // null-LUT timing probe. The null LUT parks every phase at VSS — full
+    // time cost, zero field — so the image cannot change. Proves the timing
+    // law (~10 ms per frame at fr 0x04) against the ~458 ms OTP partial
+    // refresh, with no glass risk. Logged to serial (115200).
+    if (_display.epd2.loadFastWaveform()) {
+        uint8_t nullLut[WAVE1681_BYTES];
+        wave1681_build_null(nullLut, 1, WV_FR_100, WAVE1681_ORDER_TP_FIRST);
+        const uint32_t busy_us = _display.epd2.fastUpdateNull();
+        ESP_LOGE("Yanchy", "Fastwave null probe: %u fr expected, busy %u us",
+                 (unsigned)wave1681_frames(nullLut, WAVE1681_ORDER_TP_FIRST),
+                 (unsigned)busy_us);
+    } else {
+        ESP_LOGE("Yanchy", "Fastwave arm failed");
+    }
 
     while (SokobanOption::isActive()) {
         bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;

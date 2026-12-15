@@ -17,6 +17,7 @@
 #pragma once
 
 #include <GxEPD2_EPD.h>
+#include "wave1681.h"
 
 class WatchyDisplay : public GxEPD2_EPD
 {
@@ -73,6 +74,16 @@ class WatchyDisplay : public GxEPD2_EPD
     // so the whole rendered frame comes out as a negative (black <-> white).
     // Driven by Screen (Prev+Next chord toggle), persisted in NVS.
     bool invertOutput = false;
+
+    // --- Fast custom waveform (Fastwave port, SSD1681 RAM LUT) ------------
+    // Arming: custom LUT -> 0x32, EOPT 0x3F=0x07 (no discharge scan),
+    // VCOM 0x2C=0x08 (DC-creep cure), analog rails held up once. Updates run
+    // with activate 0x0C (mode-2 select, rails held) — never 0xFC/0x1C, which
+    // reload the OTP LUT and discard the RAM one.
+    bool fastWaveformArmed = false;
+    bool loadFastWaveform();   // arm; throws the weak first update away
+    uint32_t fastUpdate();     // drive with the real LUT; returns busy us
+    uint32_t fastUpdateNull(); // null LUT: drives nothing, busy measurable
   private:
     void _writeScreenBuffer(uint8_t command, uint8_t value);
     void _writeImage(uint8_t command, const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h, bool invert = false, bool mirror_y = false, bool pgm = false);
@@ -88,4 +99,8 @@ class WatchyDisplay : public GxEPD2_EPD
     void _Update_Part();
 
     void _transferCommand(uint8_t command);
+
+    uint8_t _fastLut[WAVE1681_BYTES];
+    void _fastWriteLut(const uint8_t *lut);
+    uint32_t _fastUpdateActivate(uint8_t seq22, uint32_t timeout_ms);
 };
