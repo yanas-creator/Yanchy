@@ -882,10 +882,18 @@ void Yanchy::runSokobanLoop() {
                 else       bits |= LEFT_BTN_MASK;
                 lastMoveMs = now;
             }
-            // Select (move up / dismiss help / next level) and Back (quit):
-            // rising edge only.
-            if (select && !prevSelect) bits |= SELECT_BTN_MASK;
-            if (back && !prevBack)     bits |= BACK_BTN_MASK;
+            // Select: the rising edge fires once (dismiss help / next level /
+            // first move up); while held during play it repeats the move up,
+            // like the other directions.
+            if (select && !prevSelect) {
+                bits |= SELECT_BTN_MASK;
+                lastMoveMs = now;
+            } else if (select && SokobanOption::isRunning() && (now - lastMoveMs >= 130)) {
+                bits |= SELECT_BTN_MASK;
+                lastMoveMs = now;
+            }
+            // Back (quit): rising edge only.
+            if (back && !prevBack) bits |= BACK_BTN_MASK;
         }
 
         prevSelect = select;
