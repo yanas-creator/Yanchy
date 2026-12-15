@@ -87,7 +87,12 @@ void wave1681_defaults(Wave1681 *w) {
   w->blk_bb = 4;     // LUTBB
   // POR rails. VSH1 0x4B / VSL 0x3A is ~13% more impulse at an identical
   // frame count, but panel voltages do not move without being asked for.
-  w->vsh1 = 0x41;  // +15 V
+  // VSH1 raised to 0x4B (+17 V): the to-WHITE drive lands short at these frame
+  // counts (docs), leaving old black content (player trail, intro text) as grey
+  // ghosts when it should clear to white. +17 V is the datasheet ceiling and is
+  // safe (±18 V+ = permanent damage); it only strengthens the white direction
+  // (VSH1 drives class BW phase B; the black direction uses VSL, untouched).
+  w->vsh1 = 0x4B;  // +17 V
   w->vsh2 = 0xA8;  // +5 V, low range
   w->vsl = 0x32;   // -15 V
   // -0.2 V. A short waveform can make the whole panel creep darker every
