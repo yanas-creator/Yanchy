@@ -96,6 +96,12 @@ class WatchyDisplay : public GxEPD2_EPD
     uint8_t  topupBb = 0;      // black top-up depth (frames of change history)
     uint8_t  topupWw = 0;      // white top-up depth (frames of change history)
     bool     topupReady() const { return _topupAllocated; }
+
+    // Rebuild the RAM LUT at a new drive_tp and rewrite 0x32 (voltages in 0x04
+    // are untouched). Takes effect on the next differential. Used by the
+    // FastWave test to sweep drive frames vs busy/contrast.
+    void setFastDrive(uint8_t drive_tp);
+    uint8_t fastDrive() const { return _fastDriveTp; }
   private:
     static const uint8_t  TOPUP_RING   = 6;                 // change-map slots
     static const uint16_t PLANE_BYTES = WIDTH * HEIGHT / 8; // 5000
@@ -104,6 +110,7 @@ class WatchyDisplay : public GxEPD2_EPD
     uint8_t *_topupScratch = nullptr; // hist_or accumulator (trail_mask)
     uint8_t  _topupPos     = 0;
     bool     _topupAllocated = false;
+    uint8_t  _fastDriveTp = 8; // current drive_tp (FastWave sweep)
 
     bool     _topupAlloc();
     void     _topupPush(const uint8_t *cur, const uint8_t *prev); // hist_push

@@ -464,6 +464,23 @@ void WatchyDisplay::_fastWriteLut(const uint8_t *lut)
   _writeData(lut, WAVE1681_BYTES);
 }
 
+// Rebuild the RAM LUT at a new drive_tp and rewrite 0x32. The voltages live in
+// the 0x04 register (set once at arm time), so they are untouched; only the
+// TP/VS levels in the LUT change. Takes effect on the next differential.
+void WatchyDisplay::setFastDrive(uint8_t drive_tp)
+{
+  if (!fastWaveformArmed) return;
+  if (drive_tp < 1) drive_tp = 1;
+  if (drive_tp > 20) drive_tp = 20;
+  Wave1681 w;
+  wave1681_defaults(&w);
+  w.drive_tp = drive_tp;
+  wave1681_build(_fastLut, &w);
+  _fastWriteLut(_fastLut);
+  _fastDriveTp = drive_tp;
+  Serial.printf("Fast drive set to %u frames\r\n", (unsigned)drive_tp);
+}
+
 uint32_t WatchyDisplay::_fastUpdateActivate(uint8_t seq22, uint32_t timeout_ms)
 {
   _startTransfer();
