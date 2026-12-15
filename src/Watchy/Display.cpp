@@ -35,6 +35,15 @@ void WatchyDisplay::writeScreenBuffer(uint8_t value)
   if (_initial_write) _writeScreenBuffer(0x26, value); // set previous
   _writeScreenBuffer(0x24, value); // set current
   _initial_write = false; // initial full screen buffer clean done
+  // The differential shadow must reflect this clear, not a stale frame. When
+  // armed, sync both planes to the cleared pattern (invertOutput applied) so a
+  // later differential classifies against what the controller RAM really holds.
+  if (fastWaveformArmed)
+  {
+    uint8_t v = invertOutput ? uint8_t(~value) : value;
+    memset(_prevFrame, v, sizeof(_prevFrame));
+    memset(_newFrame, v, sizeof(_newFrame));
+  }
 }
 
 void WatchyDisplay::writeScreenBufferAgain(uint8_t value)
@@ -57,23 +66,26 @@ void WatchyDisplay::_writeScreenBuffer(uint8_t command, uint8_t value)
 
 void WatchyDisplay::writeImage(const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h, bool invert, bool mirror_y, bool pgm)
 {
-  // Capture full-frame writes as the new-frame shadow (what the glass will
-  // show after this cycle's refresh). GxEPD2_BW's frame buffer is private, so
-  // this override is the only clean way to see the frame. The shadow stores
-  // raw bytes; invertOutput is applied inside _writeImage, and the differential
+  _writeImage(0x24, bitmap, x, y, w, h, invert, mirror_y, pgm);
+  // Capture full-frame writes as the new-frame shadow AFTER _writeImage: when
+  // _initial_write is set, _writeImage calls writeScreenBuffer() which syncs the
+  // shadow to the clear; capturing afterwards keeps the real frame authoritative
+  // (otherwise the clear would clobber the shadow and the first differential
+  // would ghost the intro frame). GxEPD2_BW's frame buffer is private, so this
+  // override is the only clean way to see the frame. The shadow stores raw bytes;
+  // invertOutput is applied inside _writeImage, and the differential
   // classification compares two raw planes consistently.
   if (fastWaveformArmed && x == 0 && y == 0 && w == int16_t(WIDTH) && h == int16_t(HEIGHT))
     memcpy(_newFrame, bitmap, sizeof(_newFrame));
-  _writeImage(0x24, bitmap, x, y, w, h, invert, mirror_y, pgm);
 }
 
 void WatchyDisplay::writeImageForFullRefresh(const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h, bool invert, bool mirror_y, bool pgm)
 {
-  // Same capture as writeImage: a full refresh displays this frame too.
-  if (fastWaveformArmed && x == 0 && y == 0 && w == int16_t(WIDTH) && h == int16_t(HEIGHT))
-    memcpy(_newFrame, bitmap, sizeof(_newFrame));
   _writeImage(0x26, bitmap, x, y, w, h, invert, mirror_y, pgm);
   _writeImage(0x24, bitmap, x, y, w, h, invert, mirror_y, pgm);
+  // Same capture as writeImage, after the writes (see writeImage comment).
+  if (fastWaveformArmed && x == 0 && y == 0 && w == int16_t(WIDTH) && h == int16_t(HEIGHT))
+    memcpy(_newFrame, bitmap, sizeof(_newFrame));
 }
 
 void WatchyDisplay::writeImageAgain(const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h, bool invert, bool mirror_y, bool pgm)
