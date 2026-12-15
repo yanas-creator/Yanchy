@@ -1042,6 +1042,13 @@ void Yanchy::runFastWaveLoop() {
     bool     prevTriple = false;
     bool     prevWhiteTest = false;
     uint32_t lastMoveMs = 0;
+    // Chord debounce: a single movement button only commits a move after it has
+    // been held ALONE for DEBOUNCE_MS, so a chord (e.g. Left+Select) can form
+    // first. Without this, pressing Left then Select within the sample gap fires
+    // a stray left move before the chord, leaving a ghost at the old position.
+    constexpr uint32_t DEBOUNCE_MS = 80;
+    uint8_t  soloBtn     = 0;   // bitmask of the solo movement button (0 = none)
+    uint32_t soloSinceMs = 0;   // when the current solo state began
 
     while (FastWaveOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -1049,6 +1056,18 @@ void Yanchy::runFastWaveLoop() {
         const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
         const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
         const uint32_t now = millis();
+
+        // Solo-button tracking: a chord (>=2 movement buttons held) clears the
+        // solo state so no move can commit while the chord is forming.
+        const int moveBtns = (right ? 1 : 0) + (left ? 1 : 0) + (select ? 1 : 0);
+        uint8_t curSolo = 0;
+        if (moveBtns == 1) {
+            if (right)     curSolo = 1;
+            else if (left) curSolo = 2;
+            else           curSolo = 4;   // select
+        }
+        if (curSolo != soloBtn) { soloBtn = curSolo; soloSinceMs = now; }
+        const bool soloSettled = curSolo && (now - soloSinceMs) >= DEBOUNCE_MS;
 
         bool moved = false;
         if (left && right && select) {              // triple chord: toggle LUT block order
@@ -1065,7 +1084,7 @@ void Yanchy::runFastWaveLoop() {
             }
         } else if (left && right) {                 // chord Prev+Next: move down
             if (now - lastMoveMs >= 130) { sy += STEP; moved = true; lastMoveMs = now; }
-        } else if (right || left || select) {
+        } else if (soloSettled) {                   // single button, debounce passed
             if (now - lastMoveMs >= 130) {
                 if (right)     sx += STEP;
                 else if (left) sx -= STEP;
