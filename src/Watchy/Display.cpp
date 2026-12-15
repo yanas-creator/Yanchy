@@ -490,12 +490,13 @@ bool WatchyDisplay::loadFastWaveform()
   // (contrast 114/116), but gameplay is CONTINUOUS: each move re-drives the
   // changed pixels with one short partial drive that may not complete, and the
   // docs measure continuous content needing more (drive 4 = 118 on graphics,
-  // drive 8 = video default). Drive 3 left black at grey on the glass; drive 6
-  // (7 frames, ~70 ms, still 6.5x faster than the 458 ms OTP partial) is the
-  // safe middle. Tune down toward 4 once the image is clean.
+  // drive 8 = video default, contrast 121-127 saturated). Drive 6 left black
+  // soft and old content not fully clearing (grey ghosts); drive 8 (9 frames,
+  // ~90 ms, still ~5x faster than the 458 ms OTP partial) is the quality pick:
+  // true black, true white, minimal ghost.
   Wave1681 w;
   wave1681_defaults(&w);
-  w.drive_tp = 6;
+  w.drive_tp = 8;
   wave1681_build(_fastLut, &w);
 
   // EOPT 0x07: keep pixel voltage, no discharge scan. POR 0x22 costs two
