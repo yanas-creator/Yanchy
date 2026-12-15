@@ -725,7 +725,20 @@ void WatchyDisplay::_fastDifferential()
   // falling back to the fixed ~324 ms OTP sequence. 0x0C = b3 (load LUT mode 2)
   // + b2 (display); it must NOT carry b4 (load LUT mode 1 / OTP reload).
   _fastWriteLut(_fastLut);
-  const uint32_t busy_us = _fastUpdateActivate(0x0C, 2000);
+  uint32_t busy_us = _fastUpdateActivate(0x0C, 2000);
+
+  // DIAGNOSTIC: double differential. Same planes, same LUT, two activate
+  // passes. The block-order swap test confirmed class order 2=BW/3=WB and
+  // normal polarity, yet the BW trail never clears however many to_white frames
+  // run — so either the first drive is incomplete (2nd pass finishes it) or the
+  // trail pixels are never classified BW at all (2nd pass changes nothing).
+  // Trail empties on pass 2 -> incomplete drive; nothing changes -> the pixels
+  // are not classified BW (shadow/classification fault). Costs one extra
+  // waveform (~150 ms/move) for the test only.
+  if (fastDoubleDrive) {
+    _fastWriteLut(_fastLut);
+    busy_us += _fastUpdateActivate(0x0C, 2000);
+  }
   _fastDiffUsed = true; // writeImageAgain becomes a no-op this cycle
   // The glass now shows the new frame: it becomes the shadow for next time.
   memcpy(_prevFrame, _newFrame, sizeof(_prevFrame));

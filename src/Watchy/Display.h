@@ -111,6 +111,12 @@ class WatchyDisplay : public GxEPD2_EPD
     // LUT only decides which table a class reads. FastWave triple chord toggles.
     void setFastBlockOrder(bool swap);
     bool fastBlockSwapped() const { return _fastBlockSwap; }
+
+    // Diagnostic: run the same differential twice (two 0x0C activates, same
+    // planes, same LUT). Distinguishes an incomplete white drive (trail empties
+    // on pass 2) from a classification fault (nothing changes). Test only;
+    // costs one extra waveform per move.
+    bool fastDoubleDrive = false;
   private:
     static const uint8_t  TOPUP_RING   = 12;                // change-map slots
     static const uint16_t PLANE_BYTES = WIDTH * HEIGHT / 8; // 5000

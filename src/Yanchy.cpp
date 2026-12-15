@@ -991,15 +991,17 @@ void Yanchy::runFastWaveLoop() {
         _display.epd2.topupWw = 0;
         _display.epd2.fastTopUpEnabled = false;
         ESP_LOGE("Yanchy", "FastWave top-up OFF (plain differential diagnostic)");
-        // DIAGNOSTIC: block-order swap. The trail is BLACK at the sprite's old
-        // position and does not clear however many to_white frames run, with
-        // RAM1=new / RAM2=old verified correct — so the BW block may not be the
-        // one the controller reads for black->white. Swap blk_black/blk_white
-        // (3<->2): trail empties -> SSD1681 class order differs from the
-        // SSD1683 convention; nothing changes -> order right, fault elsewhere.
-        // The Left+Right+Select triple chord toggles it live (A/B on one glass).
-        _display.epd2.setFastBlockOrder(true);
-        ESP_LOGE("Yanchy", "FastWave block-order swap diagnostic ON (chord L+R+S toggles)");
+        // DIAGNOSTIC RESULTS so far (v1.22.11): block-order swap INVERTED the
+        // screen -> class order 2=BW/3=WB and polarity VSH1->white/VSL->black
+        // are CONFIRMED (reference convention holds). Yet the BW trail never
+        // clears however many to_white frames run, while the WB sprite drives
+        // black fine — same waveform, only the block/voltage differs.
+        // Next: double differential (two activates, same planes/LUT). Trail
+        // empties on pass 2 -> incomplete white drive; nothing changes -> the
+        // trail pixels are never classified BW (shadow/classification fault).
+        _display.epd2.fastDoubleDrive = true;
+        ESP_LOGE("Yanchy", "FastWave double-drive diagnostic ON");
+        _display.epd2.setFastBlockOrder(false);
     }
 
     uint32_t moveCount  = 0;
