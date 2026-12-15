@@ -22,6 +22,11 @@ private:
     void drawDiceFace(Adafruit_GFX* display, int x, int y, int size, int value);
     
     static int _currentRoll;
+
+    // Roll animation state. Lives within a single wake: the animation runs
+    // synchronously in onSelectButtonPressed, so no RTC persistence needed.
+    bool _rolling = false;
+    int _rollSprite = 0; // index (0..4) of the 3D tumble frame being shown
 };
 
 #endif //YANCHY_DICEOPTION_H
