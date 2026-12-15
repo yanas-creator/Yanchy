@@ -6,8 +6,8 @@ Backlog of next steps for the Yanchy firmware. Add items as needed.
 
 Goal: make Sokoban moves refresh in ~40 ms instead of ~458 ms, via a **custom
 fast partial waveform** on the SSD1681 (port of `bootdsc/Fastwave-Eink-Driver`).
-User said « soyons fou ! tentons le port ». Exploration done; implementation
-pending. **This is a docs-only note — no version bump, no flash.**
+User said « soyons fou ! tentons le port ». **Phase 1 DONE and proven on glass
+(v1.17.0); Phase 2 pending.** This note is docs-only — no version bump, no flash.
 
 ### Measured facts on the EXACT Watchy panel (GDEH0154D67 / SSD1681, 200x200)
 
@@ -114,29 +114,27 @@ so reading it from WatchyDisplay/Screen is blocked. Options to get the old frame
 
 ### Proposed 2-phase plan (pending user choice)
 
-**Phase 1 — foundation + safe diagnostic (recommended first, ~30 min code):**
-- Port `wave1681.{h,cpp}` to `src/Watchy/`.
-- Add to `WatchyDisplay`: `loadFastWaveform()` (build LUT, write 0x32, EOPT 0x3F=0x07,
-  voltages 0x03/0x04/0x2C, rails up 0x22=0xC0+0x20, throwaway first update, flag),
-  `fastUpdate()` (activate 0x0C + 0x20, wait busy, return busy_us), `fastUpdateNull()`
-  (null LUT — drives nothing, image unchanged, but busy measurable).
-- Diagnostic in `runSokobanLoop()`: null-LUT timing test at loop start, log busy time to
-  serial (115200). **Proves 458→40 ms with ZERO image risk** (null LUT can't change glass).
-- Build (`pio run`), CRLF check (grep -c $'\r' == 0), commit `feat:`/`fix:`, flash via
-  `printf 'Y\n' | ./install.sh`, tag. User reads busy in serial log.
+**Phase 1 — foundation + safe diagnostic — DONE (v1.17.0, flashed + tagged):**
+- Ported `wave1681.{h,cpp}` to `src/Watchy/` (commit `7e4362e`, `feat:`).
+- `WatchyDisplay`: `loadFastWaveform()`, `fastUpdate()`, `fastUpdateNull()`.
+- Null-LUT probe in `runSokobanLoop()` at loop start, busy logged to serial.
+- **Measured on glass: `busy 10126 us` for 1 frame @ fr 0x04 (expected 10080
+  us, +46 us SPI/poll overhead).** Timing law confirmed; OTP partial = 458 ms.
+  Drive 3 + settle 1 = 4 frames ≈ 40 ms. Image untouched (null LUT).
 
 **Phase 2 — real differential + gameplay (next session):**
 - Shadow-buffer of displayed frame + write 0x24(new)/0x26(old) + real LUT (drive 3-4, fr 0x04).
 - Tune drive/fr/voltages on hardware. User plays Sokoban, feels ~40 ms/move.
 - Risk: ghosting if mis-calibrated (recoverable via full refresh).
 
-**User decision pending**: Phase 1 (prudent, log-only proof) vs Phase 2 (direct, real
-gameplay, riskier). Assistant recommended Phase 1 first.
+**Decision made**: Phase 1 done and proven on hardware (busy 10126 us ≈ 1 frame
+@ 10.08 ms). Next: Phase 2 (real differential + gameplay).
 
-### Git state at handoff
+### Git state
 
-- HEAD = `ca67284` (docs todo), tree clean, `RELEASE=v1.16.3` in platformio.ini, latest tag v1.16.3.
-- This TODO.md note is **docs-only** → commit `docs:` with **no bump, no flash** (per project rules).
+- Phase 1: `7e4362e` (feat) + `7f4417f` (chore bump) → **v1.17.0 flashed + tagged**.
+- `RELEASE=v1.17.0` in platformio.ini, latest tag v1.17.0, tree clean.
+- This TODO update is **docs-only** → commit `docs:` with **no bump, no flash**.
 - Commit convention: separate feat/docs/chore; `install.sh` bumps RELEASE in its own
   `chore: bump RELEASE to vX.Y.Z` commit, flashes, tags only on successful flash.
 - Verify `/dev/ttyACM0` before flashing; flash via `printf 'Y\n' | ./install.sh` (timeout 300);
