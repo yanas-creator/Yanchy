@@ -280,4 +280,3 @@ void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
         _styledDisplay->print(screenInfo.description2.c_str());
     }
 }
-

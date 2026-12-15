@@ -62,8 +62,8 @@ void DiceOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool
     // (y=147) and description (y=170) drawn by the face. Vertically centred
     // in the box (y 125..197, centre 161).
     const int size = 40;
-    const int dieX = x + 12;
-    const int dieY = y + 16;
+    const int dieX = x + 8;
+    const int dieY = y + 24;
 
     const int value = _rolling ? _rollFrame : _currentRoll;
     display->drawRoundRect(dieX, dieY, size, size, 6, GxEPD_BLACK);
