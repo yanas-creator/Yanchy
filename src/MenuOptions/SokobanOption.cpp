@@ -357,30 +357,69 @@ void SokobanOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
 
 }
 
-// 16x16 worker sprite: domed cap, face with eyes, torso, arms and boots.
-// Bit 15 of each 16-bit row is the leftmost pixel; 0 bits stay white (eyes).
-static const uint16_t kWorkerSprite[16] = {
-    0x07F0,  // .....#######....
-    0x0FF8,  // ....#########...
-    0x0FF8,  // ....#########...
-    0x0C18,  // ....##.....##...
-    0x1224,  // ...#..#...#..#..
-    0x1224,  // ...#..#...#..#..
-    0x0808,  // ....#.......#...
-    0x07F0,  // .....#######....
-    0x180C,  // ...##.......##..
-    0x2002,  // ..#...........#.
-    0x2002,  // ..#...........#.
-    0x27F2,  // ..#..#######..#.
-    0x380E,  // ..###.......###.
-    0x07F0,  // .....#######....
-    0x0F78,  // ....####.####...
-    0x0F78,  // ....####.####...
+// 16x16 worker sprites, one per facing direction and pose. Indexed by
+// [Dir][pushed]: pushed 0 = idle, 1 = pushing. Dir order matches the Dir enum:
+// 0 = UP (seen from behind), 1 = RIGHT, 2 = DOWN (facing the viewer), 3 = LEFT.
+// Bit 15 of each 16-bit row is the leftmost pixel; 0 bits stay white.
+static const uint16_t kWorkerSprites[4][2][16] = {
+    // DIR_UP (back)
+    {
+        // back-idle
+        {
+            0x07F0, 0x0FF8, 0x0FF8, 0x0FF8, 0x17E4, 0x13E4, 0x0808, 0x07F0,
+            0x180C, 0x2002, 0x2002, 0x27F2, 0x380E, 0x07F0, 0x0F78, 0x0F78,
+        },
+        // back-push
+        {
+            0x07F0, 0x0FF8, 0x0FF8, 0x0FF8, 0x17E4, 0x13E4, 0x0808, 0x07F0,
+            0x180C, 0x2002, 0x2002, 0x1FFC, 0x0410, 0x07F0, 0x0F78, 0x0F78,
+        },
+    },
+    // DIR_RIGHT
+    {
+        // right-idle
+        {
+            0x07F0, 0x0FFC, 0x1FFC, 0x1E08, 0x1A48, 0x1848, 0x0810, 0x07E0,
+            0x0820, 0x0A20, 0x0A20, 0x0BE0, 0x0E20, 0x07E0, 0x0380, 0x03C0,
+        },
+        // right-push
+        {
+            0x07F0, 0x0FFC, 0x1FFC, 0x1E08, 0x1A48, 0x1848, 0x0810, 0x07E0,
+            0x0820, 0x09FC, 0x0914, 0x0FFC, 0x0820, 0x07E0, 0x0380, 0x03C0,
+        },
+    },
+    // DIR_DOWN (face)
+    {
+        // face-idle
+        {
+            0x07F0, 0x0FF8, 0x0FF8, 0x0C18, 0x1224, 0x1224, 0x0808, 0x07F0,
+            0x180C, 0x2002, 0x2002, 0x27F2, 0x380E, 0x07F0, 0x0F78, 0x0F78,
+        },
+        // face-push
+        {
+            0x07F0, 0x0FF8, 0x0FF8, 0x0C18, 0x1224, 0x1224, 0x0808, 0x07F0,
+            0x180C, 0x3C1E, 0x2412, 0x27F2, 0x3C1E, 0x07F0, 0x0F78, 0x0F78,
+        },
+    },
+    // DIR_LEFT
+    {
+        // left-idle
+        {
+            0x0FE0, 0x3FF0, 0x3FF8, 0x1078, 0x1258, 0x1218, 0x0810, 0x07E0,
+            0x0410, 0x0450, 0x0450, 0x07D0, 0x0470, 0x07E0, 0x01C0, 0x03C0,
+        },
+        // left-push
+        {
+            0x0FE0, 0x3FF0, 0x3FF8, 0x1078, 0x1258, 0x1218, 0x0810, 0x07E0,
+            0x0410, 0x3F90, 0x2890, 0x3FF0, 0x0410, 0x07E0, 0x01C0, 0x03C0,
+        },
+    },
 };
 
-// Worker figure drawn from the 16x16 bitmap above, scaled to the cell size
-// (1:1 at the usual 16-18px cells). A white halo keeps it readable when
-// standing on a goal cell.
+// Worker figure drawn from the directional sprite above, scaled to the cell
+// size (1:1 at the usual 16-18px cells). The facing direction and whether the
+// last move pushed a box come from the move history. A white halo keeps the
+// figure readable when standing on a goal cell.
 void SokobanOption::drawPlayer(Adafruit_GFX *display, int16_t mx, int16_t my, int cs) {
     const int s = (cs / 16 < 1) ? 1 : (cs / 16);  // pixel scale
     const int size = 16 * s;
@@ -390,8 +429,16 @@ void SokobanOption::drawPlayer(Adafruit_GFX *display, int16_t mx, int16_t my, in
     // White halo so the figure stays readable on goal cells
     display->fillRect(x0, y0, size, size, GxEPD_WHITE);
 
+    // Facing direction + pushing pose from the most recent move (dir | pushed<<2).
+    uint8_t dir = DIR_DOWN; // default: facing the viewer
+    uint8_t pushed = 0;
+    if (_histLen > 0) {
+        dir = _hist[_histLen - 1] & 3;
+        pushed = (_hist[_histLen - 1] >> 2) & 1;
+    }
+
     for (int r = 0; r < 16; r++) {
-        const uint16_t row = kWorkerSprite[r];
+        const uint16_t row = kWorkerSprites[dir][pushed][r];
         for (int c = 0; c < 16; c++) {
             if (row & (0x8000 >> c)) {
                 display->fillRect(x0 + c * s, y0 + r * s, s, s, GxEPD_BLACK);
