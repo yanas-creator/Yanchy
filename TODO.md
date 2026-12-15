@@ -2,29 +2,155 @@
 
 Backlog of next steps for the Yanchy firmware. Add items as needed.
 
+## Fastwave e-ink port: accelerate Sokoban refresh — IN PROGRESS (handoff note)
+
+Goal: make Sokoban moves refresh in ~40 ms instead of ~458 ms, via a **custom
+fast partial waveform** on the SSD1681 (port of `bootdsc/Fastwave-Eink-Driver`).
+User said « soyons fou ! tentons le port ». Exploration done; implementation
+pending. **This is a docs-only note — no version bump, no flash.**
+
+### Measured facts on the EXACT Watchy panel (GDEH0154D67 / SSD1681, 200x200)
+
+Source: `bootdsc/Fastwave-Eink-Driver` → `docs/panels/SSD1681-1.54.md` (measured
+on glass 2026-08-20, same controller/panel as Watchy V2).
+
+| refresh                | frames | busy    | contrast |
+|------------------------|--------|---------|----------|
+| OTP `0xfc` (GxEPD2 now)| ~44    | **458 ms** | 97 |
+| OTP `0x1c` (rails up)  | ~44    | 363 ms  | 97 |
+| **custom drive 3, fr 0x04** | 4  | **40 ms**  | 116 |
+| custom drive 8, fr 0x05 | 9     | 72 ms   | 121 (saturated) |
+
+Custom waveform beats the OTP on **speed AND contrast**. For Sokoban (solid
+graphics, not dithered photo) → **drive 3-4, fr 0x04** is the sweet spot.
+
+### Timing law
+
+```
+group bytes = [TPA, TPB, SR_AB, TPC, TPD, SR_CD, RP]   (TP-FIRST order)
+frames      = (RP+1) * ( (SR_AB+1)*(TPA+TPB) + (SR_CD+1)*(TPC+TPD) )
+busy        = frames * frame_period
+```
+Every repeat field is **n+1** (stored 0 = run once). LUT = 153 bytes to reg `0x32`:
+bytes 0..59 VS levels (5 blocks x 12 group bytes), 60..143 TP/RP/SR (12 groups x 7),
+144..149 FR, 150..152 XON. Block order: 0=VCOM, 1=WW, 2=BW, 3=WB, 4=BB. The two
+CHANGING classes are **3 (ends black) + 2 (ends white)**; 1/4 must stay zero or
+static content gets driven (grey field).
+
+### FR codes (measured, SSD1681 shares SSD1683 table)
+
+`0x01`=25Hz(40.3ms) `0x09`=37.5 `0x02`=50Hz(20.2) `0x0A`=62.5 `0x03`=75 `0x0B`=87.5
+**`0x04`=100Hz(10.08ms, default)** `0x0C`=112.5 `0x05`=125Hz(8.06ms). `0x06..0x08` NA.
+Frame period does NOT scale with gate count; `fr` is the only lever (`0x3A`/`0x3B` vestigial).
+
+### CRITICAL pitfalls (each cost real time or break the display)
+
+1. **EOPT `0x3F` must be `0x07`**, not POR `0x22`. POR = +40 ms on EVERY update
+   (discharge scan frames). Every stock driver pays it. One register write removes it.
+2. **Activate byte `0x0C` or `0x04` only.** `0xfc`/`0x1c` carry bit b4 → **reload OTP
+   LUT and discard the custom RAM LUT**. Run custom waveform with `0x0C` (display,
+   mode-2 select) / `0x04` (display only), rails held up.
+3. **Hold the analog rails up** (ramp once, `0x22=0xC0`+`0x20`). Per-update rail ramp
+   (b6) = +91 ms; ramp down (b1+b0) = +141 ms. Never per frame.
+4. **VCOM `0x2C=0x08`** (-0.2 V) — cures DC creep (short waveform darkens whole panel).
+   `0x00` is NOT defined; register starts at `0x08`.
+5. **First update after arming is weak** (contrast 55 vs 95): VCOM/EOPT take effect on
+   the update AFTER written. Arm at boot / throw the first frame away.
+6. **Voltages**: VSH1 `0x41`(+15V), VSH2 `0xA8`(+5V), VSL `0x32`(-15V) via `0x03`/`0x04`.
+   ±17 V is the datasheet ceiling (more contrast, still safe); **±18 V+ = fast permanent
+   damage**. Headroom `0x4B`/`0x3A` (±17V) = +13% impulse, untested.
+7. **Burn-in**: driving hard/continuously stains the glass. For **occasional Sokoban**
+   (a few moves/session, ≤±15-17V) risk is LOW. The « glass will stain » disclaimer is
+   about video streaming (tens updates/sec for minutes), not this use.
+
+### Files to port (downloaded to `/tmp/fastwave/`)
+
+From `bootdsc/Fastwave-Eink-Driver` → `ports/ssd1681-154/firmware/`:
+- `wave1681.h` / `wave1681.cpp` — **LUT builder** (`wave1681_build`, `wave1681_build_null`,
+  `wave1681_frames`, `wave1681_defaults`). Self-contained (Arduino.h + string.h). Port to
+  `src/Watchy/wave1681.{h,cpp}`.
+- `ssd1681.cpp` — register-level driver reference: `EPD_WriteLut`(0x32), `EPD_WriteVoltages`
+  (0x03/0x04/0x2C), `EPD_AnalogPower`(0x22=0xC0), `EPD_UpdateKick`/`EPD_Update`(0x22 seq + 0x20),
+  `EPD_WriteNew`(0x24)/`EPD_WriteOld`(0x26)/`EPD_WriteOldMasked`.
+- `board.h` — XIAO ESP32-S3 pins (RST1 CS2 BUSY3 DC4 SCK7 MOSI9). **Different from Watchy**
+  (CS5 RES9 DC10 BUSY19, VSPI SCK18/MOSI23 @20MHz) — but driver is register-level → pin swap only.
+
+`wave1681_defaults()` in the code: fr=0x04, drive_tp=5, settle_tp=1, reset_tp=0, rp=0,
+bb_tp=10, vsh1=0x41, vsh2=0xA8, vsl=0x32, vcom=0x08. Doc says current best = drive 3
+(4 frames, 40.3 ms). For Sokoban start drive_tp=3 or 4.
+
+### Architecture facts (Yanchy side)
+
+- `WatchyDisplay` (`src/Watchy/Display.h/.cpp`) extends `GxEPD2_EPD`. Overrides
+  `_Update_Part()` (uses `0xfc`, ~457ms), `_PowerOn()` (`0xf8`), `_PowerOff()` (`0x83`),
+  `_InitDisplay()`, `_transferCommand()`. Has `_startTransfer`/`_endTransfer`/`_transfer`/
+  `_writeCommand`/`_writeData`/`_waitWhileBusy` (GxEPD2_EPD protected → accessible from
+  WatchyDisplay). Members `_power_is_on`, `_using_partial_mode`, `_initial_write`,
+  `_initial_refresh`, `_dc`, `_rst`, `_busy` accessible.
+- `GxEPD2_BW::display(partial)` = `epd2.writeImage(_buffer→0x24)` + `epd2.refresh(partial)`
+  + (if hasFastPartialUpdate) `epd2.writeImageAgain(_buffer→0x24)`. **`_buffer` is PRIVATE**
+  in GxEPD2_BW → cannot read it directly from WatchyDisplay/Screen.
+- `writeImageToPrevious` (0x26) exists in `GxEPD2_154_D67` but NOT in the EPD base nor
+  WatchyDisplay. WatchyDisplay has private `_writeImage(uint8_t command, ...)` → can add a
+  public method calling `_writeImage(0x26, ...)` to write the previous plane.
+- `Screen::update(bool partial)` (`src/Screen.cpp`): sets `epd2.invertOutput`, `setFullWindow`,
+  `fillScreen(BLACK)`, draws watchface + menu title/desc, `_display->display(partial)`. Does
+  NOT powerOff/hibernate after a partial → display stays powered between moves.
+- `Yanchy::runSokobanLoop()` (`src/Yanchy.cpp` ~L825-925, inside `#if YANCHY_FEATURE_GAME_SOKOBAN`):
+  awake polling loop, per move calls `updateMenu()` + `_screen.update(true)` (~457ms). Pins
+  RIGHT4/LEFT26/SELECT35/BACK25, chord debounce delay(30), repeat throttle 130ms.
+- `Yanchy.cpp:188`: `_display.epd2.selectSPI(SPI, SPISettings(20000000, MSBFIRST, SPI_MODE0))`.
+- Hardware pins (`src/defines.h`): DISPLAY_CS 5, DISPLAY_RES 9, DISPLAY_DC 10, DISPLAY_BUSY 19.
+
+### The blocker: differential needs 2 planes, buffer is private
+
+A true differential update (drive only changed pixels, no ghosting) needs the NEW frame
+in 0x24 AND the OLD (previously displayed) frame in 0x26. GxEPD2's `_buffer` is private,
+so reading it from WatchyDisplay/Screen is blocked. Options to get the old frame:
+- (a) shadow-buffer maintained by re-rendering Sokoban into a buffer we control;
+- (b) add a public accessor / friend hack on GxEPD2_BW (lib is vendored — avoid editing);
+- (c) rely on the controller's internal displayed-image record (unverified — Fastwave writes
+  both planes explicitly, suggesting 0x26 IS needed for classification).
+
+### Proposed 2-phase plan (pending user choice)
+
+**Phase 1 — foundation + safe diagnostic (recommended first, ~30 min code):**
+- Port `wave1681.{h,cpp}` to `src/Watchy/`.
+- Add to `WatchyDisplay`: `loadFastWaveform()` (build LUT, write 0x32, EOPT 0x3F=0x07,
+  voltages 0x03/0x04/0x2C, rails up 0x22=0xC0+0x20, throwaway first update, flag),
+  `fastUpdate()` (activate 0x0C + 0x20, wait busy, return busy_us), `fastUpdateNull()`
+  (null LUT — drives nothing, image unchanged, but busy measurable).
+- Diagnostic in `runSokobanLoop()`: null-LUT timing test at loop start, log busy time to
+  serial (115200). **Proves 458→40 ms with ZERO image risk** (null LUT can't change glass).
+- Build (`pio run`), CRLF check (grep -c $'\r' == 0), commit `feat:`/`fix:`, flash via
+  `printf 'Y\n' | ./install.sh`, tag. User reads busy in serial log.
+
+**Phase 2 — real differential + gameplay (next session):**
+- Shadow-buffer of displayed frame + write 0x24(new)/0x26(old) + real LUT (drive 3-4, fr 0x04).
+- Tune drive/fr/voltages on hardware. User plays Sokoban, feels ~40 ms/move.
+- Risk: ghosting if mis-calibrated (recoverable via full refresh).
+
+**User decision pending**: Phase 1 (prudent, log-only proof) vs Phase 2 (direct, real
+gameplay, riskier). Assistant recommended Phase 1 first.
+
+### Git state at handoff
+
+- HEAD = `ca67284` (docs todo), tree clean, `RELEASE=v1.16.3` in platformio.ini, latest tag v1.16.3.
+- This TODO.md note is **docs-only** → commit `docs:` with **no bump, no flash** (per project rules).
+- Commit convention: separate feat/docs/chore; `install.sh` bumps RELEASE in its own
+  `chore: bump RELEASE to vX.Y.Z` commit, flashes, tags only on successful flash.
+- Verify `/dev/ttyACM0` before flashing; flash via `printf 'Y\n' | ./install.sh` (timeout 300);
+  finish with ONE verification command (`git log --oneline -2`, `grep RELEASE= platformio.ini`,
+  `git status --short`). Avoid dead code. clang-format auto-formats after edits. CRLF must stay 0.
+
+---
+
 ## Sokoban: upgrade player sprite 8x8 -> 16x16 — DONE (v1.16.0)
 
 Done and exceeded: 16x16 sprite (cf8b803, refined 7e62664), then 8 directional
 sprites (idle/push per facing, v1.16.0). Playability follow-ups: awake loop with
 repeat on all directions incl. the down chord (v1.16.1), Select move-up repeat
 (v1.16.2), chord debounce so P+S undo fires reliably (v1.16.3).
-
-The current player sprite (`kWorkerSprite` in `src/MenuOptions/SokobanOption.cpp`)
-is an 8x8 monochrome bitmap modeled on the elf character (tall domed cap). Upgrade
-it to 16x16 for finer detail.
-
-Goal: richer sprite — cap emblem, finer eyes, arms/hands, distinct boots — redrawn
-from the reference character sheet (top-right elf).
-
-Technical notes:
-- Bitmap rows need 16 bits -> use `uint16_t` rows (2 bytes) instead of `uint8_t[8]`.
-- `drawPlayer`: change pixel scale from `cs / 8` to `cs / 16`.
-- Cells are 16-18px, so at scale 1 the sprite still renders ~16px (same footprint,
-  4x more pixels). Keep it readable at the smallest cells.
-- Keep the white halo readable when the figure stands on a goal cell.
-- Redraw the 16x16 pixel art from the reference sheet.
-
-(Mirrored as a `TODO` comment next to `kWorkerSprite` in the source.)
 
 ## Dice Roll: animate the dice roll — DONE (v1.14.0)
 
