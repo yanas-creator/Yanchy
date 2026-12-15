@@ -81,6 +81,7 @@ class WatchyDisplay : public GxEPD2_EPD
     // with activate 0x0C (mode-2 select, rails held) — never 0xFC/0x1C, which
     // reload the OTP LUT and discard the RAM one.
     bool fastWaveformArmed = false;
+    bool fastDiffEnabled = false; // differential path on partial refreshes
     bool loadFastWaveform();   // arm; throws the weak first update away
     uint32_t fastUpdate();     // drive with the real LUT; returns busy us
     uint32_t fastUpdateNull(); // null LUT: drives nothing, busy measurable
@@ -101,6 +102,14 @@ class WatchyDisplay : public GxEPD2_EPD
     void _transferCommand(uint8_t command);
 
     uint8_t _fastLut[WAVE1681_BYTES];
+    // Differential shadow: what the glass currently shows (_prevFrame) and the
+    // frame just captured from a full-screen writeImage (_newFrame). GxEPD2_BW
+    // keeps its frame buffer private, so the writeImage override is the clean
+    // way to see the frame without touching the vendored lib.
+    uint8_t _prevFrame[WIDTH * HEIGHT / 8];
+    uint8_t _newFrame[WIDTH * HEIGHT / 8];
+    bool _fastDiffUsed = false; // a differential ran this cycle: writeImageAgain no-ops
     void _fastWriteLut(const uint8_t *lut);
+    void _fastDifferential();
     uint32_t _fastUpdateActivate(uint8_t seq22, uint32_t timeout_ms);
 };

@@ -57,17 +57,30 @@ void WatchyDisplay::_writeScreenBuffer(uint8_t command, uint8_t value)
 
 void WatchyDisplay::writeImage(const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h, bool invert, bool mirror_y, bool pgm)
 {
+  // Capture full-frame writes as the new-frame shadow (what the glass will
+  // show after this cycle's refresh). GxEPD2_BW's frame buffer is private, so
+  // this override is the only clean way to see the frame. The shadow stores
+  // raw bytes; invertOutput is applied inside _writeImage, and the differential
+  // classification compares two raw planes consistently.
+  if (fastWaveformArmed && x == 0 && y == 0 && w == int16_t(WIDTH) && h == int16_t(HEIGHT))
+    memcpy(_newFrame, bitmap, sizeof(_newFrame));
   _writeImage(0x24, bitmap, x, y, w, h, invert, mirror_y, pgm);
 }
 
 void WatchyDisplay::writeImageForFullRefresh(const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h, bool invert, bool mirror_y, bool pgm)
 {
+  // Same capture as writeImage: a full refresh displays this frame too.
+  if (fastWaveformArmed && x == 0 && y == 0 && w == int16_t(WIDTH) && h == int16_t(HEIGHT))
+    memcpy(_newFrame, bitmap, sizeof(_newFrame));
   _writeImage(0x26, bitmap, x, y, w, h, invert, mirror_y, pgm);
   _writeImage(0x24, bitmap, x, y, w, h, invert, mirror_y, pgm);
 }
 
 void WatchyDisplay::writeImageAgain(const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h, bool invert, bool mirror_y, bool pgm)
 {
+  // The differential path already left both planes correct; the OTP fast-partial
+  // re-write is redundant (and would clobber the 0x26 previous plane).
+  if (_fastDiffUsed) return;
   _writeImage(0x24, bitmap, x, y, w, h, invert, mirror_y, pgm);
 }
 
@@ -259,12 +272,26 @@ void WatchyDisplay::drawNative(const uint8_t* data1, const uint8_t* data2, int16
 
 void WatchyDisplay::refresh(bool partial_update_mode)
 {
-  if (partial_update_mode) refresh(0, 0, WIDTH, HEIGHT);
+  if (partial_update_mode)
+  {
+    if (fastDiffEnabled && fastWaveformArmed)
+    {
+      _fastDifferential();
+      return;
+    }
+    refresh(0, 0, WIDTH, HEIGHT);
+    // The OTP partial also displayed the captured frame: keep the shadow in
+    // sync so the first differential classifies against what the glass shows.
+    if (fastWaveformArmed) memcpy(_prevFrame, _newFrame, sizeof(_prevFrame));
+  }
   else
   {
     if (_using_partial_mode) _Init_Full();
     _Update_Full();
     _initial_refresh = false; // initial full update done
+    // A full refresh displays the captured frame; keep the shadow in sync so a
+    // later differential classifies against what the glass really shows.
+    if (fastWaveformArmed) memcpy(_prevFrame, _newFrame, sizeof(_prevFrame));
   }
 }
 
@@ -492,6 +519,12 @@ bool WatchyDisplay::loadFastWaveform()
   // Real LUT back in place for the actual fast updates.
   _fastWriteLut(_fastLut);
 
+  // Reset the differential shadow: nothing has been captured yet. The caller
+  // arms capture before the next full-screen write, which seeds the shadow.
+  memset(_prevFrame, 0xFF, sizeof(_prevFrame));
+  memset(_newFrame, 0xFF, sizeof(_newFrame));
+  _fastDiffUsed = false;
+
   fastWaveformArmed = true;
   return true;
 }
@@ -502,6 +535,30 @@ uint32_t WatchyDisplay::fastUpdate()
   // 0x0C: mode-2 LUT select + display, rails already up. No b4 (OTP reload),
   // no b6/b1 (rail ramp) — the RAM LUT survives.
   return _fastUpdateActivate(0x0C, 2000);
+}
+
+void WatchyDisplay::_fastDifferential()
+{
+  // Rails must be up for the 0x0C activate (no b6 ramp). _PowerOn would use
+  // 0xF8, which carries b4 and reloads the OTP LUT, discarding the RAM one —
+  // so raise them with 0xC0 instead.
+  if (!_power_is_on)
+  {
+    _writeCommand(0x22);
+    _writeData((uint8_t)0xC0);
+    _writeCommand(0x20);
+    _waitWhileBusy("_FastRailsUp", 2000);
+    _power_is_on = true;
+  }
+  // Previous (displayed) frame to 0x26, then the custom LUT kicks the update.
+  // Only the two changing classes (BW/WB) are driven; unchanged pixels keep
+  // their voltage — no ghosting, no DC on static content.
+  _writeImage(0x26, _prevFrame, 0, 0, WIDTH, HEIGHT, false, false, false);
+  const uint32_t busy_us = _fastUpdateActivate(0x0C, 2000);
+  _fastDiffUsed = true; // writeImageAgain becomes a no-op this cycle
+  // The glass now shows the new frame: it becomes the shadow for next time.
+  memcpy(_prevFrame, _newFrame, sizeof(_prevFrame));
+  Serial.printf("Fast differential: busy %u us\r\n", (unsigned)busy_us);
 }
 
 uint32_t WatchyDisplay::fastUpdateNull()
