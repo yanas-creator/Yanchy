@@ -2,12 +2,43 @@
 
 Backlog of next steps for the Yanchy firmware. Add items as needed.
 
-## Fastwave e-ink port: accelerate Sokoban refresh — IN PROGRESS (handoff note)
+## Fastwave e-ink port: accelerate Sokoban refresh — PARKED (Sokoban on OTP)
 
-Goal: make Sokoban moves refresh in ~40 ms instead of ~458 ms, via a **custom
-fast partial waveform** on the SSD1681 (port of `bootdsc/Fastwave-Eink-Driver`).
-User said « soyons fou ! tentons le port ». **Phase 1 DONE and proven on glass
-(v1.17.0); Phase 2 pending.** This note is docs-only — no version bump, no flash.
+Goal was to make Sokoban moves refresh in ~40-90 ms instead of ~458 ms, via a
+**custom fast partial waveform** on the SSD1681 (port of
+`bootdsc/Fastwave-Eink-Driver`). **Status: Sokoban reverted to the factory OTP
+partial (0xFC) at v1.19.1 — clean, no ghost, but ~458 ms/move.** The fast
+differential ghosted on this panel (leads below); the FastWave code stays in the
+repo for other uses but is OFF for Sokoban. User: « on garde l'OTP pour l'instant,
+mais il y a quelque chose à creuser avec le code FastWave ». This note is
+docs-only — no version bump, no flash.
+
+### Investigation leads (FastWave — make it fast AND clean)
+
+The differential ghosted: the short partial drive does not complete on this panel,
+old content stays grey (player trail), menu exit artifact-ridden. Tried drive 6
+(v1.18.x), then drive 8 + VSH1 `0x4B`/+17 V (v1.18.5, v1.19.0) — black only
+slightly darker, ghost persisted. Root cause is structural, not just drive
+strength. Leads, in order of promise:
+
+1. **Top-up `bb_tp` / `ww_tp` (most promising)** — the documented fix for clean
+   continuous content. Reclassify "fresh" pixels (changed within the last N
+   updates) through the OLD plane (RAM2 / 0x26) so they take extra drives, then
+   age out and are never touched again. `bb_tp` reinforces black; `ww_tp`
+   reinforces white (this is what fixes the player trail). **Costs ZERO waveform
+   time.** `bb_mask_build()` lives in the reference's `inkvideo_154.cpp` (NOT
+   ported) — must be implemented here. Needs a per-pixel change-history buffer
+   (~40 KB age counter; ESP32 has 520 KB RAM).
+2. **Previous-image tracking** — does the SSD1681 partial compare RAM1 vs RAM2
+   (explicit 0x26 write) or an internal displayed-image record? GxEPD2 never
+   writes 0x26 between OTP partials, yet its fast partial works → suggests
+   internal tracking. FastWave writes both planes explicitly. Verify which the
+   mode-2 LUT actually uses; a wrong "previous" misclassifies pixels → ghost.
+3. **Settle phase / VCOM** — only 1 settle frame (VSS); may be too short for the
+   ink to complete. VCOM `0x2C=0x08` (-0.2 V) already in place (cures DC creep).
+4. **Shadow vs real glass** — the shadow assumes glass == new frame. If a drive
+   is incomplete, the ghost pixel reads "unchanged" next move → never re-driven →
+   ghost accumulates. The top-up (lead 1) fixes this by re-driving fresh pixels.
 
 ### Measured facts on the EXACT Watchy panel (GDEH0154D67 / SSD1681, 200x200)
 
@@ -153,10 +184,13 @@ ms). Phase 2 implemented and flashed (v1.18.0); awaiting glass test
 
 ### Git state
 
-- Phase 1: `7e4362e` + `7f4417f` → **v1.17.0** flashed + tagged.
-- Phase 2: `01ed3b3` + `54336e0` → **v1.18.0** flashed + tagged.
-- Grey-ink fix: `31c889e` (drive 3→6) + `a477211` → **v1.18.1** flashed + tagged.
-- `RELEASE=v1.18.1` in platformio.ini, latest tag v1.18.1, tree clean.
+- FastWave Phase 1: `7e4362e` + `7f4417f` → **v1.17.0** flashed + tagged.
+- FastWave Phase 2 (differential): `01ed3b3`+`54336e0` → v1.18.0; drive 3→6
+  `31c889e`+`a477211` → v1.18.1; VSH1 +17 V `535cf5e` → v1.18.5; drive 6→8
+  `0880c03`+`19a88a4` → v1.19.0. Ghost persisted throughout.
+- **Revert to OTP partial for Sokoban**: `80bd131` (fix) + `ec68d8a` → **v1.19.1**
+  flashed + tagged. Clean, no ghost, ~458 ms/move. **Current state.**
+- `RELEASE=v1.19.1` in platformio.ini, latest tag v1.19.1, tree clean.
 - This TODO update is **docs-only** → commit `docs:` with **no bump, no flash**.
 - Commit convention: separate feat/docs/chore; `install.sh` bumps RELEASE in its own
   `chore: bump RELEASE to vX.Y.Z` commit, flashes, tags only on successful flash.
