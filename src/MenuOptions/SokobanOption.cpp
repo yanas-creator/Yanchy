@@ -357,40 +357,43 @@ void SokobanOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
 
 }
 
-// 8x8 worker sprite: tall domed cap, face with eyes, torso, boots.
-// Modeled on the elf character (big green cap). Bit 7 of each byte is the
-// leftmost pixel; 0 bits stay white (eyes).
-//
-// TODO(next step): upgrade 8x8 -> 16x16 for finer detail (cap emblem, finer
-// eyes, arms/hands, distinct boots). Needs uint16_t rows (16 bits) and
-// drawPlayer scale cs/8 -> cs/16; cells are 16-18px so it still renders ~16px.
-static const uint8_t kWorkerSprite[8] = {
-    0x3C,  // ..####..  cap crown
-    0x7E,  // .######.  cap dome
-    0xFF,  // ########  cap brim (full width)
-    0x99,  // #..##..#  face + eyes
-    0x99,  // #..##..#  face + eyes
-    0xFF,  // ########  shoulders
-    0x7E,  // .######.  torso
-    0x66,  // .##..##.  boots
+// 16x16 worker sprite: domed cap, face with eyes, torso, arms and boots.
+// Bit 15 of each 16-bit row is the leftmost pixel; 0 bits stay white (eyes).
+static const uint16_t kWorkerSprite[16] = {
+    0x03C0,  // ......####......
+    0x07E0,  // .....######.....
+    0x0FF0,  // ....########....
+    0x0810,  // ....#......#....
+    0x0A50,  // ....#.#..#.#....
+    0x0810,  // ....#......#....
+    0x0DB0,  // ....##.##.##....
+    0x0420,  // .....#....#.....
+    0x1BD8,  // ...##.####.##...
+    0x300C,  // ..##........##..
+    0x300C,  // ..##........##..
+    0x3FFC,  // ..############..
+    0x1FF8,  // ...##########...
+    0x0FF0,  // ....########....
+    0x0660,  // .....##..##.....
+    0x0E70,  // ....###..###....
 };
 
-// Worker figure drawn from the 8x8 bitmap above, scaled to the cell size
-// (x2 at the usual 16-18px cells). A white halo keeps it readable when
+// Worker figure drawn from the 16x16 bitmap above, scaled to the cell size
+// (1:1 at the usual 16-18px cells). A white halo keeps it readable when
 // standing on a goal cell.
 void SokobanOption::drawPlayer(Adafruit_GFX *display, int16_t mx, int16_t my, int cs) {
-    const int s = (cs / 8 < 1) ? 1 : (cs / 8);  // pixel scale
-    const int size = 8 * s;
+    const int s = (cs / 16 < 1) ? 1 : (cs / 16);  // pixel scale
+    const int size = 16 * s;
     const int x0 = mx - size / 2;
     const int y0 = my - size / 2;
 
     // White halo so the figure stays readable on goal cells
     display->fillRect(x0, y0, size, size, GxEPD_WHITE);
 
-    for (int r = 0; r < 8; r++) {
-        const uint8_t row = kWorkerSprite[r];
-        for (int c = 0; c < 8; c++) {
-            if (row & (0x80 >> c)) {
+    for (int r = 0; r < 16; r++) {
+        const uint16_t row = kWorkerSprite[r];
+        for (int c = 0; c < 16; c++) {
+            if (row & (0x8000 >> c)) {
                 display->fillRect(x0 + c * s, y0 + r * s, s, s, GxEPD_BLACK);
             }
         }
