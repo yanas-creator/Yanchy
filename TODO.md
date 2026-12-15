@@ -2,7 +2,12 @@
 
 Backlog of next steps for the Yanchy firmware. Add items as needed.
 
-## Sokoban: upgrade player sprite 8x8 -> 16x16
+## Sokoban: upgrade player sprite 8x8 -> 16x16 — DONE (v1.16.0)
+
+Done and exceeded: 16x16 sprite (cf8b803, refined 7e62664), then 8 directional
+sprites (idle/push per facing, v1.16.0). Playability follow-ups: awake loop with
+repeat on all directions incl. the down chord (v1.16.1), Select move-up repeat
+(v1.16.2), chord debounce so P+S undo fires reliably (v1.16.3).
 
 The current player sprite (`kWorkerSprite` in `src/MenuOptions/SokobanOption.cpp`)
 is an 8x8 monochrome bitmap modeled on the elf character (tall domed cap). Upgrade
