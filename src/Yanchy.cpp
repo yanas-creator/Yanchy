@@ -985,10 +985,10 @@ void Yanchy::runFastWaveLoop() {
         // Top-up ghost fix: re-drive freshly-changed pixels so a pixel that
         // did not complete its drive is driven again until it settles. The
         // white trail is the symptom; ww covers it, bb covers fresh black.
-        // At drive 6 the single drive lands short, so ww goes to the ring max
-        // (6) to accumulate enough re-drives; bb stays 4 (ghost is white).
+        // At drive 6 the single drive lands short, so ww goes deep (ring 12,
+        // ww=10) to accumulate enough re-drives; bb stays 4 (ghost is white).
         _display.epd2.topupBb = 4;
-        _display.epd2.topupWw = 6;
+        _display.epd2.topupWw = 10;
         _display.epd2.fastTopUpEnabled = true;
         ESP_LOGE("Yanchy", "FastWave top-up ON bb=%u ww=%u",
                  (unsigned)_display.epd2.topupBb, (unsigned)_display.epd2.topupWw);
@@ -996,16 +996,7 @@ void Yanchy::runFastWaveLoop() {
 
     uint32_t moveCount  = 0;
     bool     prevBack   = false;
-    bool     prevChord  = false;
     uint32_t lastMoveMs = 0;
-
-    // Drive sweep: chord (Left+Right) cycles drive_tp. The per-move busy log
-    // then maps drive frames -> update time (and eyeball contrast on the glass).
-    static const uint8_t DRIVE_SEQ[] = {6, 4, 2, 8};
-    uint8_t driveIdx = 0;   // 0 -> 6 frames, matches the armed LUT
-    ESP_LOGE("Yanchy", "FastWave: chord (L+R) cycles drive %u/%u/%u/%u",
-             (unsigned)DRIVE_SEQ[0], (unsigned)DRIVE_SEQ[1],
-             (unsigned)DRIVE_SEQ[2], (unsigned)DRIVE_SEQ[3]);
 
     while (FastWaveOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -1014,16 +1005,10 @@ void Yanchy::runFastWaveLoop() {
         const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
         const uint32_t now = millis();
 
-        const bool chord = left && right;
-        if (chord && !prevChord) {                  // chord: cycle drive
-            driveIdx = (uint8_t)((driveIdx + 1) % (sizeof(DRIVE_SEQ) / sizeof(DRIVE_SEQ[0])));
-            _display.epd2.setFastDrive(DRIVE_SEQ[driveIdx]);
-            ESP_LOGE("Yanchy", "FastWave drive -> %u frames", (unsigned)DRIVE_SEQ[driveIdx]);
-        }
-        prevChord = chord;
-
         bool moved = false;
-        if (!chord && (right || left || select)) {
+        if (left && right) {                        // chord Prev+Next: move down
+            if (now - lastMoveMs >= 130) { sy += STEP; moved = true; lastMoveMs = now; }
+        } else if (right || left || select) {
             if (now - lastMoveMs >= 130) {
                 if (right)     sx += STEP;
                 else if (left) sx -= STEP;

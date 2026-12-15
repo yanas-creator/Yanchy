@@ -103,7 +103,7 @@ class WatchyDisplay : public GxEPD2_EPD
     void setFastDrive(uint8_t drive_tp);
     uint8_t fastDrive() const { return _fastDriveTp; }
   private:
-    static const uint8_t  TOPUP_RING   = 6;                 // change-map slots
+    static const uint8_t  TOPUP_RING   = 12;                // change-map slots
     static const uint16_t PLANE_BYTES = WIDTH * HEIGHT / 8; // 5000
     uint8_t *_topupRing    = nullptr; // TOPUP_RING * PLANE_BYTES (SRAM)
     uint8_t *_topupMask    = nullptr; // result mask (bb_mask)
