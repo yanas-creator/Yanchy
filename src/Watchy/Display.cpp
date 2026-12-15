@@ -474,11 +474,16 @@ bool WatchyDisplay::loadFastWaveform()
 {
   if (fastWaveformArmed) return true;
 
-  // Real waveform for later updates. Sokoban sweet spot: drive 3-4 at
-  // fr 0x04 (~40 ms, 4 frames). Defaults measured on this glass.
+  // Real waveform for later updates. The single-shot knee is drive 2-3
+  // (contrast 114/116), but gameplay is CONTINUOUS: each move re-drives the
+  // changed pixels with one short partial drive that may not complete, and the
+  // docs measure continuous content needing more (drive 4 = 118 on graphics,
+  // drive 8 = video default). Drive 3 left black at grey on the glass; drive 6
+  // (7 frames, ~70 ms, still 6.5x faster than the 458 ms OTP partial) is the
+  // safe middle. Tune down toward 4 once the image is clean.
   Wave1681 w;
   wave1681_defaults(&w);
-  w.drive_tp = 3;
+  w.drive_tp = 6;
   wave1681_build(_fastLut, &w);
 
   // EOPT 0x07: keep pixel voltage, no discharge scan. POR 0x22 costs two
