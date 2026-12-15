@@ -982,26 +982,17 @@ void Yanchy::runFastWaveLoop() {
 
     if (fastReady) {
         _display.epd2.fastDiffEnabled = true;
-        // DIAGNOSTIC: top-up OFF (plain differential, RAM2 = prev frame). The
-        // trail is BLACK (~3 squares) and does not clear, so isolate whether the
-        // top-up ww mask mis-classifies the trail pixels. If the trail vanishes
-        // here, the top-up was the problem; if it persists, the BW block /
-        // to_white drive itself is at fault.
+        // DIAGNOSTIC RESULTS (v1.22.12): double differential ran (busy ~304 ms
+        // = 2 passes) and the trail STILL persists -> 28 white frames change
+        // nothing. Two left: (1) white drive never reaches the ink (VSH1 rail),
+        // (2) trail pixels are never classified BW (shadow lies -> WW, never
+        // driven). Discriminator: top-up WW full ring — the mask forces recently
+        // whitened pixels through the white block again, move after move. Trail
+        // empties -> drivable, one-shot drive at fault; nothing -> never BW.
         _display.epd2.topupBb = 0;
-        _display.epd2.topupWw = 0;
-        _display.epd2.fastTopUpEnabled = false;
-        ESP_LOGE("Yanchy", "FastWave top-up OFF (plain differential diagnostic)");
-        // DIAGNOSTIC RESULTS so far (v1.22.11): block-order swap INVERTED the
-        // screen -> class order 2=BW/3=WB and polarity VSH1->white/VSL->black
-        // are CONFIRMED (reference convention holds). Yet the BW trail never
-        // clears however many to_white frames run, while the WB sprite drives
-        // black fine — same waveform, only the block/voltage differs.
-        // Next: double differential (two activates, same planes/LUT). Trail
-        // empties on pass 2 -> incomplete white drive; nothing changes -> the
-        // trail pixels are never classified BW (shadow/classification fault).
-        _display.epd2.fastDoubleDrive = true;
-        ESP_LOGE("Yanchy", "FastWave double-drive diagnostic ON");
-        _display.epd2.setFastBlockOrder(false);
+        _display.epd2.topupWw = 12;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "FastWave top-up WW=12 (full ring) diagnostic");
     }
 
     uint32_t moveCount  = 0;
