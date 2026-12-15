@@ -854,10 +854,22 @@ void Yanchy::runSokobanLoop() {
     _screen.update(true);
 
     while (SokobanOption::isActive()) {
-        const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
-        const bool left   = digitalRead(LEFT_BTN_PIN)   == HIGH;
-        const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
-        const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
+        bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
+        bool left   = digitalRead(LEFT_BTN_PIN)   == HIGH;
+        bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
+
+        // Chord debounce: a left/right/select press may be the start of a chord
+        // (P+N down, P+S undo, N+S restart). Wait briefly and re-read so the
+        // chord is detected before any single-button move fires; an offset
+        // P+S would otherwise move left first and the undo would cancel it.
+        if (left || right || select) {
+            delay(30);
+            right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
+            left   = digitalRead(LEFT_BTN_PIN)   == HIGH;
+            select = digitalRead(SELECT_BTN_PIN) == HIGH;
+        }
+
+        const bool back    = digitalRead(BACK_BTN_PIN) == HIGH;
         const uint32_t now = millis();
 
         uint64_t bits = 0;
