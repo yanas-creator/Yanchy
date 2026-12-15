@@ -954,6 +954,7 @@ void Yanchy::runSokobanLoop() {
 //
 //   Left / Right : move horizontally   Select : move up
 //   Left + Right : move down (chord)   Back   : quit
+//   Left + Select: white-drive isolation diagnostic (once per press)
 void Yanchy::runFastWaveLoop() {
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
@@ -995,9 +996,51 @@ void Yanchy::runFastWaveLoop() {
         ESP_LOGE("Yanchy", "FastWave top-up WW=12 (full ring) diagnostic");
     }
 
+    // White-drive isolation diagnostic (Left+Select chord). The trail is now
+    // a binary question: BW pixels (black->white) get VSH1 for 14 frames and
+    // never whiten, while WB pixels (white->black) darken with VSL — same
+    // voltage, same frames, opposite result. Most likely read: the VSH1 rail
+    // is dead on this board (the block-order swap never proved white: BW
+    // pixels stayed black under VSL, indistinguishable from a dead VSH1).
+    // Isolate the white drive: force a frame where ONLY the black->white
+    // transition is driven and watch the glass.
+    //
+    //   1. Seed: solid BLACK frame through the OTP partial (fastDiff off) —
+    //      glass and shadow are both all-black.
+    //   2. Solid WHITE frame through the differential (fastDiff on): every
+    //      pixel classifies BW, so ONLY the white block (blk_white, VSH1
+    //      rail) drives. No black drive anywhere in the frame.
+    //
+    // Glass whitens    -> VSH1 rail alive; the trail fault is elsewhere
+    //                     (one-shot drive strength, classification timing).
+    // Glass stays black -> white drive never reaches the ink on this board.
+    //                     Next lever: scope VSH1, or verify the 0x04 POR
+    //                     write landed (voltage bytes logged at arm).
+    auto whiteDriveIsolation = [&]() {
+        ESP_LOGE("Yanchy", "White isolation: invertOutput off, seed solid black via OTP");
+        _display.epd2.invertOutput = false;      // deterministic polarity for the test
+        _display.epd2.fastTopUpEnabled = false;  // no re-classification through the mask
+        _display.epd2.topupBb = 0;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastDiffEnabled = false;   // seed goes through the OTP partial
+        _display.fillScreen(GxEPD_BLACK);
+        _display.display(true);                  // glass + shadow all-black
+
+        ESP_LOGE("Yanchy", "White isolation: solid white via differential (every pixel BW -> VSH1 only)");
+        _display.epd2.fastDiffEnabled = true;
+        _display.fillScreen(GxEPD_WHITE);
+        const uint32_t t0 = micros();
+        _display.display(true);                  // 15 frames x 10.08 ms ~= 151 ms expected
+        const uint32_t us = micros() - t0;
+        ESP_LOGE("Yanchy", "White isolation done: %u us. Glass white -> VSH1 alive, trail fault elsewhere; "
+                           "glass black -> white drive dead (scope VSH1 / check 0x04 POR)",
+                 (unsigned)us);
+    };
+
     uint32_t moveCount  = 0;
     bool     prevBack   = false;
     bool     prevTriple = false;
+    bool     prevWhiteTest = false;
     uint32_t lastMoveMs = 0;
 
     while (FastWaveOption::isActive()) {
@@ -1015,6 +1058,11 @@ void Yanchy::runFastWaveLoop() {
                          _display.epd2.fastBlockSwapped() ? "SWAPPED" : "normal");
             }
             prevTriple = true;
+        } else if (left && select) {                // chord: white-drive isolation diagnostic
+            if (!prevWhiteTest) {
+                prevWhiteTest = true;
+                whiteDriveIsolation();
+            }
         } else if (left && right) {                 // chord Prev+Next: move down
             if (now - lastMoveMs >= 130) { sy += STEP; moved = true; lastMoveMs = now; }
         } else if (right || left || select) {
@@ -1029,6 +1077,7 @@ void Yanchy::runFastWaveLoop() {
         if (back && !prevBack) FastWaveOption::setActive(false);   // quit
         prevBack = back;
         if (!(left && right && select)) prevTriple = false;
+        if (!(left && select)) prevWhiteTest = false;
 
         if (sx < 0)    sx = 0;
         if (sx > MAXC) sx = MAXC;

@@ -85,13 +85,10 @@ void wave1681_defaults(Wave1681 *w) {
   w->bb_tp = 10;
   w->ww_tp = 0;      // off
   w->blk_bb = 4;     // LUTBB
-  // DIAGNOSTIC (v1.22.13 result): WW top-up re-drove the trail white for 12
-  // consecutive moves and it never cleared -> the white drive never reaches the
-  // ink. 0x4B (+17 V) is unverified on this board and may sit outside the boost
-  // range, leaving VSH1 dead. Drop to POR 0x41 (+15 V): if the trail clears,
-  // 0x4B was the fault; if not, the white path fails at POR too and the fault
-  // is elsewhere (VCOM / LUT VS codes).
-  w->vsh1 = 0x41;  // POR +15 V (diag: was 0x4B / +17 V)
+  // DIAGNOSTIC RESULTS: white drive fails at BOTH 0x4B (+17 V) and POR 0x41
+  // (+15 V) -> voltage is not the factor. Black (VSL) works fine. The BW
+  // block's VS code / VSH1 path itself is at fault. Back to 0x4B (stronger).
+  w->vsh1 = 0x4B;  // +17 V
   w->vsh2 = 0xA8;  // +5 V, low range
   w->vsl = 0x32;   // -15 V
   // -0.2 V. A short waveform can make the whole panel creep darker every

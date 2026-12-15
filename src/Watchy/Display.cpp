@@ -563,6 +563,11 @@ bool WatchyDisplay::loadFastWaveform()
   _writeData(w.vsl);
   _writeCommand(0x2C);
   _writeData(w.vcom);
+  // Log the exact voltage bytes written: the white-drive isolation test's next
+  // lever is verifying the 0x04 POR value landed, so the monitor must show what
+  // was actually sent (POR: VSH1 0x41 / VSH2 0xA8 / VSL 0x32; headroom 0x4B/0x3A).
+  Serial.printf("Fast voltages written: 0x04 = %02X %02X %02X, 0x2C = %02X\r\n",
+                w.vsh1, w.vsh2, w.vsl, w.vcom);
 
   // Custom RAM LUT. Written before any activate byte carrying b4
   // (0xFC/0x1C reload the OTP LUT and discard it).

@@ -32,6 +32,7 @@ along with Yanchy.  If not, see <https://www.gnu.org/licenses/>.
 //   Left / Right : move the sprite horizontally
 //   Select       : move up
 //   Left + Right : move down (chord)
+//   Left + Select: white-drive isolation diagnostic (once per press)
 //   Back         : quit
 class FastWaveOption : public AbstractOption {
 public:
