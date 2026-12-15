@@ -85,14 +85,13 @@ void wave1681_defaults(Wave1681 *w) {
   w->bb_tp = 10;
   w->ww_tp = 0;      // off
   w->blk_bb = 4;     // LUTBB
-  // POR rails. VSH1 0x4B / VSL 0x3A is ~13% more impulse at an identical
-  // frame count, but panel voltages do not move without being asked for.
-  // VSH1 raised to 0x4B (+17 V): the to-WHITE drive lands short at these frame
-  // counts (docs), leaving old black content (player trail, intro text) as grey
-  // ghosts when it should clear to white. +17 V is the datasheet ceiling and is
-  // safe (±18 V+ = permanent damage); it only strengthens the white direction
-  // (VSH1 drives class BW phase B; the black direction uses VSL, untouched).
-  w->vsh1 = 0x4B;  // +17 V
+  // DIAGNOSTIC (v1.22.13 result): WW top-up re-drove the trail white for 12
+  // consecutive moves and it never cleared -> the white drive never reaches the
+  // ink. 0x4B (+17 V) is unverified on this board and may sit outside the boost
+  // range, leaving VSH1 dead. Drop to POR 0x41 (+15 V): if the trail clears,
+  // 0x4B was the fault; if not, the white path fails at POR too and the fault
+  // is elsewhere (VCOM / LUT VS codes).
+  w->vsh1 = 0x41;  // POR +15 V (diag: was 0x4B / +17 V)
   w->vsh2 = 0xA8;  // +5 V, low range
   w->vsl = 0x32;   // -15 V
   // -0.2 V. A short waveform can make the whole panel creep darker every
