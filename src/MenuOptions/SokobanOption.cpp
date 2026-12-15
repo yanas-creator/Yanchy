@@ -360,6 +360,10 @@ void SokobanOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
 // 8x8 worker sprite: tall domed cap, face with eyes, torso, boots.
 // Modeled on the elf character (big green cap). Bit 7 of each byte is the
 // leftmost pixel; 0 bits stay white (eyes).
+//
+// TODO(next step): upgrade 8x8 -> 16x16 for finer detail (cap emblem, finer
+// eyes, arms/hands, distinct boots). Needs uint16_t rows (16 bits) and
+// drawPlayer scale cs/8 -> cs/16; cells are 16-18px so it still renders ~16px.
 static const uint8_t kWorkerSprite[8] = {
     0x3C,  // ..####..  cap crown
     0x7E,  // .######.  cap dome
