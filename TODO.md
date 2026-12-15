@@ -21,6 +21,23 @@ Technical notes:
 
 (Mirrored as a `TODO` comment next to `kWorkerSprite` in the source.)
 
+## Dice Roll: animate the dice roll
+
+`DiceOption` (`src/MenuOptions/DiceOption.cpp`) currently shows the result
+instantly on Select (`_currentRoll = esp_random() % 6 + 1`). Animate the roll
+instead: cycle through the die faces for a short burst, then settle on the
+final value.
+
+Notes:
+- E-ink refresh is slow and flickery (each frame is a full panel update). Keep
+  the animation to a few frames and manage refreshes carefully — the current
+  code deliberately avoids a second `update()` because the caller already
+  redraws after the button press.
+- Reuse `drawDiceFace` to render each intermediate face.
+- E-ink-friendly options: a short 2–4 frame face cycle with partial/windowed
+  refresh, OR a single static "motion" frame (ghost faces / speed lines) to
+  suggest rolling without flicker. A brief die offset (tumble) adds effect.
+
 ## Ideas
 
 - Export a clean color PNG of the elf character as a resource
