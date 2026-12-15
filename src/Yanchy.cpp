@@ -985,9 +985,10 @@ void Yanchy::runFastWaveLoop() {
         // Top-up ghost fix: re-drive freshly-changed pixels so a pixel that
         // did not complete its drive is driven again until it settles. The
         // white trail is the symptom; ww covers it, bb covers fresh black.
-        // Depths are tunable (ring holds up to TOPUP_RING=6).
+        // At drive 6 the single drive lands short, so ww goes to the ring max
+        // (6) to accumulate enough re-drives; bb stays 4 (ghost is white).
         _display.epd2.topupBb = 4;
-        _display.epd2.topupWw = 4;
+        _display.epd2.topupWw = 6;
         _display.epd2.fastTopUpEnabled = true;
         ESP_LOGE("Yanchy", "FastWave top-up ON bb=%u ww=%u",
                  (unsigned)_display.epd2.topupBb, (unsigned)_display.epd2.topupWw);
@@ -1000,8 +1001,8 @@ void Yanchy::runFastWaveLoop() {
 
     // Drive sweep: chord (Left+Right) cycles drive_tp. The per-move busy log
     // then maps drive frames -> update time (and eyeball contrast on the glass).
-    static const uint8_t DRIVE_SEQ[] = {8, 4, 2, 6};
-    uint8_t driveIdx = 0;   // 0 -> 8 frames, matches the armed LUT
+    static const uint8_t DRIVE_SEQ[] = {6, 4, 2, 8};
+    uint8_t driveIdx = 0;   // 0 -> 6 frames, matches the armed LUT
     ESP_LOGE("Yanchy", "FastWave: chord (L+R) cycles drive %u/%u/%u/%u",
              (unsigned)DRIVE_SEQ[0], (unsigned)DRIVE_SEQ[1],
              (unsigned)DRIVE_SEQ[2], (unsigned)DRIVE_SEQ[3]);

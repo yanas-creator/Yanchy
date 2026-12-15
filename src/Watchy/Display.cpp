@@ -504,17 +504,16 @@ bool WatchyDisplay::loadFastWaveform()
 {
   if (fastWaveformArmed) return true;
 
-  // Real waveform for later updates. The single-shot knee is drive 2-3
-  // (contrast 114/116), but gameplay is CONTINUOUS: each move re-drives the
-  // changed pixels with one short partial drive that may not complete, and the
-  // docs measure continuous content needing more (drive 4 = 118 on graphics,
-  // drive 8 = video default, contrast 121-127 saturated). Drive 6 left black
-  // soft and old content not fully clearing (grey ghosts); drive 8 (9 frames,
-  // ~90 ms, still ~5x faster than the 458 ms OTP partial) is the quality pick:
-  // true black, true white, minimal ghost.
+  // Real waveform for later updates. Drive 6 (~70 ms with the top-up) is the
+  // speed/quality pick: the top-up (ww=6, set by the caller) re-drives freshly
+  // changed white pixels so the shorter drive still settles to true white.
+  // Drive 8 was the old quality pick but measures 324 ms/update on this glass
+  // (an outlier vs drive 6's 70 ms) — too slow for gameplay. The single-shot
+  // knee is drive 2-3 (contrast 114/116); continuous content needs more drives,
+  // and the top-up supplies the extra drives drive 6 alone lacks.
   Wave1681 w;
   wave1681_defaults(&w);
-  w.drive_tp = 8;
+  w.drive_tp = 6;
   wave1681_build(_fastLut, &w);
 
   // EOPT 0x07: keep pixel voltage, no discharge scan. POR 0x22 costs two

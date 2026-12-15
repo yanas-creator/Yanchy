@@ -110,7 +110,7 @@ class WatchyDisplay : public GxEPD2_EPD
     uint8_t *_topupScratch = nullptr; // hist_or accumulator (trail_mask)
     uint8_t  _topupPos     = 0;
     bool     _topupAllocated = false;
-    uint8_t  _fastDriveTp = 8; // current drive_tp (FastWave sweep)
+    uint8_t  _fastDriveTp = 6; // current drive_tp (FastWave sweep)
 
     bool     _topupAlloc();
     void     _topupPush(const uint8_t *cur, const uint8_t *prev); // hist_push
