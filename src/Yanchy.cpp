@@ -833,65 +833,43 @@ bool Yanchy::isNavHeld() {
 }
 
 // Hold-to-scroll for the menu. Keeps the device awake while NEXT/PREV is held
-// and walks the option list WITHOUT refreshing the panel on every step (an e-ink
-// partial refresh costs ~500 ms and GxEPD2 forces a ~2.6 s full refresh every
-// few partials, which makes per-step refresh far too slow). The index moves fast
-// and invisibly; the panel is refreshed ONCE, when the button is released, to
-// show the landed option. Exits on release, on BACK/SELECT, or after a safety
-// timeout; the caller then goes back to deep sleep as usual.
+// and walks the option list, refreshing the panel on every step so the option
+// under the cursor stays visible (no "fog" navigation). The pace is bounded by
+// the e-ink partial refresh (~500 ms/step): that is the physical floor, so the
+// scroll is steady rather than accelerated. Exits on release, on BACK/SELECT,
+// or after a safety timeout; the caller then goes back to deep sleep as usual.
 void Yanchy::runMenuScrollLoop() {
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
     pinMode(SELECT_BTN_PIN, INPUT);
     pinMode(BACK_BTN_PIN, INPUT);
 
-    ESP_LOGE("Yanchy", "Menu scroll loop start (hold NEXT/PREV, refresh on release)");
+    ESP_LOGE("Yanchy", "Menu scroll loop start (hold NEXT/PREV, refresh per step)");
 
-    const uint32_t kBaseIntervalMs = 160; // first steps, deliberate
-    const uint32_t kMinIntervalMs  = 50;  // ramp floor: index moves every 50 ms
-    const uint32_t kRampMsPerTick  = 6;   // hold ms per 1 ms of interval reduction
-    const uint32_t kMaxHoldMs      = 6000; // safety: never scroll forever
-
-    uint32_t holdStartMs = millis();
-    uint32_t lastStepMs  = holdStartMs;
+    const uint32_t kMaxHoldMs = 6000; // safety: never scroll forever
+    const uint32_t holdStartMs = millis();
 
     while (true) {
         const bool next = digitalRead(RIGHT_BTN_PIN) == HIGH;
         const bool prev = digitalRead(LEFT_BTN_PIN)  == HIGH;
         const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
         const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
-        const uint32_t now = millis();
 
         // Any explicit action button ends the scroll and hands control back.
         if (back || select) break;
         // Releasing the nav button ends the scroll too.
         if (!next && !prev) break;
-        if (now - holdStartMs > kMaxHoldMs) break;
+        if (millis() - holdStartMs > kMaxHoldMs) break;
 
-        const uint32_t holdMs = now - holdStartMs;
-        uint32_t intervalMs = kBaseIntervalMs - (holdMs / kRampMsPerTick);
-        if (intervalMs < kMinIntervalMs) intervalMs = kMinIntervalMs;
-
-        if (now - lastStepMs < intervalMs) {
-            delay(5);
-            continue;
-        }
-
-        // Move the index in the held direction (RIGHT = next, LEFT = prev).
-        // No panel refresh here: just keep the menu state in sync.
+        // One scroll step in the held direction (RIGHT = next, LEFT = prev),
+        // refreshed immediately so it stays visible. The ~500 ms partial refresh
+        // paces the loop on its own; no extra delay is needed.
         uint64_t bits = next ? RIGHT_BTN_MASK : LEFT_BTN_MASK;
         _menu.handleButtonPress(bits);
         updateMenu();
         _screenInfo.menuVisible = true;
-        lastStepMs = millis();
-
-        delay(5);
+        _screen.update(true);
     }
-
-    // Single refresh on release: show the landed option.
-    updateMenu();
-    _screenInfo.menuVisible = true;
-    _screen.update(true);
 
     ESP_LOGE("Yanchy", "Menu scroll loop end -> deep sleep");
 }
