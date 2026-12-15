@@ -122,18 +122,28 @@ so reading it from WatchyDisplay/Screen is blocked. Options to get the old frame
   us, +46 us SPI/poll overhead).** Timing law confirmed; OTP partial = 458 ms.
   Drive 3 + settle 1 = 4 frames ≈ 40 ms. Image untouched (null LUT).
 
-**Phase 2 — real differential + gameplay (next session):**
-- Shadow-buffer of displayed frame + write 0x24(new)/0x26(old) + real LUT (drive 3-4, fr 0x04).
-- Tune drive/fr/voltages on hardware. User plays Sokoban, feels ~40 ms/move.
-- Risk: ghosting if mis-calibrated (recoverable via full refresh).
+**Phase 2 — real differential + gameplay — IMPLEMENTED, flashed v1.18.0, AWAITING GLASS TEST:**
+- Shadow planes via writeImage/writeImageForFullRefresh capture (GxEPD2_BW
+  `_buffer` is private — the override is the clean hook, vendored lib untouched).
+- `_fastDifferential()`: previous→0x26, kick 0x0C with the real LUT (drive 3,
+  fr 0x04); rails raised with 0xC0 only (0xF8 carries b4 → OTP reload).
+- Shadow synced after every OTP/full refresh; armed inside runSokobanLoop,
+  disabled on exit. writeImageAgain no-ops after a differential.
+- **Unverified risk: RAM bit polarity.** Fastwave docs don't state their fb
+  bit convention; GxEPD2 is bit1=white / bit0=black. If moved pixels come out
+  inverted, flip `invert` in the Wave1681 (one line in loadFastWaveform).
+- Expected log per move: `Fast differential: busy ~40000 us` (4 frames ×
+  10.08 ms). Ghosting/mis-calibration recoverable via full refresh.
 
-**Decision made**: Phase 1 done and proven on hardware (busy 10126 us ≈ 1 frame
-@ 10.08 ms). Next: Phase 2 (real differential + gameplay).
+**Decision made**: Phase 1 proven on hardware (busy 10126 us ≈ 1 frame @ 10.08
+ms). Phase 2 implemented and flashed (v1.18.0); awaiting glass test
+(polarity/ghosting tuning).
 
 ### Git state
 
-- Phase 1: `7e4362e` (feat) + `7f4417f` (chore bump) → **v1.17.0 flashed + tagged**.
-- `RELEASE=v1.17.0` in platformio.ini, latest tag v1.17.0, tree clean.
+- Phase 1: `7e4362e` + `7f4417f` → **v1.17.0** flashed + tagged.
+- Phase 2: `01ed3b3` + `54336e0` → **v1.18.0** flashed + tagged.
+- `RELEASE=v1.18.0` in platformio.ini, latest tag v1.18.0, tree clean.
 - This TODO update is **docs-only** → commit `docs:` with **no bump, no flash**.
 - Commit convention: separate feat/docs/chore; `install.sh` bumps RELEASE in its own
   `chore: bump RELEASE to vX.Y.Z` commit, flashes, tags only on successful flash.
