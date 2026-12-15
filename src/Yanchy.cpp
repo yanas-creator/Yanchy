@@ -985,10 +985,10 @@ void Yanchy::runFastWaveLoop() {
         // Top-up ghost fix: re-drive freshly-changed pixels so a pixel that
         // did not complete its drive is driven again until it settles. The
         // white trail is the symptom; ww covers it, bb covers fresh black.
-        // At drive 6 the single drive lands short, so ww goes deep (ring 12,
-        // ww=10) to accumulate enough re-drives; bb stays 4 (ghost is white).
+        // fr 50 Hz gives each frame 2x the impulse, so drive 6 settles better
+        // on its own; ww stays moderate (4) to avoid the big-mask busy blowup.
         _display.epd2.topupBb = 4;
-        _display.epd2.topupWw = 10;
+        _display.epd2.topupWw = 4;
         _display.epd2.fastTopUpEnabled = true;
         ESP_LOGE("Yanchy", "FastWave top-up ON bb=%u ww=%u",
                  (unsigned)_display.epd2.topupBb, (unsigned)_display.epd2.topupWw);

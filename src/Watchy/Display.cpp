@@ -504,15 +504,15 @@ bool WatchyDisplay::loadFastWaveform()
 {
   if (fastWaveformArmed) return true;
 
-  // Real waveform for later updates. Drive 6 (~70 ms with the top-up) is the
-  // speed/quality pick: the top-up (ww=6, set by the caller) re-drives freshly
-  // changed white pixels so the shorter drive still settles to true white.
-  // Drive 8 was the old quality pick but measures 324 ms/update on this glass
-  // (an outlier vs drive 6's 70 ms) — too slow for gameplay. The single-shot
-  // knee is drive 2-3 (contrast 114/116); continuous content needs more drives,
-  // and the top-up supplies the extra drives drive 6 alone lacks.
+  // Real waveform for later updates. Drive 6 at fr 50 Hz (20.2 ms/frame, 2x the
+  // impulse of fr 100) is the speed/quality pick: the longer pulse switches the
+  // ink harder per frame so the shorter drive still settles to true white, and
+  // a moderate top-up (ww=4) mops up the rest. Drive 8 + deep top-up (ww=10)
+  // was clean but measured 324 ms/update (the big mask drives most of the glass)
+  // — too slow. fr 50 + drive 6 + ww=4 targets ~140 ms clean.
   Wave1681 w;
   wave1681_defaults(&w);
+  w.fr = WV_FR_50;
   w.drive_tp = 6;
   wave1681_build(_fastLut, &w);
 
