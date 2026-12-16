@@ -495,13 +495,13 @@ void Yanchy::runSnakeLoop() {
     waitButtonsReleased();
 
     // Arm the custom fast waveform (same config as the other games, validated
-    // v1.22.21). Initial screen via FULL OTP refresh (fastDiff off): clean seed,
+    // v1.22.21). Initial screen via a partial seed (fastDiff off), no full refresh needed:
     // no grey residue. Snake only redraws on change (needRedraw), so the
     // differential runs only when the board actually changes.
     const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(false); // full refresh: clean entry screen + shadow seed
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
     if (fastReady) {
         _display.epd2.resetTopUp();
         _display.epd2.fastDiffEnabled = true;
@@ -628,13 +628,13 @@ void Yanchy::runPongLoop() {
     waitButtonsReleased();
 
     // Arm the custom fast waveform (same config as Sokoban/Tetris, validated
-    // v1.22.21). Initial screen via FULL OTP refresh (fastDiff off): clean seed,
+    // v1.22.21). Initial screen via a partial seed (fastDiff off), no full refresh needed:
     // no grey residue. Ball physics ticks per frame; only the display path
     // changes (differential vs OTP).
     const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(false); // full refresh: clean entry screen + shadow seed
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
     if (fastReady) {
         _display.epd2.resetTopUp();
         _display.epd2.fastDiffEnabled = true;
@@ -711,13 +711,13 @@ void Yanchy::runBreakoutLoop() {
     waitButtonsReleased();
 
     // Arm the custom fast waveform (same config as Sokoban/Tetris, validated
-    // v1.22.21). Initial screen via FULL OTP refresh (fastDiff off): clean seed,
+    // v1.22.21). Initial screen via a partial seed (fastDiff off), no full refresh needed:
     // no grey residue. Ball physics ticks per frame; only the display path
     // changes (differential vs OTP).
     const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(false); // full refresh: clean entry screen + shadow seed
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
     if (fastReady) {
         _display.epd2.resetTopUp();
         _display.epd2.fastDiffEnabled = true;
@@ -787,13 +787,13 @@ void Yanchy::runFlappyLoop() {
     waitButtonsReleased();
 
     // Arm the custom fast waveform (same config as the other games, validated
-    // v1.22.21). Initial screen via FULL OTP refresh (fastDiff off): clean seed,
+    // v1.22.21). Initial screen via a partial seed (fastDiff off), no full refresh needed:
     // no grey residue. Bird physics ticks per frame; only the display path
     // changes (differential vs OTP).
     const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(false); // full refresh: clean entry screen + shadow seed
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
     if (fastReady) {
         _display.epd2.resetTopUp();
         _display.epd2.fastDiffEnabled = true;
@@ -896,14 +896,13 @@ void Yanchy::runTetrisLoop() {
     waitButtonsReleased();
 
     // Arm the custom fast waveform (same config as Sokoban, validated v1.22.21).
-    // Initial screen via FULL OTP refresh (fastDiff off): a partial seed from the
-    // previous state leaves grey residue; full refresh drives every pixel to
-    // completion and seeds the shadow. Gravity keeps running on real millis, so
-    // the game speed is unaffected by the refresh rate.
+    // Initial screen via a partial seed (fastDiff off) — FastWave entry needs no
+    // full refresh. Gravity keeps running on real millis, so the game speed is
+    // unaffected by the refresh rate.
     const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(false); // full refresh: clean entry screen + shadow seed
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
     if (fastReady) {
         _display.epd2.resetTopUp();
         _display.epd2.fastDiffEnabled = true;
@@ -999,15 +998,14 @@ void Yanchy::runSokobanLoop() {
 
     // Arm the custom fast waveform (validated v1.22.21 on the FastWave test
     // loop: disk black, trail clear, ~152 ms/move vs 458 ms OTP). The initial
-    // screen goes through a FULL OTP refresh (fastDiff still off): a partial
-    // seed from the previous watchface/menu state leaves grey residue, while a
-    // full refresh drives every pixel to completion and seeds the differential
-    // shadow to what the glass shows. The moves then run the differential.
+    // screen goes through a partial seed (fastDiff still off) — FastWave entry
+    // needs no full refresh; the partial seeds the differential shadow to what
+    // the glass shows. The moves then run the differential.
     // Falls back to OTP if the LUT fails to load.
     const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(false); // full refresh: clean entry screen + shadow seed
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
     if (fastReady) {
         _display.epd2.resetTopUp();          // no stale history from a prior session
         _display.epd2.fastDiffEnabled = true;
