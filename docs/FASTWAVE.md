@@ -1,0 +1,374 @@
+# FastWave — custom RAM-LUT waveform for fast e-ink updates
+
+FastWave replaces the controller's factory (OTP) partial-update waveform with a
+**custom waveform loaded into controller RAM** (register `0x32`). On the Watchy
+V2 glass this cuts a move from **~458 ms (OTP partial) to ~120–152 ms**, which is
+what makes the games and the bubble level feel responsive.
+
+It is a port of [bootdsc/Fastwave-Eink-Driver](https://github.com/bootdsc/Fastwave-Eink-Driver)
+(`ports/ssd1681-154/firmware/`), adapted to the Yanchy `WatchyDisplay` driver.
+
+- **Status**: validated on glass (v1.22.21 test loop), deployed to Sokoban,
+  Tetris, Pong, Breakout, Snake, Flappy and the Bubble Level (v1.23.x → v1.27.x).
+- **Code**: `src/Watchy/wave1681.{h,cpp}` (LUT builder), `src/Watchy/Display.{h,cpp}`
+  (arming, differential, top-up). Entry points in `src/Yanchy.cpp` per game loop.
+
+---
+
+## 1. Hardware context
+
+| Item | Value |
+|---|---|
+| Panel | GDEH0154D67, 1.54", 200×200, monochrome |
+| Controller | SSD1681 (shares the SSD1683 LUT/timing table) |
+| MCU | ESP32-D0WDQ6 (Watchy V2) — **no PSRAM**, internal SRAM only |
+| SPI | 20 MHz, mode 0, MSBFIRST (`Display.cpp` `selectSPI`) |
+| Frame buffer | `EPD_PLANE_BYTES = 5000` (200×200/8) |
+| Pins | `src/defines.h`: CS 5, RES 9, DC 10, BUSY 19 |
+
+Bit convention (GxEPD2): `GxEPD_BLACK = 0x0000`, `GxEPD_WHITE = 0xFFFF` →
+**bit 1 = white, bit 0 = black**. The top-up mask is built from the **raw** plane
+(black = bit 0), like the reference.
+
+---
+
+## 2. The problem: OTP partial is too slow
+
+The stock path (`GxEPD2` + Watchy driver) does a partial update with the
+**factory OTP waveform**: `0x22 = 0xFC` (display + load LUT mode 1), a fixed
+vendor frame count, EOPT at its POR value (discharge scan on every update), and
+the analog rails ramped **per update**. Measured on this glass: **~458 ms/move**
+(`partial_refresh_time = 500 ms`, busy ≈ 457 ms). Unusable for a game loop.
+
+FastWave attacks every one of those costs:
+- custom RAM LUT (drive-sized, not the vendor's fixed count);
+- EOPT `0x07` (keep pixel voltage, **no discharge scan**);
+- rails held up **once** (no per-update ramp: +91 ms up / +141 ms down saved);
+- activate `0x0C` (display only, rails already up) instead of `0xFC`.
+
+---
+
+## 3. Discovery and the reference port
+
+The reference firmware was compared against the Yanchy port; three desync bugs
+were fixed first (v1.22.17):
+1. `invertOutput` desync between the shadow and the controller encoding.
+2. `_fastDriveTp` desync (the cached drive value diverged from the built LUT).
+3. RAM option `0x21` was never written (must be `0x00 0x00`, no bypass/inverse).
+
+After that the waveform worked but produced artefacts (grey disk, grey trail),
+which took several iterations to cure (sections 6–8).
+
+---
+
+## 4. The LUT — register `0x32`, 153 bytes
+
+Built by `wave1681_build()` in `wave1681.cpp`. Layout:
+
+| Bytes | Content |
+|---|---|
+| `0..59` | **VS levels** — 5 LUTs × 12 group bytes. LUT0..3 = source levels for the four transition classes, LUT4 = VCOM. Each byte packs 4 phases at 2 bits: `[7:6]=A [5:4]=B [3:2]=C [1:0]=D`. |
+| `60..143` | **TP/RP/SR** — 12 groups × 7 bytes. |
+| `144..149` | **FR** frame rate — 4 bits/group, two groups/byte. |
+| `150..152` | **XON** — 2 bits/group. |
+
+**Voltages are NOT in this block** — they go via `0x03` (VGH), `0x04`
+(VSH1/VSH2/VSL, one three-byte register), `0x2C` (VCOM).
+
+### Transition classes and block order
+
+Block order: `0 = LUTC (VCOM)`, `1 = WW`, `2 = BW`, `3 = WB`, `4 = BB`.
+Only the **two changing classes** get source levels: block 2 (BW, ends white) and
+block 3 (WB, ends black). **WW (1) and BB (4) stay at zero** — driving them would
+hit static content every frame (DC → grey field). The reference measured this
+order on the SSD1681; `setFastBlockOrder()` can swap blocks 2/3 at runtime as a
+diagnostic (triple chord) if a residual trail appears.
+
+### The three-phase waveform (`wave1681_build`)
+
+Only group 0 is used (phase A reset, B drive, C settle, D unused). A phase with
+`TP = 0` is skipped whatever its VS says, so a zero reset costs nothing.
+
+```
+out1681[blk_black*12 + 0] = vs_pack(reset_tp ? to_white : VSS, to_black, VSS, VSS)
+out1681[blk_white*12 + 0] = vs_pack(reset_tp ? to_black : VSS, to_white, VSS, VSS)
+```
+
+- **Phase A (reset)**: opposite-polarity kick, helps pigment let go. **Must be 0
+  when trail chasing is on** (a re-driven pixel replays the whole LUT → dark flash
+  on already-clean pixels).
+- **Phase B (drive)**: target polarity — this sets contrast.
+- **Phase C (settle)**: VSS hold, lets the stack relax before power-down.
+
+The BB class is **deliberately not given a level** in the LUT: driving it hits
+every black pixel every frame (DC on static content, darkens the field). Black
+compensation is done by the **top-up** instead (section 7), which fires only
+while a pixel is fresh.
+
+### Timing law (measured on the panel)
+
+Group bytes in TP-first order: `[TPA, TPB, SRAB, TPC, TPD, SRCD, RP]`.
+
+```
+frames = (RP+1) * ( (SRAB+1)*(TPA+TPB) + (SRCD+1)*(TPC+TPD) )
+busy   = frames * frame_period        (no extra frame)
+```
+
+**Every repeat field is n+1**: a stored `0` runs the group ONCE. Getting this
+wrong makes a waveform run 2×–4× longer while BUSY stays perfectly linear, so
+the error hides. `wave1681_frames()` decodes this; 0 means the order is wrong.
+
+### FR codes (SSD1681 shares the SSD1683 table; `0x06..0x08` are NA)
+
+| Code | Rate | Period |
+|---|---|---|
+| `0x04` (`WV_FR_100`) | 100 Hz | **10.08 ms** (default) |
+| `0x05` (`WV_FR_125`) | 125 Hz | 8.06 ms |
+| `0x09..0x0C` | 37.5 / 62.5 / 87.5 / 112.5 Hz | half-step rates |
+
+`fr 0x04` was picked on glass: the 25% longer pulse switches the ink visibly
+harder for the same total time, and beats `fr 5` on contrast at useful drive
+counts.
+
+---
+
+## 5. Arming — `loadFastWaveform()`
+
+Runs once per session (idempotent: returns early if already armed). Sequence:
+
+1. Build the LUT (`wave1681_defaults` then override `drive_tp=10`, `settle_tp=1`,
+   `vsh1=0x4B`, `vsl=0x3A`).
+2. **EOPT `0x3F = 0x07`** — keep pixel voltage, no discharge scan (reference uses 0x07).
+3. **RAM option `0x21 = 0x00 0x00`** — no bypass/inverse on either plane.
+4. **Voltages** (written separately, never bundled with EOPT):
+   - `0x04 = VSH1 0x4B (+17 V) / VSH2 0xA8 (+5 V) / VSL 0x3A (−17 V)`
+   - `0x2C = 0x08` (VCOM −0.2 V — the DC-creep cure, see section 8).
+5. **Write the RAM LUT** (`0x32`, 153 bytes) — before any activate carrying b4.
+6. **Hold the analog rails up ONCE**: `0x22 = 0xC0` (clock + analog on), `0x20`
+   (start), wait busy. Per-update rail ramp would cost +91 ms up / +141 ms down.
+7. Re-write the RAM LUT, reset the differential shadow (`_prevFrame`/`_newFrame`
+   filled with `_frameFillValue()`), `fastWaveformArmed = true`.
+
+> **Pitfall — no throwaway null update.** An earlier version ran a throwaway
+> null-LUT update after arming "to let VCOM/EOPT take effect". Its `0x0C`
+> activate (with no field) **locks the controller onto its OTP LUT**, so the real
+> RAM LUT written afterwards was ignored and every update ran the fixed ~324 ms
+> OTP sequence. Removed — without it the RAM LUT is honoured.
+
+---
+
+## 6. The differential update — `_fastDifferential()`
+
+Triggered by `refresh(partial=true)` when `fastDiffEnabled && fastWaveformArmed`
+(`Display.cpp` `refresh()`). Otherwise it falls back to the OTP partial.
+
+Per move:
+1. Raise rails if needed with `0xC0` (never `_PowerOn`, which uses `0xF8` → b4 →
+   OTP reload, discarding the RAM LUT).
+2. If top-up enabled: `_topupPush(_newFrame, _prevFrame)` (push this frame's
+   change map), `_topupBuild(_newFrame)` (build the re-drive mask), then
+   `_writePlaneMasked(0x26, _newFrame, _topupMask)` → **RAM2 = NEW ^ mask**.
+   Else: `_writePlaneMasked(0x26, _prevFrame, nullptr)` (previous frame to 0x26).
+3. (Optional diagnostic, gated by `fastDiagEnabled`: VS dump + W→B/B→W popcount.)
+4. **Re-write the RAM LUT** (`0x32`) — any `0x22` carrying a load-LUT bit (or a
+   reset) can restore the LUT to POR, so re-write every cycle (~60 µs, cheaper
+   than a clobbered LUT falling back to ~324 ms OTP).
+5. **Activate `0x0C`** — b3 (load LUT mode 2) + b2 (display), rails already up.
+   **Must NOT carry b4** (`0xFC`/`0x1C` reload the OTP LUT and discard the RAM one).
+6. `_prevFrame = _newFrame` (the glass now shows the new frame → shadow for next time).
+
+Measured busy: **111 404 µs** (11 frames × 10.08 ms); wall **~152 ms/move** in the
+test loop, **~120 ms** in gameplay at 240 MHz with diagnostics off.
+
+### Shadow capture
+
+`writeImage` / `writeImageForFullRefresh` capture full-frame writes into
+`_newFrame` via `_captureNewFrame()` **after** `_writeImage` (so the initial
+clear doesn't clobber the shadow). The shadow stores the **controller encoding**
+(`invertOutput` applied, matching what goes to `0x24`), or the differential
+would classify every pixel as changed. `writeImageAgain` becomes a no-op once a
+differential ran (`_fastDiffUsed`), because the OTP fast-partial re-write would
+clobber the `0x26` previous plane.
+
+---
+
+## 7. Top-up ghost fix (trail chasing)
+
+**The problem**: a pixel that goes black→white and then sits still is abandoned
+mid-transition — it parks **grey**. `NEW == OLD` is classified as unchanged, so
+the pixel is never driven again and the trail lasts forever. The controller
+**cannot see the glass**; OLD/NEW RAM is the only model.
+
+**The fix (zero waveform time)**: keep recently-changed pixels asserted as
+*changed* in the OLD plane. `RAM2 = NEW ^ mask`, where `mask` is the OR of the
+last N frames' changes. Each changed pixel gets N drives instead of one, then
+ages out of the ring. Same LUT, same frame count — the only cost is the extra
+OLD-plane write.
+
+Implementation (`Display.cpp`, port of the reference `topup_mask_build`):
+- **Ring**: `TOPUP_RING = 12` slots × `PLANE_BYTES = 5000` ≈ 70 KB, plus 2 masks.
+  Allocated in **internal SRAM** (`MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL`) — the
+  ESP32-D0WDQ6 has no PSRAM, so the reference's `MALLOC_CAP_SPIRAM` is replaced.
+  Allocated lazily (`_topupAlloc`); on failure the caller falls back to the plain
+  shadow differential (graceful degradation on a tight heap).
+- `_topupPush(cur, prev)`: store `cur ^ prev` (this frame's change map) in the next slot.
+- `_topupOr(dst, n)`: OR the most recent n change maps.
+- `_topupBuild(cur)`: mask = (changed-in-last-`topupBb` frames AND black now) OR
+  (changed-in-last-`topupWw` frames AND white now). Black = bit 0 (`~cur`), white = bit 1 (`cur`).
+- `_writePlaneMasked(0x26, fb, mask)`: full-frame plane write with `fb XOR mask`
+  per byte. A masked pixel differs between RAM1 and RAM2 → the controller drives it again.
+- `resetTopUp()`: clear the ring on fresh game entry (no stale re-drive history
+  from a previous FastWave session). No-op if the ring was never allocated.
+
+**`reset_tp` must stay 0 whenever trail chasing is active** — a re-driven pixel
+replays the whole LUT including the opposite-polarity kick, which flashes dark on
+already-clean pixels (a multi-frame history staggers those into a pulse behind
+the moving content). Dropping the kick also saved 16 ms/mode.
+
+---
+
+## 8. Pitfalls found on the glass (the tuning journey)
+
+These cost iterations; none announce themselves. (Full list in the reference
+`docs/PITFALLS.md`.)
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Grey disk / ovalised field | Unbalanced black drive (VSL −15 V vs VSH1 +17 V) | `vsl = 0x3A` (−17 V) to balance |
+| Grey trail at old position | White drive lands short + WW top-up re-drives weak white = grey | `drive_tp = 10` (global white impulse); **`topupWw = 0`** |
+| Cumulative grey / panel creeps dark | Skipped LUT phase parks source at VSS against negative VCOM → small DC field every update, accumulates | **`0x2C = 0x08`** (VCOM −0.2 V). `0x78` (−3 V) makes it dramatically worse (confirms the mechanism) |
+| RAM LUT ignored, fixed ~324 ms OTP runs | Throwaway null update locked the OTP LUT | Removed the throwaway (section 5) |
+| RAM LUT discarded mid-run | An activate byte carrying **b4** (`0xFC`/`0x1C`, or `_PowerOn`'s `0xF8`) reloads the OTP LUT | Use `0x0C` only; raise rails with `0xC0`, never `_PowerOn` |
+| Waveform runs 2–4× longer, BUSY still linear | Repeat fields are n+1, a stored 0 = one pass | Decode with `wave1681_frames()`; trust the law |
+
+### Validated configuration (do not regress)
+
+Identical for the test loop, all games and the bubble level:
+
+| Parameter | Value | Effect |
+|---|---|---|
+| `drive_tp` | 10 (+ `settle_tp` 1 = 11 frames) | white saturated, trail clear |
+| `topupBb` | 12 (ring full) | black disk, no deformation |
+| `topupWw` | 0 | WW re-drive → grey (measured) |
+| `reset_tp` | 0 | required with trail chasing |
+| `fr` | `WV_FR_100` = `0x04` → 10 080 µs/frame (100 Hz) | — |
+| VSH1/VSH2/VSL | `0x04 = 4B A8 3A` (+17 / +5 / −17 V) | — |
+| VCOM | `0x2C = 0x08` (−0.2 V) | DC-creep cure |
+| EOPT | `0x3F = 0x07` | keep pixel voltage |
+| RAM opt | `0x21 = 0x00 0x00` | no bypass/inverse |
+| activate | `0x0C` (never `0xFC`/`0x1C`) | no OTP reload |
+| busy | 111 404 µs (11 × 10.08 ms) | — |
+| wall | ~152 ms/move (test); ~120 ms in game (240 MHz, diag off) | vs OTP 458 ms |
+
+---
+
+## 9. Deployment pattern (games + bubble level)
+
+Every FastWave loop in `src/Yanchy.cpp` follows the same template
+(`runSokobanLoop`, `runTetrisLoop`, `runPongLoop`, `runBreakoutLoop`,
+`runSnakeLoop`, `runFlappyLoop`, `runBubbleLevelLoop`):
+
+```cpp
+void Yanchy::runXLoop() {
+    setCpuFrequencyMhz(240);                 // differential loops are CPU-bound
+    _display.epd2.fastDiagEnabled = false;   // skip per-move UART/popcount
+    // ... pinMode, waitButtonsReleased ...
+
+    const bool fastReady = _display.epd2.loadFastWaveform();
+    updateMenu();
+    _screenInfo.menuVisible = true;
+    _screen.update(true);                    // partial seed (seeds the shadow)
+    if (fastReady) {
+        _display.epd2.resetTopUp();          // no stale re-drive history
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+    } // else: OTP partial fallback
+
+    while (XOption::isActive()) { /* poll buttons, tick, _screen.update(true) */ }
+
+    _display.epd2.fastDiffEnabled = false;   // back to OTP outside
+    _screen.update(false);                   // full OTP refresh on exit (cleanup)
+}
+```
+
+Notes:
+- **240 MHz**: the differential's mask/popcount loops are CPU-bound; the
+  dispatcher restores 240 MHz after awake loops anyway, and a session is seconds
+  before deep sleep.
+- **Partial seed at entry** (v1.26.1): the entry full refresh (~1–2 s) is not
+  needed under FastWave — a partial seed seeds the shadow and is much faster.
+  (Earlier versions used a full refresh at entry to clear OTP residue; the
+  partial seed proved fine.)
+- **Full OTP refresh on exit**: clears differential residue, clean watchface.
+- **Snake controls** (v1.26.2): left/right use **rising-edge + latch**, not
+  repeat-while-held — the differential's ~120 ms BUSY spin overlapped short taps
+  and the repeat missed them. Rising-edge is timing-robust like Select/Back.
+- **Bubble level axes** (v1.27.1): `accel.x`/`accel.y` were swapped (tilt
+  up/down moved the bubble left/right); swapped in `BubbleLevelOption::drawLevel`.
+
+---
+
+## 10. API reference (`WatchyDisplay`, `Display.h`)
+
+| Member | Role |
+|---|---|
+| `fastWaveformArmed` | LUT armed (set by `loadFastWaveform`) |
+| `fastDiffEnabled` | differential path on partial refreshes |
+| `fastDiagEnabled` (default `true`) | per-move VS dump + popcount; off in games |
+| `loadFastWaveform()` | arm; returns true |
+| `fastUpdate()` / `fastUpdateNull()` | drive with real / null LUT; returns busy µs |
+| `fastTopUpEnabled`, `topupBb`, `topupWw` | top-up on/off + depths |
+| `topupReady()`, `resetTopUp()` | ring state / clear ring |
+| `setFastDrive(uint8_t)`, `fastDrive()` | sweep drive_tp (rebuilds LUT) |
+| `setFastBlockOrder(bool)`, `fastBlockSwapped()` | diagnostic: swap LUT blocks 2/3 |
+| `fastDoubleDrive` | diagnostic: run the differential twice |
+| `invertOutput` | negative output (Prev+Next chord), persisted NVS |
+
+Private: `TOPUP_RING = 12`, `PLANE_BYTES = 5000`, `_topupRing/_topupMask/_topupScratch`,
+`_topupPos`, `_topupAllocated`, `_fastDriveTp`, `_fastBlockSwap`, `_fastLut[153]`,
+`_prevFrame/_newFrame` (shadow), `_fastDiffUsed`, `_topupAlloc/_topupPush/_topupOr/_topupBuild`,
+`_writePlaneMasked`, `_captureNewFrame`, `_frameFillValue`, `_fastWriteLut`,
+`_fastDifferential`, `_fastUpdateActivate`.
+
+### Debug chords
+- **Left+Select**: `whiteDriveIsolation` probe.
+- **Triple chord**: `setFastBlockOrder(!…)` (swap LUT blocks 2/3).
+- **Prev+Next**: `invertOutput` toggle (negative display).
+
+---
+
+## 11. Version history (FastWave)
+
+| Version | Change |
+|---|---|
+| v1.22.17 | Port desync fixes (invertOutput, `_fastDriveTp`, `0x21`) |
+| v1.22.18 | BB top-up 12, WW 0, drive 3 — grey disk/deformation cured |
+| v1.22.19–20 | WW top-up 4 (grey trail returned) → drive 6 |
+| **v1.22.21** | drive 10 + W→B/B→W counters — **validated on glass** (~152 ms/move) |
+| v1.23.0–1 | Sokoban on FastWave (+ `resetTopUp()` API) |
+| v1.23.2 | 240 MHz game loop + `fastDiagEnabled` gate |
+| v1.23.3 | Sokoban full refresh entry/exit (grey seed fix) |
+| v1.24.0 | Tetris on FastWave |
+| v1.25.0 | Pong + Breakout on FastWave |
+| v1.26.0 | Snake + Flappy on FastWave |
+| v1.26.1 | Partial seed at entry (drop entry full refresh) |
+| v1.26.2 | Snake rising-edge left/right (tap fix) |
+| v1.27.0 | Bubble Level on FastWave |
+| v1.27.1 | Bubble Level accel axes swap |
+
+---
+
+## 12. Open work / levers not yet used
+
+- **`whiteDriveIsolation`** (Left+Select chord) — only useful if a grey trail reappears.
+- **Burst SPI write** — `_writeData(const uint8_t*, uint16_t)` exists (single
+  transaction) but the plane write is still byte-par-byte (`_transfer`); a burst
+  would cut SPI time (the 0x26/0x24 plane writes are the bulk of the non-busy cost).
+- **Skip-if-unchanged** — Tetris/Level redraw every iteration, so ~111 ms of
+  waveform runs even on a static screen (CPU/battery, no visual impact). A
+  "no change → skip activate" guard would save power on static frames.
+- **Windowing** — does NOT save waveform time (gate scan is full-panel) and was
+  not trusted on these panels; NEW plane can be windowed freely but anything
+  needing OLD ≠ NEW must go full-plane.
