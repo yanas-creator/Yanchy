@@ -568,11 +568,12 @@ bool WatchyDisplay::loadFastWaveform()
   Wave1681 w;
   wave1681_defaults(&w);   // sets fr=FR_100, drive=5, settle=1, vsh1=0x41, vcom=0x08
   w.fr = WV_FR_100;
-  // Reference shipped sweet spot: drive 3 (single-shot contrast flat 3..6 = 116,
-  // knee at 2). Darkness for CONTINUOUS content is bought by the black top-up
-  // (free, no waveform frames), not by drive frames — drive time was exonerated
-  // on this glass (grey at every drive 5..20 without top-up).
-  w.drive_tp = 3;
+  // The white drive (VSH1) lands short on this glass at drive 3-5 — the trail
+  // at the sprite's old position stays grey and WW top-up makes it worse (weak
+  // drive re-driven = grey). The black drive is compensated by the BB top-up,
+  // the white one is not, so buy the white impulse with global drive frames:
+  // 6 drive + 1 settle = 7 frames ≈ 70 ms busy.
+  w.drive_tp = 6;
   w.settle_tp = 1;
   w.vsh1 = 0x4B; // +17 V
   w.vsl  = 0x3A; // -17 V — balance the black drive (was -15 V, disk greys/ovalises)
