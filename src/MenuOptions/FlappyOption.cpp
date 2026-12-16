@@ -34,6 +34,7 @@ constexpr uint32_t PHYSICS_INTERVAL_MS = 34;
 constexpr int BIRD_GRAVITY = 1;
 constexpr int BIRD_FLAP_SPEED = -5;
 constexpr int PIPE_SPEED = 2;
+constexpr uint32_t FLAP_BEAT_MS = 500;  // wing-beat window after a flap press
 constexpr int HEADER_H = 21; // top banner height (black strip, white text)
 
 // -----------------------------------------------------------------------------
@@ -85,6 +86,7 @@ bool FlappyOption::_active = false;
 bool FlappyOption::_showHelp = false;
 
 uint32_t FlappyOption::_lastStep = 0;
+uint32_t FlappyOption::_flapAnimUntil = 0;
 
 // -----------------------------------------------------------------------------
 // Menu interface
@@ -201,6 +203,7 @@ void FlappyOption::flap() {
     }
 
     _birdVY = BIRD_FLAP_SPEED;
+    _flapAnimUntil = millis() + FLAP_BEAT_MS; // beat the wings on flap
 }
 
 // -----------------------------------------------------------------------------
@@ -221,6 +224,7 @@ void FlappyOption::newGame() {
     _over = false;
     _started = true;
     _lastStep = millis();
+    _flapAnimUntil = 0;
 }
 
 bool FlappyOption::isActive() {
@@ -392,11 +396,16 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
     display->fillRect(x + 30, y + 14, 5, 2, GxEPD_BLACK);
     display->fillRect(x + 33, y + 11, 3, 3, GxEPD_BLACK);
 
-    // Wing — flaps continuously: 3 positions (up / mid / down) cycled from
-    // millis() so the bird beats its wings while flying.
+    // Wing — beats only while the flap animation is active (set by flap()),
+    // and rests (folded) otherwise.
     {
-        static const int16_t wingDy[3] = {-4, 0, 3};
-        const int16_t dy = wingDy[(millis() / 170) % 3];
+        int16_t dy;
+        if (millis() < _flapAnimUntil) {
+            static const int16_t beatDy[3] = {-4, 0, 3};
+            dy = beatDy[(millis() / 100) % 3]; // fast beat during the window
+        } else {
+            dy = 0; // resting wing
+        }
         const int16_t wy = y + 12 + dy;
         display->fillRoundRect(x, wy, 18, 14, 6, GxEPD_WHITE);
         display->drawRoundRect(x, wy, 18, 14, 6, GxEPD_BLACK);

@@ -95,6 +95,7 @@ private:
     RTC_DATA_ATTR static bool     _showHelp;   // help screen shown on entry
 
     RTC_DATA_ATTR static uint32_t _lastStep;
+    RTC_DATA_ATTR static uint32_t _flapAnimUntil;  // wing-beat window (millis), set on flap
 };
 
 #endif
