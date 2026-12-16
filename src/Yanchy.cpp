@@ -841,6 +841,10 @@ void Yanchy::runFlappyLoop() {
 
 #if YANCHY_FEATURE_LEVEL
 void Yanchy::runBubbleLevelLoop() {
+    // Perf: 240 MHz for the differential's CPU-bound loops, diagnostics off.
+    setCpuFrequencyMhz(240);
+    _display.epd2.fastDiagEnabled = false;
+
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
     pinMode(SELECT_BTN_PIN, INPUT);
@@ -850,6 +854,25 @@ void Yanchy::runBubbleLevelLoop() {
     bool prevSelect = false;
 
     ESP_LOGE("Yanchy", "BubbleLevel loop start (no deep-sleep)");
+
+    // Arm the custom fast waveform (same config as the games, validated v1.22.21).
+    // The level redraws continuously (bubble follows the accelerometer); the
+    // differential makes each update ~120 ms instead of ~458 ms OTP. Partial seed
+    // before the loop (fastDiff off) seeds the shadow; then fastDiff on.
+    const bool fastReady = _display.epd2.loadFastWaveform();
+    updateMenu();
+    _screenInfo.menuVisible = true;
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
+    if (fastReady) {
+        _display.epd2.resetTopUp();
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "BubbleLevel on FastWave (drive 10, BB top-up=12)");
+    } else {
+        ESP_LOGE("Yanchy", "BubbleLevel FastWave arm failed -> OTP partial fallback");
+    }
 
     while (BubbleLevelOption::isActive()) {
         const bool back   = digitalRead(BACK_BTN_PIN) == HIGH;
@@ -873,7 +896,10 @@ void Yanchy::runBubbleLevelLoop() {
         delay(5);
     }
 
-    ESP_LOGE("Yanchy", "BubbleLevel loop end -> deep sleep");
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside BubbleLevel
+    // Full OTP refresh on exit: clears differential residue, clean watchface.
+    _screen.update(false);
+    ESP_LOGE("Yanchy", "BubbleLevel loop end -> full refresh -> deep sleep");
 }
 #endif // YANCHY_FEATURE_LEVEL
 
