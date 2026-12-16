@@ -392,11 +392,17 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
     display->fillRect(x + 30, y + 14, 5, 2, GxEPD_BLACK);
     display->fillRect(x + 33, y + 11, 3, 3, GxEPD_BLACK);
 
-    // Wing on the lower-left side.
-    display->fillRoundRect(x, y + 12, 18, 14, 6, GxEPD_WHITE);
-    display->drawRoundRect(x, y + 12, 18, 14, 6, GxEPD_BLACK);
-    display->drawRoundRect(x + 1, y + 13, 16, 12, 5, GxEPD_BLACK);
-    display->fillRect(x + 3, y + 20, 12, 6, GxEPD_BLACK);
+    // Wing — flaps continuously: 3 positions (up / mid / down) cycled from
+    // millis() so the bird beats its wings while flying.
+    {
+        static const int16_t wingDy[3] = {-4, 0, 3};
+        const int16_t dy = wingDy[(millis() / 170) % 3];
+        const int16_t wy = y + 12 + dy;
+        display->fillRoundRect(x, wy, 18, 14, 6, GxEPD_WHITE);
+        display->drawRoundRect(x, wy, 18, 14, 6, GxEPD_BLACK);
+        display->drawRoundRect(x + 1, wy + 1, 16, 12, 5, GxEPD_BLACK);
+        display->fillRect(x + 3, wy + 8, 12, 6, GxEPD_BLACK);
+    }
 }
 
 void FlappyOption::drawGameOver(Adafruit_GFX *display) {
