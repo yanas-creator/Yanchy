@@ -383,28 +383,29 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
     // Clear the bird area.
     display->fillRect(x, y, BIRD_SIZE, BIRD_SIZE, GxEPD_WHITE);
 
-    // Body — rounded rectangle with a thick black outline and white fill.
-    display->fillRoundRect(x + 5, y + 1, 24, 24, 5, GxEPD_BLACK);
-    display->fillRoundRect(x + 8, y + 4, 18, 18, 3, GxEPD_WHITE);
+    // Body — larger rounded rectangle with a thick black outline and white fill.
+    display->fillRoundRect(x + 4, y + 1, 30, 30, 6, GxEPD_BLACK);
+    display->fillRoundRect(x + 7, y + 4, 24, 24, 4, GxEPD_WHITE);
 
     // Eye — black vertical pill, upper-right of the body.
-    display->fillRoundRect(x + 19, y + 6, 5, 9, 2, GxEPD_BLACK);
+    display->fillRoundRect(x + 22, y + 7, 6, 11, 3, GxEPD_BLACK);
 
-    // Beak — small rounded protrusion on the right side.
-    display->fillRoundRect(x + 28, y + 12, 6, 5, 2, GxEPD_BLACK);
+    // Beak — rounded protrusion on the right side.
+    display->fillRoundRect(x + 33, y + 13, 7, 6, 2, GxEPD_BLACK);
 
-    // Wing — rounded rectangle with a thick outline, sweeping down / mid / up
-    // like the reference frames. Beats only during the flap window; rests mid.
+    // Wing — larger rounded rectangle with a thick outline, sweeping down / mid /
+    // up with a wide throw so the three positions are clearly distinct. Beats only
+    // during the flap window; rests mid.
     {
         int16_t wy;
         if (millis() < _flapAnimUntil) {
-            static const int16_t wingDy[3] = {6, 0, -7}; // down → mid → up
-            wy = y + 12 + wingDy[(millis() / 90) % 3];
+            static const int16_t wingDy[3] = {11, 0, -11}; // down → mid → up
+            wy = y + 13 + wingDy[(millis() / 90) % 3];
         } else {
-            wy = y + 12; // neutral mid wing
+            wy = y + 13; // neutral mid wing
         }
-        display->fillRoundRect(x, wy, 16, 12, 4, GxEPD_BLACK);
-        display->fillRoundRect(x + 3, wy + 3, 10, 6, 2, GxEPD_WHITE);
+        display->fillRoundRect(x, wy, 22, 14, 5, GxEPD_BLACK);
+        display->fillRoundRect(x + 3, wy + 3, 16, 8, 3, GxEPD_WHITE);
     }
 }
 

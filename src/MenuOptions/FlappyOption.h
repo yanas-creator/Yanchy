@@ -53,11 +53,11 @@ public:
         BIRD_X = 48,
 
         // Sprite / drawing dimensions.
-        BIRD_SIZE = 34,
+        BIRD_SIZE = 40,
 
         // Hitbox de collision.
-        BIRD_W = 34,
-        BIRD_H = 27,
+        BIRD_W = 38,
+        BIRD_H = 31,
 
         PIPE_W = 22,
         PIPE_GAP = 76,
