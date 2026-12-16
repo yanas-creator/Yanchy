@@ -116,8 +116,11 @@ void BubbleLevelOption::drawLevel(Adafruit_GFX *display) {
     Accel accel;
     if (_accelerometer && _accelerometer->getAccel(accel)) {
         if (_running) {
-            int bx = centerX + (accel.x / 15);
-            int by = centerY - (accel.y / 15);
+            // Axes were swapped: tilting the watch up/down moved the bubble left/
+            // right. Swap accel.x/accel.y so pitch drives the vertical and roll
+            // the horizontal.
+            int bx = centerX + (accel.y / 15);
+            int by = centerY - (accel.x / 15);
             bx = constrain(bx, centerX - maxRadius, centerX + maxRadius);
             by = constrain(by, centerY - maxRadius, centerY + maxRadius);
             _bubbleX = static_cast<int16_t>(bx);
