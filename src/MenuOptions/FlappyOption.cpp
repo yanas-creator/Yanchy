@@ -381,41 +381,36 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
     const int y = _birdY;
 
     // Clear the bird area.
-    display->fillRect(x, y, BIRD_SIZE, BIRD_SIZE, GxEPD_WHITE);
+    display->fillRect(x, y, BIRD_W, BIRD_H, GxEPD_WHITE);
 
-    // Body — larger rounded rectangle with a thick black outline and white fill.
-    display->fillRoundRect(x + 4, y + 1, 30, 30, 6, GxEPD_BLACK);
-    display->fillRoundRect(x + 7, y + 4, 24, 24, 4, GxEPD_WHITE);
-
-    // Eye — black vertical pill, upper-right of the body.
-    display->fillRoundRect(x + 22, y + 7, 6, 11, 3, GxEPD_BLACK);
-
-    // Beak — rounded protrusion on the right side.
-    display->fillRoundRect(x + 33, y + 13, 7, 6, 2, GxEPD_BLACK);
-
-    // Wing — one cycle per flap: up → mid → down, then back to mid at rest.
+    // Wing-beat sprites — one cycle per flap: up → mid → down, mid at rest.
     // A held flap button re-triggers flap() every ~110 ms; the cycle is only
     // re-armed once the previous one finished, so the wings keep beating instead
     // of sticking at "up". Rests mid otherwise.
-    {
-        int16_t wy;
+    const unsigned char *bird;
+    if (millis() < _flapAnimUntil) {
         static uint32_t cycleStart = 0;
-        if (millis() < _flapAnimUntil) {
-            if ((int32_t)(millis() - cycleStart) >= (int32_t)FLAP_BEAT_MS) {
-                cycleStart = millis(); // re-arm after the previous cycle ended
-            }
-            static const int16_t cycleWy[3] = {3, 13, 23}; // up, mid, down
-            int step = (int)((millis() - cycleStart) / 100);
-            if (step > 2) {
-                step = 2;
-            }
-            wy = y + cycleWy[step];
-        } else {
-            wy = y + 13; // mid at rest
+        if ((int32_t)(millis() - cycleStart) >= (int32_t)FLAP_BEAT_MS) {
+            cycleStart = millis(); // re-arm after the previous cycle ended
         }
-        display->fillRoundRect(x, wy, 30, 14, 5, GxEPD_BLACK);
-        display->fillRoundRect(x + 3, wy + 3, 24, 8, 3, GxEPD_WHITE);
+        static const unsigned char *const cycleFrames[3] = {
+            resources::FLAPPY_UP_FLAP_IMAGE,
+            resources::FLAPPY_MEDIUM_FLAP_IMAGE,
+            resources::FLAPPY_DOWN_FLAP_IMAGE,
+        };
+        int step = (int)((millis() - cycleStart) / 100);
+        if (step > 2) {
+            step = 2;
+        }
+        bird = cycleFrames[step];
+    } else {
+        bird = resources::FLAPPY_MEDIUM_FLAP_IMAGE; // mid at rest
     }
+
+    display->drawBitmap(x, y, bird,
+                        FLAPPY_MEDIUM_FLAP_IMAGE_WIDTH,
+                        FLAPPY_MEDIUM_FLAP_IMAGE_HEIGHT,
+                        GxEPD_BLACK);
 }
 
 void FlappyOption::drawGameOver(Adafruit_GFX *display) {
