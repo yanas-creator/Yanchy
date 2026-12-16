@@ -572,8 +572,10 @@ bool WatchyDisplay::loadFastWaveform()
   // at the sprite's old position stays grey and WW top-up makes it worse (weak
   // drive re-driven = grey). The black drive is compensated by the BB top-up,
   // the white one is not, so buy the white impulse with global drive frames:
-  // 6 drive + 1 settle = 7 frames ≈ 70 ms busy.
-  w.drive_tp = 6;
+  // 10 drive + 1 settle = 11 frames ≈ 111 ms busy. If the trail survives this,
+  // the white drive is structurally weak on this glass and needs the
+  // whiteDriveIsolation probe to confirm.
+  w.drive_tp = 10;
   w.settle_tp = 1;
   w.vsh1 = 0x4B; // +17 V
   w.vsl  = 0x3A; // -17 V — balance the black drive (was -15 V, disk greys/ovalises)
@@ -779,14 +781,20 @@ void WatchyDisplay::_fastDifferential()
                   vs[2 * 12 + 0], vs[3 * 12 + 0],
                   _fastLut[60 + 0], _fastLut[60 + 1], _fastLut[60 + 2],
                   _fastLut[60 + 3], _fastLut[60 + 4], _fastLut[60 + 5], _fastLut[60 + 6]);
-    uint32_t diffBits = 0;
+    uint32_t diffBits = 0, toBlack = 0, toWhite = 0;
     for (uint32_t i = 0; i < sizeof(_prevFrame); i++)
     {
       uint8_t d = _prevFrame[i] ^ _newFrame[i];
       diffBits += (uint32_t)__builtin_popcount(d);
+      // Bit convention: 1 = white, 0 = black. W->B = prev white & new black;
+      // B->W = prev black & new white. The B->W count is the trail budget:
+      // every one of those pixels gets one weak white drive per move.
+      toBlack += (uint32_t)__builtin_popcount(_prevFrame[i] & ~_newFrame[i]);
+      toWhite += (uint32_t)__builtin_popcount(~_prevFrame[i] & _newFrame[i]);
     }
-    Serial.printf("FastDifferential shadow diff: %u / %u pixels differ\r\n",
-                  (unsigned)diffBits, (unsigned)(WIDTH * HEIGHT));
+    Serial.printf("FastDifferential shadow diff: %u / %u pixels differ (W->B %u, B->W %u)\r\n",
+                  (unsigned)diffBits, (unsigned)(WIDTH * HEIGHT),
+                  (unsigned)toBlack, (unsigned)toWhite);
   }
 
   // Re-arm the RAM LUT before the activate: any 0x22 carrying a load-LUT bit
