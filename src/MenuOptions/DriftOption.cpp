@@ -33,11 +33,22 @@ std::string DriftOption::getDescription(const StackPage& stackPage) {
     if (_wifiError) return "WiFi not set up";
     if (_ntpError)  return "NTP sync failed";
     if (_driftError) return "Drift lost, restart";
-    if (_tooEarlyError) return "Too early to end";
-    if (_waitingInfo) return "Keep measuring";
 
     bool correctionInProgress = (bool) _nvs->getInt("drift_status", 0);
+    // "Keep measuring" is informational: only while the minimum duration is
+    // not yet reached, so it cannot stay stale after the 7 days elapse.
+    if (_waitingInfo && correctionInProgress && remainingSeconds() > 0)
+        return "Keep measuring";
     return correctionInProgress ? "Measuring..." : "Start correction";
+}
+
+int64_t DriftOption::remainingSeconds() {
+    int64_t start = _nvs->getInt("drift_start", 0);
+    if (start == 0) return -1;
+    tmElements_t nowTm;
+    _smallRTC->read(nowTm);
+    int64_t now = SmallRTC::doMakeTime(nowTm);
+    return DRIFT_MIN_DURATION_SEC - (now - start);
 }
 
 std::string DriftOption::getDescriptionLine2(const StackPage& stackPage) {
@@ -45,20 +56,19 @@ std::string DriftOption::getDescriptionLine2(const StackPage& stackPage) {
     if (!correctionInProgress) return "";
 
     // Correction in progress: show the remaining measurement time
-    int64_t start = _nvs->getInt("drift_start", 0);
-    if (start == 0) return "";
-
-    tmElements_t nowTm;
-    _smallRTC->read(nowTm);
-    int64_t now = SmallRTC::doMakeTime(nowTm);
-    int64_t remaining = DRIFT_MIN_DURATION_SEC - (now - start);
-
+    int64_t remaining = remainingSeconds();
+    if (remaining < 0) return "";          // no start recorded
     if (remaining <= 0) return "End correction ready";
 
     char buffer[32];
-    snprintf(buffer, sizeof(buffer), "%lldd %02lldh left",
-             (long long)(remaining / 86400),
-             (long long)((remaining % 86400) / 3600));
+    if (remaining < 3600) {
+        // Less than one hour left: show minutes instead of "0d 00h"
+        snprintf(buffer, sizeof(buffer), "%lldm left", (long long)(remaining / 60));
+    } else {
+        snprintf(buffer, sizeof(buffer), "%lldd %02lldh left",
+                 (long long)(remaining / 86400),
+                 (long long)((remaining % 86400) / 3600));
+    }
     return std::string(buffer);
 }
 
@@ -73,7 +83,6 @@ bool DriftOption::onSelectButtonPressed(const StackPage &stackPage) {
    _wifiError = false;
    _ntpError = false;
    _driftError = false;
-   _tooEarlyError = false;
    _waitingInfo = false;
 
    // Immediate refresh to clear the old error from the screen
@@ -83,24 +92,15 @@ bool DriftOption::onSelectButtonPressed(const StackPage &stackPage) {
 
    // 0. If a correction is in progress but the minimum duration is not
    // reached yet, just inform the user: no WiFi/NTP call needed.
-   if (correctionInProgress) {
-        int64_t start = _nvs->getInt("drift_start", 0);
-        if (start != 0) {
-            tmElements_t nowTm;
-            _smallRTC->read(nowTm);
-            int64_t now = SmallRTC::doMakeTime(nowTm);
-            if (DRIFT_MIN_DURATION_SEC - (now - start) > 0) {
-                ESP_LOGW("Drift", "too early to end the correction (min %lld days)",
-                         (long long)(DRIFT_MIN_DURATION_SEC / 86400));
-                // Informational message: show the remaining time instead of
-                // a generic error, so the user knows when they can end it.
-                _waitingInfo = true;
-                _changed = true;
-                yanchy.updateMenu();
-                yanchy.getScreen().update(true);
-                return false;
-            }
-        }
+   if (correctionInProgress && remainingSeconds() > 0) {
+        ESP_LOGW("Drift", "too early to end the correction (min %lld days)",
+                 (long long)(DRIFT_MIN_DURATION_SEC / 86400));
+        // Informational message: show the remaining time instead of
+        // a generic error, so the user knows when they can end it.
+        _waitingInfo = true;
+        yanchy.updateMenu();
+        yanchy.getScreen().update(true);
+        return false;
    }
 
    // 1. Unified Wi-Fi check via WiFiHelper
@@ -117,7 +117,6 @@ bool DriftOption::onSelectButtonPressed(const StackPage &stackPage) {
    if (ntpTime == 0 || ntpTime < 946684800) { // Before 01/01/2000 00:00:00
       ESP_LOGE("Drift", "ntp time failed!");
       _ntpError = true;
-      _changed = false;
 
       yanchy.updateMenu();
       yanchy.getScreen().update(true);
@@ -144,7 +143,6 @@ bool DriftOption::onSelectButtonPressed(const StackPage &stackPage) {
             _driftError = true;
             _nvs->setInt("drift_status", (int32_t)0);
             _nvs->setInt("drift_start", (int64_t)0);
-            _changed = true;
             yanchy.updateMenu();
             yanchy.getScreen().update(true);
             return false;
@@ -165,8 +163,6 @@ bool DriftOption::onSelectButtonPressed(const StackPage &stackPage) {
         ESP_LOGI("Drift", "drift saved: %" PRIu32 " cs/h, %s",
                  driftCentiseconds, isFast ? "fast" : "slow");
    }
-
-   _changed = true;
 
    return false;
 }

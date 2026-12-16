@@ -32,14 +32,16 @@ public:
     void onBackButtonPressed() override;
 
 private:
+    // Remaining seconds before the minimum measurement duration is reached.
+    // Returns -1 if no measurement start is recorded in NVS.
+    int64_t remainingSeconds();
+
     NTP *_ntp;
     SmallRTC *_smallRTC;
     ArduinoNvs *_nvs;
-    bool _changed = false;
     bool _wifiError = false;
     bool _ntpError = false;
     bool _driftError = false;
-    bool _tooEarlyError = false;
     bool _waitingInfo = false;
 };
 
