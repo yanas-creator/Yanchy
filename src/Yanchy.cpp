@@ -488,7 +488,8 @@ void Yanchy::runSnakeLoop() {
 
     bool prevSelect = false;
     bool prevBack = false;
-    uint32_t lastPadMs = 0;
+    bool prevLeft = false;
+    bool prevRight = false;
     uint32_t lastMs = millis();
 
     ESP_LOGE("Yanchy", "Snake loop start (no deep-sleep)");
@@ -521,16 +522,19 @@ void Yanchy::runSnakeLoop() {
         const uint32_t now = millis();
         uint64_t bits = 0;
 
-        if ((left || right) && (now - lastPadMs >= 70)) {
-            if (right) bits |= RIGHT_BTN_MASK;
-            else       bits |= LEFT_BTN_MASK;
-            lastPadMs = now;
-        }
+        // Left/right: rising edge + latch (each tap counts). The old repeat-
+        // while-held missed short taps whenever the differential's ~120 ms BUSY
+        // spin overlapped the press; rising-edge latch is timing-robust like
+        // Select/Back. Snake queues turns (_pendingDir), so no auto-repeat needed.
+        if (left && !prevLeft)  bits |= LEFT_BTN_MASK;
+        if (right && !prevRight) bits |= RIGHT_BTN_MASK;
 
         if (select && !prevSelect) bits |= SELECT_BTN_MASK;
         if (back   && !prevBack)   bits |= BACK_BTN_MASK;
         prevSelect = select;
         prevBack   = back;
+        prevLeft   = left;
+        prevRight  = right;
 
         bool needRedraw = false;
         if (bits != 0) {
