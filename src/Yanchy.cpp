@@ -870,13 +870,15 @@ void Yanchy::runSokobanLoop() {
 
     // Arm the custom fast waveform (validated v1.22.21 on the FastWave test
     // loop: disk black, trail clear, ~152 ms/move vs 458 ms OTP). The initial
-    // draw goes through the OTP partial (fastDiff still off), which seeds the
-    // differential shadow to what the glass will show; the moves then run the
-    // differential. Falls back to OTP if the LUT fails to load.
+    // screen goes through a FULL OTP refresh (fastDiff still off): a partial
+    // seed from the previous watchface/menu state leaves grey residue, while a
+    // full refresh drives every pixel to completion and seeds the differential
+    // shadow to what the glass shows. The moves then run the differential.
+    // Falls back to OTP if the LUT fails to load.
     const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(true);
+    _screen.update(false); // full refresh: clean entry screen + shadow seed
     if (fastReady) {
         _display.epd2.resetTopUp();          // no stale history from a prior session
         _display.epd2.fastDiffEnabled = true;
@@ -959,8 +961,11 @@ void Yanchy::runSokobanLoop() {
         delay(5);
     }
 
-    _display.epd2.fastDiffEnabled = false; // back to OTP partial outside Sokoban
-    ESP_LOGE("Yanchy", "Sokoban loop end -> deep sleep");
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside Sokoban
+    // Full OTP refresh on exit: clears any differential residue and leaves the
+    // glass in a clean, known state (watchface) before deep sleep.
+    _screen.update(false);
+    ESP_LOGE("Yanchy", "Sokoban loop end -> full refresh -> deep sleep");
 }
 #endif // YANCHY_FEATURE_GAME_SOKOBAN
 
