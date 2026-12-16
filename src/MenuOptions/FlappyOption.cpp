@@ -34,7 +34,8 @@ constexpr uint32_t PHYSICS_INTERVAL_MS = 34;
 constexpr int BIRD_GRAVITY = 1;
 constexpr int BIRD_FLAP_SPEED = -5;
 constexpr int PIPE_SPEED = 2;
-constexpr uint32_t FLAP_BEAT_MS = 300;  // one wing cycle per flap: up→mid→down
+constexpr uint32_t FLAP_BEAT_MS = 300;   // wing-beat window after a flap press
+constexpr uint32_t FLAP_FRAME_MS = 150;  // one wing position: up or down
 constexpr int HEADER_H = 21; // top banner height (black strip, white text)
 
 // -----------------------------------------------------------------------------
@@ -383,28 +384,24 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
     // Clear the bird area.
     display->fillRect(x, y, BIRD_W, BIRD_H, GxEPD_WHITE);
 
-    // Wing-beat sprites — one cycle per flap: up → mid → down, mid at rest.
-    // A held flap button re-triggers flap() every ~110 ms; the cycle is only
-    // re-armed once the previous one finished, so the wings keep beating instead
-    // of sticking at "up". Rests mid otherwise.
+    // Wing-beat sprites — the bird beats its wings only while flapping:
+    // up → down → up → down ... Medium at rest. A held flap button re-triggers
+    // flap() every ~110 ms; the cycle is only re-armed once the previous one
+    // finished, so the wings keep beating instead of sticking on one position.
     const unsigned char *bird;
     if (millis() < _flapAnimUntil) {
         static uint32_t cycleStart = 0;
         if ((int32_t)(millis() - cycleStart) >= (int32_t)FLAP_BEAT_MS) {
             cycleStart = millis(); // re-arm after the previous cycle ended
         }
-        static const unsigned char *const cycleFrames[3] = {
+        static const unsigned char *const cycleFrames[2] = {
             resources::FLAPPY_UP_FLAP_IMAGE,
-            resources::FLAPPY_MEDIUM_FLAP_IMAGE,
             resources::FLAPPY_DOWN_FLAP_IMAGE,
         };
-        int step = (int)((millis() - cycleStart) / 100);
-        if (step > 2) {
-            step = 2;
-        }
+        int step = (int)((millis() - cycleStart) / FLAP_FRAME_MS) % 2;
         bird = cycleFrames[step];
     } else {
-        bird = resources::FLAPPY_MEDIUM_FLAP_IMAGE; // mid at rest
+        bird = resources::FLAPPY_MEDIUM_FLAP_IMAGE; // medium at rest
     }
 
     display->drawBitmap(x, y, bird,
