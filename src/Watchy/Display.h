@@ -132,7 +132,9 @@ class WatchyDisplay : public GxEPD2_EPD
     void     _topupPush(const uint8_t *cur, const uint8_t *prev); // hist_push
     void     _topupOr(uint8_t *dst, uint8_t n);                   // hist_or
     void     _topupBuild(const uint8_t *cur);                     // topup_mask_build
-    void     _writePlaneMasked(uint8_t command, const uint8_t *fb, const uint8_t *mask);
+    void     _writePlaneMasked(uint8_t command, const uint8_t *fb, const uint8_t *mask); // mask may be null
+    void     _captureNewFrame(const uint8_t *bitmap); // store frame in controller encoding (invertOutput applied)
+    uint8_t  _frameFillValue() const;                 // shadow fill matching invertOutput
     void _writeScreenBuffer(uint8_t command, uint8_t value);
     void _writeImage(uint8_t command, const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h, bool invert = false, bool mirror_y = false, bool pgm = false);
     void _writeImagePart(uint8_t command, const uint8_t bitmap[], int16_t x_part, int16_t y_part, int16_t w_bitmap, int16_t h_bitmap,

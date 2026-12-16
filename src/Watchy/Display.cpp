@@ -74,10 +74,11 @@ void WatchyDisplay::writeImage(const uint8_t bitmap[], int16_t x, int16_t y, int
   // (otherwise the clear would clobber the shadow and the first differential
   // would ghost the intro frame). GxEPD2_BW's frame buffer is private, so this
   // override is the only clean way to see the frame. The shadow stores raw bytes;
-  // invertOutput is applied inside _writeImage, and the differential
-  // classification compares two raw planes consistently.
+  // invertOutput is applied inside _writeImage on the way to 0x24, so the
+  // shadow must store the same controller encoding or the differential
+  // classifies every pixel as changed (see _captureNewFrame).
   if (fastWaveformArmed && x == 0 && y == 0 && w == int16_t(WIDTH) && h == int16_t(HEIGHT))
-    memcpy(_newFrame, bitmap, sizeof(_newFrame));
+    _captureNewFrame(bitmap);
 }
 
 void WatchyDisplay::writeImageForFullRefresh(const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h, bool invert, bool mirror_y, bool pgm)
@@ -86,7 +87,7 @@ void WatchyDisplay::writeImageForFullRefresh(const uint8_t bitmap[], int16_t x, 
   _writeImage(0x24, bitmap, x, y, w, h, invert, mirror_y, pgm);
   // Same capture as writeImage, after the writes (see writeImage comment).
   if (fastWaveformArmed && x == 0 && y == 0 && w == int16_t(WIDTH) && h == int16_t(HEIGHT))
-    memcpy(_newFrame, bitmap, sizeof(_newFrame));
+    _captureNewFrame(bitmap);
 }
 
 void WatchyDisplay::writeImageAgain(const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h, bool invert, bool mirror_y, bool pgm)
@@ -95,6 +96,29 @@ void WatchyDisplay::writeImageAgain(const uint8_t bitmap[], int16_t x, int16_t y
   // re-write is redundant (and would clobber the 0x26 previous plane).
   if (_fastDiffUsed) return;
   _writeImage(0x24, bitmap, x, y, w, h, invert, mirror_y, pgm);
+}
+
+// Store a frame in controller encoding: invertOutput complements every byte,
+// exactly as _writeImage does on the way to 0x24, so the shadow, RAM1 and both
+// 0x26 writes classify against the same encoding. The top-up mask stays built
+// from the raw plane (black = bit 0), as in the reference.
+void WatchyDisplay::_captureNewFrame(const uint8_t *bitmap)
+{
+  if (invertOutput)
+  {
+    for (uint32_t i = 0; i < PLANE_BYTES; i++) _newFrame[i] = uint8_t(~bitmap[i]);
+  }
+  else
+  {
+    memcpy(_newFrame, bitmap, PLANE_BYTES);
+  }
+}
+
+// Shadow fill value matching the current invertOutput (white glass = 0xFF raw,
+// 0x00 when the output is inverted).
+uint8_t WatchyDisplay::_frameFillValue() const
+{
+  return invertOutput ? uint8_t(0x00) : uint8_t(0xFF);
 }
 
 void WatchyDisplay::_writeImage(uint8_t command, const uint8_t bitmap[], int16_t x, int16_t y, int16_t w, int16_t h, bool invert, bool mirror_y, bool pgm)
@@ -538,21 +562,29 @@ bool WatchyDisplay::loadFastWaveform()
 {
   if (fastWaveformArmed) return true;
 
-  // Real waveform for later updates. Drive 14 at fr 100 Hz: 15 frames x
-  // 10.08 ms = ~151 ms. More to_white frames than drive 10 to fully clear the
-  // residual trail (reset kick 2 did not help). Plain differential (top-up OFF).
-  // LUT re-armed every cycle (arm_wave) so it is honoured, not OTP-fallback.
+  // MATCH THE WORKING REFERENCE EXACTLY: fr 100 Hz (10.08 ms, longer pulse
+  // whitens better than fr 125), drive 5, settle 1, POR rails. The reference
+  // whitens with these; the Yanchy was using fr 125 + drive 14-20 (over-drive).
   Wave1681 w;
-  wave1681_defaults(&w);
-  w.drive_tp = 14;
+  wave1681_defaults(&w);   // sets fr=FR_100, drive=5, settle=1, vsh1=0x41, vcom=0x08
+  w.fr = WV_FR_100;
+  w.drive_tp = 8; // more frames — disk shows grey (WB/VSL partial), need more drive to blacken fully
+  w.settle_tp = 1;
+  w.vsh1 = 0x4B; // +17 V
+  w.vsl  = 0x3A; // -17 V — balance the black drive (was -15 V, disk greys/ovalises)
   wave1681_build(_fastLut, &w);
-  _fastDriveTp = 14; // keep in sync: setFastDrive/setFastBlockOrder rebuild here
+  _fastDriveTp = w.drive_tp; // keep in sync: setFastDrive/setFastBlockOrder rebuild here
 
-  // EOPT 0x07: keep pixel voltage, no discharge scan. POR 0x22 costs two
-  // discharge scan frames (+40 ms) on EVERY update; one register write
-  // removes them.
+  // EOPT 0x07: keep pixel voltage, no discharge scan (reference uses 0x07).
   _writeCommand(0x3F);
   _writeData((uint8_t)0x07);
+
+  // RAM option 0x21 = 0x00 (no bypass/inverse on either plane), like the
+  // reference's EPD_SetRamOption(RAM_NORMAL, RAM_NORMAL) before every frame.
+  // POR is already 0x00 and nothing else writes it, but state it explicitly.
+  _writeCommand(0x21);
+  _writeData((uint8_t)0x00);
+  _writeData((uint8_t)0x00);
 
   // Voltages: VSH1/VSH2/VSL at POR values (0x04 is one three-byte register,
   // all three go together), VCOM -0.2 V to cure DC creep. VGH (0x03) stays
@@ -589,8 +621,10 @@ bool WatchyDisplay::loadFastWaveform()
 
   // Reset the differential shadow: nothing has been captured yet. The caller
   // arms capture before the next full-screen write, which seeds the shadow.
-  memset(_prevFrame, 0xFF, sizeof(_prevFrame));
-  memset(_newFrame, 0xFF, sizeof(_newFrame));
+  // Fill in controller encoding (invertOutput applied), like _captureNewFrame.
+  const uint8_t fill = _frameFillValue();
+  memset(_prevFrame, fill, sizeof(_prevFrame));
+  memset(_newFrame, fill, sizeof(_newFrame));
   _fastDiffUsed = false;
 
   fastWaveformArmed = true;
@@ -683,7 +717,7 @@ void WatchyDisplay::_writePlaneMasked(uint8_t command, const uint8_t *fb, const 
   _startTransfer();
   _transferCommand(command);
   for (uint32_t i = 0; i < uint32_t(WIDTH) * uint32_t(HEIGHT) / 8; i++)
-    _transfer(fb[i] ^ mask[i]);
+    _transfer(mask ? (fb[i] ^ mask[i]) : fb[i]);
   _endTransfer();
 }
 
@@ -720,8 +754,34 @@ void WatchyDisplay::_fastDifferential()
   else
   {
     // Previous (displayed) frame to 0x26. Only the two changing classes are
-    // driven; unchanged pixels keep their voltage.
-    _writeImage(0x26, _prevFrame, 0, 0, WIDTH, HEIGHT, false, false, false);
+    // driven; unchanged pixels keep their voltage. Written through
+    // _writePlaneMasked (null mask) so invertOutput is NOT applied a second
+    // time: the shadow already stores the controller encoding.
+    _writePlaneMasked(0x26, _prevFrame, nullptr);
+  }
+
+  // DIAGNOSTIC: dump the white/black drive blocks and the shadow difference so
+  // we can see, on serial, what the controller is actually asked to drive.
+  //   - VS bytes: block 2 (BW, ends white) and block 3 (WB, ends black), group 0.
+  //   - timing bytes: group 0 [TPA TPB SRAB TPC TPD SRCD RP].
+  //   - shadow diff: count of pixels where _prevFrame and _newFrame differ.
+  //     For the white-isolation frame this must equal WIDTH*HEIGHT (every pixel
+  //     is a BW transition). If it is 0 the shadow lies and nothing classifies
+  //     BW; if it is full but the glass stays black the drive itself is at fault.
+  {
+    const uint8_t *vs = _fastLut;
+    Serial.printf("FastLut VS blk2(BW)=%02X blk3(WB)=%02X | TP=[%02X %02X %02X %02X %02X %02X %02X]\r\n",
+                  vs[2 * 12 + 0], vs[3 * 12 + 0],
+                  _fastLut[60 + 0], _fastLut[60 + 1], _fastLut[60 + 2],
+                  _fastLut[60 + 3], _fastLut[60 + 4], _fastLut[60 + 5], _fastLut[60 + 6]);
+    uint32_t diffBits = 0;
+    for (uint32_t i = 0; i < sizeof(_prevFrame); i++)
+    {
+      uint8_t d = _prevFrame[i] ^ _newFrame[i];
+      diffBits += (uint32_t)__builtin_popcount(d);
+    }
+    Serial.printf("FastDifferential shadow diff: %u / %u pixels differ\r\n",
+                  (unsigned)diffBits, (unsigned)(WIDTH * HEIGHT));
   }
 
   // Re-arm the RAM LUT before the activate: any 0x22 carrying a load-LUT bit
