@@ -477,6 +477,10 @@ static void waitButtonsReleased() {
 
 #if YANCHY_FEATURE_GAME_SNAKE
 void Yanchy::runSnakeLoop() {
+    // Perf: 240 MHz for the differential's CPU-bound loops, diagnostics off.
+    setCpuFrequencyMhz(240);
+    _display.epd2.fastDiagEnabled = false;
+
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
     pinMode(SELECT_BTN_PIN, INPUT);
@@ -490,9 +494,24 @@ void Yanchy::runSnakeLoop() {
     ESP_LOGE("Yanchy", "Snake loop start (no deep-sleep)");
     waitButtonsReleased();
 
+    // Arm the custom fast waveform (same config as the other games, validated
+    // v1.22.21). Initial screen via FULL OTP refresh (fastDiff off): clean seed,
+    // no grey residue. Snake only redraws on change (needRedraw), so the
+    // differential runs only when the board actually changes.
+    const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(true);
+    _screen.update(false); // full refresh: clean entry screen + shadow seed
+    if (fastReady) {
+        _display.epd2.resetTopUp();
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "Snake on FastWave (drive 10, BB top-up=12)");
+    } else {
+        ESP_LOGE("Yanchy", "Snake FastWave arm failed -> OTP partial fallback");
+    }
 
     while (SnakeOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -536,7 +555,10 @@ void Yanchy::runSnakeLoop() {
         delay(5);
     }
 
-    ESP_LOGE("Yanchy", "Snake loop end -> deep sleep");
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside Snake
+    // Full OTP refresh on exit: clears differential residue, clean watchface.
+    _screen.update(false);
+    ESP_LOGE("Yanchy", "Snake loop end -> full refresh -> deep sleep");
 }
 #endif // YANCHY_FEATURE_GAME_SNAKE
 
@@ -751,6 +773,10 @@ void Yanchy::runBreakoutLoop() {
 
 #if YANCHY_FEATURE_GAME_FLAPPY
 void Yanchy::runFlappyLoop() {
+    // Perf: 240 MHz for the differential's CPU-bound loops, diagnostics off.
+    setCpuFrequencyMhz(240);
+    _display.epd2.fastDiagEnabled = false;
+
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
     pinMode(SELECT_BTN_PIN, INPUT);
@@ -759,6 +785,26 @@ void Yanchy::runFlappyLoop() {
     uint32_t lastFlapMs=0;
     ESP_LOGE("Yanchy", "Flappy loop start (no deep-sleep)");
     waitButtonsReleased();
+
+    // Arm the custom fast waveform (same config as the other games, validated
+    // v1.22.21). Initial screen via FULL OTP refresh (fastDiff off): clean seed,
+    // no grey residue. Bird physics ticks per frame; only the display path
+    // changes (differential vs OTP).
+    const bool fastReady = _display.epd2.loadFastWaveform();
+    updateMenu();
+    _screenInfo.menuVisible = true;
+    _screen.update(false); // full refresh: clean entry screen + shadow seed
+    if (fastReady) {
+        _display.epd2.resetTopUp();
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "Flappy on FastWave (drive 10, BB top-up=12)");
+    } else {
+        ESP_LOGE("Yanchy", "Flappy FastWave arm failed -> OTP partial fallback");
+    }
+
     while (FlappyOption::isActive()) {
         const bool right=digitalRead(RIGHT_BTN_PIN)==HIGH;
         const bool left=digitalRead(LEFT_BTN_PIN)==HIGH;
@@ -782,7 +828,10 @@ void Yanchy::runFlappyLoop() {
         _screen.update(true);
         delay(5);
     }
-    ESP_LOGE("Yanchy", "Flappy loop end -> deep sleep");
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside Flappy
+    // Full OTP refresh on exit: clears differential residue, clean watchface.
+    _screen.update(false);
+    ESP_LOGE("Yanchy", "Flappy loop end -> full refresh -> deep sleep");
 }
 #endif // YANCHY_FEATURE_GAME_FLAPPY
 
