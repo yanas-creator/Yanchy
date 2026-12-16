@@ -983,13 +983,16 @@ void Yanchy::runFastWaveLoop() {
 
     if (fastReady) {
         _display.epd2.fastDiffEnabled = true;
-        // DIAGNOSTIC: top-up OFF — the WW=12 top-up may be re-driving the newly
-        // blackened disk through the white block, whitening it. Without the top-up
-        // the disk should stay black if the WB (VSL) drive works.
-        _display.epd2.topupBb = 0;
+        // BB top-up ON (reference shipped config, ring depth 12): the grey disk
+        // is a stalled W->B transition the driver classes "unchanged" and never
+        // re-drives (PITFALLS: NEW==OLD = no drive). The mask re-drives every
+        // pixel that changed within the last topupBb frames and is black now,
+        // through the black block, for free. WW stays 0: re-driving white pulls
+        // the field dark. reset_tp must stay 0 with trail chasing.
+        _display.epd2.topupBb = 12;
         _display.epd2.topupWw = 0;
-        _display.epd2.fastTopUpEnabled = false;
-        ESP_LOGE("Yanchy", "FastWave moves, top-up OFF (WB drive test)");
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "FastWave moves, BB top-up=12 (stalled-transition fix)");
     }
 
     // White-drive isolation diagnostic (Left+Select chord). The trail is now

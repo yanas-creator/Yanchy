@@ -568,7 +568,11 @@ bool WatchyDisplay::loadFastWaveform()
   Wave1681 w;
   wave1681_defaults(&w);   // sets fr=FR_100, drive=5, settle=1, vsh1=0x41, vcom=0x08
   w.fr = WV_FR_100;
-  w.drive_tp = 8; // more frames — disk shows grey (WB/VSL partial), need more drive to blacken fully
+  // Reference shipped sweet spot: drive 3 (single-shot contrast flat 3..6 = 116,
+  // knee at 2). Darkness for CONTINUOUS content is bought by the black top-up
+  // (free, no waveform frames), not by drive frames — drive time was exonerated
+  // on this glass (grey at every drive 5..20 without top-up).
+  w.drive_tp = 3;
   w.settle_tp = 1;
   w.vsh1 = 0x4B; // +17 V
   w.vsl  = 0x3A; // -17 V — balance the black drive (was -15 V, disk greys/ovalises)
