@@ -402,8 +402,8 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
     {
         int16_t dy;
         if (millis() < _flapAnimUntil) {
-            static const int16_t beatDy[2] = {-9, 7}; // up ↔ down, ~3 cycles
-            dy = beatDy[(millis() / 100) % 2];
+            static const int16_t beatDy[2] = {-9, 7}; // up ↔ down, fast flap
+            dy = beatDy[(millis() / 65) % 2];
         } else {
             dy = 0; // neutral resting wing
         }
