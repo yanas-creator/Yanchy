@@ -774,6 +774,11 @@ void Yanchy::runBubbleLevelLoop() {
 
 #if YANCHY_FEATURE_GAME_TETRIS
 void Yanchy::runTetrisLoop() {
+    // Perf: same as Sokoban — 240 MHz for the differential's CPU-bound loops,
+    // per-move serial diagnostics off (gameplay only).
+    setCpuFrequencyMhz(240);
+    _display.epd2.fastDiagEnabled = false;
+
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
     pinMode(SELECT_BTN_PIN, INPUT);
@@ -788,6 +793,26 @@ void Yanchy::runTetrisLoop() {
 
     ESP_LOGE("Yanchy", "Tetris loop start (no deep-sleep)");
     waitButtonsReleased();
+
+    // Arm the custom fast waveform (same config as Sokoban, validated v1.22.21).
+    // Initial screen via FULL OTP refresh (fastDiff off): a partial seed from the
+    // previous state leaves grey residue; full refresh drives every pixel to
+    // completion and seeds the shadow. Gravity keeps running on real millis, so
+    // the game speed is unaffected by the refresh rate.
+    const bool fastReady = _display.epd2.loadFastWaveform();
+    updateMenu();
+    _screenInfo.menuVisible = true;
+    _screen.update(false); // full refresh: clean entry screen + shadow seed
+    if (fastReady) {
+        _display.epd2.resetTopUp();
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "Tetris on FastWave (drive 10, BB top-up=12)");
+    } else {
+        ESP_LOGE("Yanchy", "Tetris FastWave arm failed -> OTP partial fallback");
+    }
 
     while (TetrisOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -839,7 +864,10 @@ void Yanchy::runTetrisLoop() {
         delay(5);
     }
 
-    ESP_LOGE("Yanchy", "Tetris loop end -> deep sleep");
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside Tetris
+    // Full OTP refresh on exit: clears differential residue, clean watchface.
+    _screen.update(false);
+    ESP_LOGE("Yanchy", "Tetris loop end -> full refresh -> deep sleep");
 }
 #endif // YANCHY_FEATURE_GAME_TETRIS
 
