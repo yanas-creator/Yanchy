@@ -396,28 +396,20 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
     display->fillRect(x + 30, y + 14, 5, 2, GxEPD_BLACK);
     display->fillRect(x + 33, y + 11, 3, 3, GxEPD_BLACK);
 
-    // Wing — replicates the Flappy Bird sprite wing cycle (upflap → midflap →
-    // downflap) on this procedural bird. The wing sweeps up / mid / down with the
-    // wing extended (wider) at mid and folded (narrower) at up/down. It beats
-    // only during the window set by flap(); rests neutral otherwise.
+    // Wing — an angular triangular wing (pointed tip on the left, rooted on the
+    // body) that pivots up / mid / down like the Flappy Bird sprite frames.
+    // Reads as a real wing beat instead of a sliding blob. Beats only during the
+    // flap window; rests mid otherwise.
     {
-        int16_t dy, ww;
+        int16_t tipY;
         if (millis() < _flapAnimUntil) {
-            // up → mid → down → mid (ping-pong), mid extended.
-            static const int16_t beatDy[4] = {-8, 0, 6, 0};
-            static const int16_t beatWw[4] = {15, 20, 15, 20};
-            const uint8_t i = (millis() / 80) % 4;
-            dy = beatDy[i];
-            ww = beatWw[i];
+            static const int16_t tipDy[3] = {-8, 0, 7}; // up → mid → down
+            tipY = y + 16 + tipDy[(millis() / 90) % 3];
         } else {
-            dy = 0;
-            ww = 18; // neutral resting wing
+            tipY = y + 16; // neutral mid wing
         }
-        const int16_t wy = y + 12 + dy;
-        display->fillRoundRect(x, wy, ww, 14, 6, GxEPD_WHITE);
-        display->drawRoundRect(x, wy, ww, 14, 6, GxEPD_BLACK);
-        display->drawRoundRect(x + 1, wy + 1, ww - 2, 12, 5, GxEPD_BLACK);
-        display->fillRect(x + 3, wy + 8, ww - 6, 6, GxEPD_BLACK);
+        display->fillTriangle(x + 15, y + 11, x + 15, y + 21, x, tipY, GxEPD_WHITE);
+        display->drawTriangle(x + 15, y + 11, x + 15, y + 21, x, tipY, GxEPD_BLACK);
     }
 }
 
