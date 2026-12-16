@@ -42,13 +42,21 @@ std::string DriftOption::getDescription(const StackPage& stackPage) {
     return correctionInProgress ? "Measuring..." : "Start correction";
 }
 
+int64_t DriftOption::minDurationSec() {
+    int hours = _nvs->getInt("drift_min_hours",
+                             static_cast<int32_t>(DRIFT_DEFAULT_MIN_HOURS));
+    if (hours < 1) hours = 1;
+    if (hours > 30 * 24) hours = 30 * 24; // sanity cap
+    return static_cast<int64_t>(hours) * 3600;
+}
+
 int64_t DriftOption::remainingSeconds() {
     int64_t start = _nvs->getInt("drift_start", 0);
     if (start == 0) return -1;
     tmElements_t nowTm;
     _smallRTC->read(nowTm);
     int64_t now = SmallRTC::doMakeTime(nowTm);
-    return DRIFT_MIN_DURATION_SEC - (now - start);
+    return minDurationSec() - (now - start);
 }
 
 std::string DriftOption::getDescriptionLine2(const StackPage& stackPage) {
@@ -93,8 +101,8 @@ bool DriftOption::onSelectButtonPressed(const StackPage &stackPage) {
    // 0. If a correction is in progress but the minimum duration is not
    // reached yet, just inform the user: no WiFi/NTP call needed.
    if (correctionInProgress && remainingSeconds() > 0) {
-        ESP_LOGW("Drift", "too early to end the correction (min %lld days)",
-                 (long long)(DRIFT_MIN_DURATION_SEC / 86400));
+        ESP_LOGW("Drift", "too early to end the correction (min %lldh)",
+                 (long long)(minDurationSec() / 3600));
         // Informational message: show the remaining time instead of
         // a generic error, so the user knows when they can end it.
         _waitingInfo = true;

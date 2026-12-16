@@ -38,6 +38,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "MenuOptions/VoltageOption.h"
 #include "MenuOptions/WatchfaceOption.h"
 #include "MenuOptions/DriftOption.h"
+#include "MenuOptions/DriftMinOption.h"
 #include "MenuOptions/DriftInfoOption.h"
 #include "MenuOptions/SunsetOption.h"
 #include "MenuOptions/MoonOption.h"
@@ -194,6 +195,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
     MenuEntry* watchfaceOption = add([screen, nvs]{ return std::make_unique<WatchfaceOption>(screen, nvs); });
     MenuEntry* ntpOption = add([ntp]{ return std::make_unique<NTPOption>(ntp); });
     MenuEntry* driftOption = add([ntp, smallRTC, nvs]{ return std::make_unique<DriftOption>(ntp, smallRTC, nvs); });
+    MenuEntry* driftMinOption = add([nvs]{ return std::make_unique<DriftMinOption>(nvs); });
     MenuEntry* driftInfoOption = add([nvs]{ return std::make_unique<DriftInfoOption>(nvs); });
     // UiOption: disabled.
     MenuEntry* sunsetOption = add([]{ return std::make_unique<SunsetOption>(); });
@@ -317,7 +319,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
         { alarmSetOption, alarmClearOption }
     });
     _pages.push_back({ // page 3 - Drift
-        { driftOption, driftInfoOption }
+        { driftOption, driftMinOption, driftInfoOption }
     });
 #if YANCHY_FEATURE_QRCODE
     _pages.push_back({ // page 4 - QR Code
