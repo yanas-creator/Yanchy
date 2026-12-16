@@ -644,10 +644,24 @@ void BreakoutOption::drawPickup(Adafruit_GFX *display, int16_t x, int16_t y, Pow
 }
 
 // Tough (grey) brick: dithered grey via GreyStyle, needs 2 hits to break.
-// A damaged one (hit once) gets a crack line so it reads as "about to break".
+// A damaged one (hit once) gets a solid black X over the dither so the crack
+// reads clearly (a thin line would be lost in the checkerboard).
 void BreakoutOption::drawToughBrick(Adafruit_GFX *display, int x, int y, bool damaged) {
     display->fillRect(x, y, BRICK_W, BRICK_H, GREY); // dithered grey
     if (damaged) {
-        display->drawLine(x, y, x + BRICK_W - 1, y + BRICK_H - 1, GxEPD_BLACK); // crack
+        // Solid black X (both diagonals, 2px thick), clipped to the brick so no
+        // stray pixels land in the gaps. The solid black breaks the dither clearly.
+        const int w = BRICK_W, h = BRICK_H;
+        for (int i = 0; i < w; i++) {
+            const int d = (i * (h - 1)) / (w - 1); // 0..h-1 across the width
+            int y1 = y + d;         // diag TL->BR
+            int y2 = y + d + 1;
+            int y3 = y + h - 1 - d; // diag BL->TR
+            int y4 = y + h - 2 - d;
+            if (y1 >= y && y1 < y + h) display->drawPixel(x + i, y1, GxEPD_BLACK);
+            if (y2 >= y && y2 < y + h) display->drawPixel(x + i, y2, GxEPD_BLACK);
+            if (y3 >= y && y3 < y + h) display->drawPixel(x + i, y3, GxEPD_BLACK);
+            if (y4 >= y && y4 < y + h) display->drawPixel(x + i, y4, GxEPD_BLACK);
+        }
     }
 }
