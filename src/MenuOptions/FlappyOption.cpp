@@ -30,7 +30,7 @@ namespace {
 // Game constants
 // -----------------------------------------------------------------------------
 
-constexpr uint32_t PHYSICS_INTERVAL_MS = 28;
+constexpr uint32_t PHYSICS_INTERVAL_MS = 34;
 constexpr int BIRD_GRAVITY = 1;
 constexpr int BIRD_FLAP_SPEED = -5;
 constexpr int PIPE_SPEED = 2;
@@ -258,8 +258,9 @@ bool FlappyOption::tick(uint32_t) {
 }
 
 void FlappyOption::updateGame() {
-    // Bird movement.
-    _birdVY = clampInt(_birdVY + BIRD_GRAVITY, -7, 6);
+    // Bird movement. The fall is capped lower so the bird does not plummet
+    // (with the per-frame catch-up steps it used to reach the ground in ~1 s).
+    _birdVY = clampInt(_birdVY + BIRD_GRAVITY, -7, 3);
     _birdY += _birdVY;
 
     // Collision with the ceiling or the ground.
