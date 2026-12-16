@@ -58,14 +58,38 @@ namespace {
         d->setCursor(static_cast<int16_t>(cx - static_cast<int16_t>(w / 2)), baseline);
         d->print(s);
     }
+
+    // Geometry shared by the ball and bullet brick tests: which grid cell is
+    // (bx,by) in, and is the point really inside a brick (not in the gap).
+    inline bool brickCell(int bx, int by, int &col, int &row) {
+        if (by < BRICK_AREA_TOP || by > BRICK_AREA_TOP + BreakoutOption::BRICK_ROWS * (BRICK_H + BreakoutOption::BRICK_GAP)) return false;
+        if (bx < BRICK_AREA_LEFT || bx >= BRICK_AREA_LEFT + BreakoutOption::BRICK_COLS * (BRICK_W + BreakoutOption::BRICK_GAP)) return false;
+        col = (bx - BRICK_AREA_LEFT) / (BRICK_W + BreakoutOption::BRICK_GAP);
+        row = (by - BRICK_AREA_TOP) / (BRICK_H + BreakoutOption::BRICK_GAP);
+        if (col < 0 || col >= BreakoutOption::BRICK_COLS || row < 0 || row >= BreakoutOption::BRICK_ROWS) return false;
+        const int localX = (bx - BRICK_AREA_LEFT) % (BRICK_W + BreakoutOption::BRICK_GAP);
+        const int localY = (by - BRICK_AREA_TOP) % (BRICK_H + BreakoutOption::BRICK_GAP);
+        if (localX >= BRICK_W || localY >= BRICK_H) return false;
+        return true;
+    }
 }
 
 uint8_t  BreakoutOption::_bricks[BRICK_ROWS] = {0};
+uint8_t  BreakoutOption::_brickBonus[BRICK_ROWS][BRICK_COLS] = {{0}};
 int16_t  BreakoutOption::_paddleX = 100;
-int16_t  BreakoutOption::_ballX = 100;
-int16_t  BreakoutOption::_ballY = 100;
-int8_t   BreakoutOption::_ballVX = 0;
-int8_t   BreakoutOption::_ballVY = 0;
+int16_t  BreakoutOption::_ballX[MAX_BALLS] = {100, 0, 0, 0};
+int16_t  BreakoutOption::_ballY[MAX_BALLS] = {100, 0, 0, 0};
+int8_t   BreakoutOption::_ballVX[MAX_BALLS] = {0, 0, 0, 0};
+int8_t   BreakoutOption::_ballVY[MAX_BALLS] = {0, 0, 0, 0};
+uint8_t  BreakoutOption::_ballCount = 0;
+int16_t  BreakoutOption::_bulletX[MAX_BULLETS] = {0};
+int16_t  BreakoutOption::_bulletY[MAX_BULLETS] = {0};
+bool     BreakoutOption::_bulletAlive[MAX_BULLETS] = {false};
+uint8_t  BreakoutOption::_fireCooldown = 0;
+int16_t  BreakoutOption::_pickupX[MAX_PICKUPS] = {0};
+int16_t  BreakoutOption::_pickupY[MAX_PICKUPS] = {0};
+uint8_t  BreakoutOption::_pickupType[MAX_PICKUPS] = {0};
+uint8_t  BreakoutOption::_pickupCount = 0;
 uint16_t BreakoutOption::_score = 0;
 uint8_t  BreakoutOption::_lives = START_LIVES;
 uint8_t  BreakoutOption::_bricksLeft = 0;
@@ -75,6 +99,8 @@ bool     BreakoutOption::_won = false;
 bool     BreakoutOption::_active = false;
 bool BreakoutOption::_showHelp = false;
 bool     BreakoutOption::_waiting = false;
+uint16_t BreakoutOption::_wideUntil = 0;
+uint16_t BreakoutOption::_fireUntil = 0;
 
 BreakoutOption::BreakoutOption() {}
 
@@ -131,7 +157,17 @@ void BreakoutOption::onBackButtonPressed() {
 
 void BreakoutOption::newGame() {
     const uint8_t full = static_cast<uint8_t>((1u << BRICK_COLS) - 1u);
-    for (int r = 0; r < BRICK_ROWS; r++) _bricks[r] = full;
+    for (int r = 0; r < BRICK_ROWS; r++) {
+        _bricks[r] = full;
+        for (int c = 0; c < BRICK_COLS; c++) {
+            // ~25% of bricks hide a power-up; type uniform among the three.
+            uint8_t t = PU_NONE;
+            if ((esp_random() & 0xFF) < 64) { // ~25%
+                t = static_cast<uint8_t>(PU_WIDE + (esp_random() % 3));
+            }
+            _brickBonus[r][c] = t;
+        }
+    }
     _bricksLeft = static_cast<uint8_t>(BRICK_COLS * BRICK_ROWS);
     _score = 0;
     _lives = START_LIVES;
@@ -140,54 +176,79 @@ void BreakoutOption::newGame() {
     _won = false;
     _started = true;
     _waiting = true;
-    _ballVX = 0;
-    _ballVY = 0;
-    _ballX = _paddleX;
-    _ballY = PADDLE_Y - BALL_HALF - 2;
+    _ballCount = 1;
+    _ballX[0] = _paddleX;
+    _ballY[0] = PADDLE_Y - BALL_HALF - 2;
+    _ballVX[0] = 0;
+    _ballVY[0] = 0;
+    _pickupCount = 0;
+    _fireCooldown = 0;
+    _wideUntil = 0;
+    _fireUntil = 0;
+    for (int i = 0; i < MAX_BULLETS; i++) _bulletAlive[i] = false;
 }
 
 void BreakoutOption::serve() {
-    _ballX = _paddleX;
-    _ballY = PADDLE_Y - BALL_HALF - 2;
+    _ballCount = 1;
+    _ballX[0] = _paddleX;
+    _ballY[0] = PADDLE_Y - BALL_HALF - 2;
     int vx = 2 + static_cast<int>(esp_random() % 3); // 2..4
     if (esp_random() & 1) vx = -vx;
-    _ballVX = static_cast<int8_t>(vx);
-    _ballVY = static_cast<int8_t>(-BALL_SPEED);
+    _ballVX[0] = static_cast<int8_t>(vx);
+    _ballVY[0] = static_cast<int8_t>(-BALL_SPEED);
+}
+
+int BreakoutOption::paddleHalf() const {
+    const int w = (_wideUntil > 0) ? PADDLE_W * WIDE_MULT : PADDLE_W;
+    return w / 2;
 }
 
 void BreakoutOption::movePaddle(int dx) {
-    const int half = PADDLE_W / 2;
+    const int half = paddleHalf();
     _paddleX = static_cast<int16_t>(
         clamp(_paddleX + dx, COURT_LEFT + half, COURT_RIGHT - half));
 }
 
-bool BreakoutOption::hitBrickAt(int bx, int by) {
-    // bx, by = ball center
-    if (by < BRICK_AREA_TOP || by > BRICK_AREA_TOP + BRICK_ROWS * (BRICK_H + BRICK_GAP)) {
-        return false;
-    }
-    if (bx < BRICK_AREA_LEFT || bx >= BRICK_AREA_LEFT + BRICK_COLS * (BRICK_W + BRICK_GAP)) {
-        return false;
-    }
-
-    const int col = (bx - BRICK_AREA_LEFT) / (BRICK_W + BRICK_GAP);
-    const int row = (by - BRICK_AREA_TOP) / (BRICK_H + BRICK_GAP);
-    if (col < 0 || col >= BRICK_COLS || row < 0 || row >= BRICK_ROWS) return false;
-
-    // Check the point is really inside the brick (not in the gap)
-    const int localX = (bx - BRICK_AREA_LEFT) % (BRICK_W + BRICK_GAP);
-    const int localY = (by - BRICK_AREA_TOP) % (BRICK_H + BRICK_GAP);
-    if (localX >= BRICK_W || localY >= BRICK_H) return false;
-
+// Destroy the brick at (bx,by) if present: remove it, score, drop any hidden
+// power-up as a falling pickup, win check. No ball bounce — bullets use this
+// directly. Returns true if a brick was destroyed.
+bool BreakoutOption::destroyBrick(int bx, int by) {
+    int col, row;
+    if (!brickCell(bx, by, col, row)) return false;
     if ((_bricks[row] & (1u << col)) == 0) return false;
 
     _bricks[row] = static_cast<uint8_t>(_bricks[row] & ~(1u << col));
     if (_bricksLeft > 0) _bricksLeft--;
     _score += static_cast<uint16_t>(10 * (BRICK_ROWS - row)); // higher rows = more points
 
-    // Bounce: favor the penetration axis
-    const int brickLeft = BRICK_AREA_LEFT + col * (BRICK_W + BRICK_GAP);
-    const int brickTop  = BRICK_AREA_TOP  + row * (BRICK_H + BRICK_GAP);
+    // A brick hiding a power-up drops a falling pickup of the matching shape.
+    const uint8_t bonus = _brickBonus[row][col];
+    if (bonus != PU_NONE) {
+        const int brickLeft = BRICK_AREA_LEFT + col * (BRICK_W + BRICK_GAP);
+        const int brickTop  = BRICK_AREA_TOP  + row * (BRICK_H + BRICK_GAP);
+        spawnPickup(static_cast<int16_t>(brickLeft + BRICK_W / 2),
+                    static_cast<int16_t>(brickTop + BRICK_H / 2),
+                    static_cast<PowerUp>(bonus));
+    }
+
+    if (_bricksLeft == 0) {
+        _won = true;
+        _over = true;
+        _ballVX[0] = 0;
+        _ballVY[0] = 0;
+    }
+    return true;
+}
+
+// Ball hits a brick: destroy it, then bounce ball b off it (favor the
+// penetration axis). Returns true if a brick was destroyed.
+bool BreakoutOption::hitBrickAt(int bx, int by, int b) {
+    int col, row;
+    if (!brickCell(bx, by, col, row)) return false;
+    if (!destroyBrick(bx, by)) return false;
+
+    const int brickLeft   = BRICK_AREA_LEFT + col * (BRICK_W + BRICK_GAP);
+    const int brickTop    = BRICK_AREA_TOP  + row * (BRICK_H + BRICK_GAP);
     const int brickRight  = brickLeft + BRICK_W;
     const int brickBottom = brickTop + BRICK_H;
 
@@ -199,90 +260,186 @@ bool BreakoutOption::hitBrickAt(int bx, int by) {
     const int minV = distT < distB ? distT : distB;
 
     if (minH < minV) {
-        _ballVX = static_cast<int8_t>(-_ballVX);
-        _ballX = static_cast<int16_t>(distL < distR ? brickLeft - BALL_HALF : brickRight + BALL_HALF);
+        _ballVX[b] = static_cast<int8_t>(-_ballVX[b]);
+        _ballX[b] = static_cast<int16_t>(distL < distR ? brickLeft - BALL_HALF : brickRight + BALL_HALF);
     } else {
-        _ballVY = static_cast<int8_t>(-_ballVY);
-        _ballY = static_cast<int16_t>(distT < distB ? brickTop - BALL_HALF : brickBottom + BALL_HALF);
-    }
-
-    if (_bricksLeft == 0) {
-        _won = true;
-        _over = true;
-        _ballVX = 0;
-        _ballVY = 0;
+        _ballVY[b] = static_cast<int8_t>(-_ballVY[b]);
+        _ballY[b] = static_cast<int16_t>(distT < distB ? brickTop - BALL_HALF : brickBottom + BALL_HALF);
     }
     return true;
 }
 
 void BreakoutOption::updateBall() {
-    int leftX = abs(static_cast<int>(_ballVX));
-    int leftY = abs(static_cast<int>(_ballVY));
-    if (leftX == 0 && leftY == 0) return;
+    const int halfPad = paddleHalf();
+    for (int b = 0; b < _ballCount; ) {
+        int leftX = abs(static_cast<int>(_ballVX[b]));
+        int leftY = abs(static_cast<int>(_ballVY[b]));
+        bool lost = false;
 
-    const int halfPad = PADDLE_W / 2;
+        while (leftX > 0 || leftY > 0) {
+            const int sx = (_ballVX[b] > 0) - (_ballVX[b] < 0);
+            const int sy = (_ballVY[b] > 0) - (_ballVY[b] < 0);
 
-    while (leftX > 0 || leftY > 0) {
-        const int sx = (_ballVX > 0) - (_ballVX < 0);
-        const int sy = (_ballVY > 0) - (_ballVY < 0);
+            if (leftX > 0) { _ballX[b] = static_cast<int16_t>(_ballX[b] + sx); leftX--; }
+            if (leftY > 0) { _ballY[b] = static_cast<int16_t>(_ballY[b] + sy); leftY--; }
 
-        if (leftX > 0) {
-            _ballX = static_cast<int16_t>(_ballX + sx);
-            leftX--;
-        }
-        if (leftY > 0) {
-            _ballY = static_cast<int16_t>(_ballY + sy);
-            leftY--;
-        }
-
-        // Walls
-        if (_ballX - BALL_HALF <= COURT_LEFT) {
-            _ballX = static_cast<int16_t>(COURT_LEFT + BALL_HALF);
-            _ballVX = static_cast<int8_t>(abs(static_cast<int>(_ballVX)));
-        } else if (_ballX + BALL_HALF >= COURT_RIGHT) {
-            _ballX = static_cast<int16_t>(COURT_RIGHT - BALL_HALF);
-            _ballVX = static_cast<int8_t>(-abs(static_cast<int>(_ballVX)));
-        }
-        if (_ballY - BALL_HALF <= COURT_TOP) {
-            _ballY = static_cast<int16_t>(COURT_TOP + BALL_HALF);
-            _ballVY = static_cast<int8_t>(abs(static_cast<int>(_ballVY)));
-        }
-
-        // Bricks (center test + corners approximated via center)
-        if (hitBrickAt(_ballX, _ballY)) {
-            if (_over) return;
-            // only one brick bounce per sub-step
-        }
-
-        // Paddle
-        if (_ballVY > 0 &&
-            _ballY + BALL_HALF >= PADDLE_Y &&
-            _ballY - BALL_HALF <= PADDLE_Y + PADDLE_H &&
-            _ballX >= _paddleX - halfPad && _ballX <= _paddleX + halfPad) {
-            _ballY = static_cast<int16_t>(PADDLE_Y - BALL_HALF);
-            _ballVY = static_cast<int8_t>(-abs(static_cast<int>(_ballVY)));
-            const int offset = _ballX - _paddleX;
-            _ballVX = static_cast<int8_t>(clamp(_ballVX + offset / 6, -8, 8));
-            if (_ballVX == 0) _ballVX = (esp_random() & 1) ? 2 : -2;
-        }
-
-        // Ball lost
-        if (_ballY > COURT_BOTTOM) {
-            if (_lives > 0) _lives--;
-            if (_lives == 0) {
-                _over = true;
-                _won = false;
-                _ballVX = 0;
-                _ballVY = 0;
-            } else {
-                _waiting = true;
-                _ballVX = 0;
-                _ballVY = 0;
-                _ballX = _paddleX;
-                _ballY = PADDLE_Y - BALL_HALF - 2;
+            // Walls
+            if (_ballX[b] - BALL_HALF <= COURT_LEFT) {
+                _ballX[b] = static_cast<int16_t>(COURT_LEFT + BALL_HALF);
+                _ballVX[b] = static_cast<int8_t>(abs(static_cast<int>(_ballVX[b])));
+            } else if (_ballX[b] + BALL_HALF >= COURT_RIGHT) {
+                _ballX[b] = static_cast<int16_t>(COURT_RIGHT - BALL_HALF);
+                _ballVX[b] = static_cast<int8_t>(-abs(static_cast<int>(_ballVX[b])));
             }
+            if (_ballY[b] - BALL_HALF <= COURT_TOP) {
+                _ballY[b] = static_cast<int16_t>(COURT_TOP + BALL_HALF);
+                _ballVY[b] = static_cast<int8_t>(abs(static_cast<int>(_ballVY[b])));
+            }
+
+            // Bricks (center test)
+            if (hitBrickAt(_ballX[b], _ballY[b], b)) {
+                if (_over) return;
+            }
+
+            // Paddle
+            if (_ballVY[b] > 0 &&
+                _ballY[b] + BALL_HALF >= PADDLE_Y &&
+                _ballY[b] - BALL_HALF <= PADDLE_Y + PADDLE_H &&
+                _ballX[b] >= _paddleX - halfPad && _ballX[b] <= _paddleX + halfPad) {
+                _ballY[b] = static_cast<int16_t>(PADDLE_Y - BALL_HALF);
+                _ballVY[b] = static_cast<int8_t>(-abs(static_cast<int>(_ballVY[b])));
+                const int offset = _ballX[b] - _paddleX;
+                _ballVX[b] = static_cast<int8_t>(clamp(_ballVX[b] + offset / 6, -8, 8));
+                if (_ballVX[b] == 0) _ballVX[b] = (esp_random() & 1) ? 2 : -2;
+            }
+
+            // Ball lost
+            if (_ballY[b] > COURT_BOTTOM) { lost = true; break; }
+        }
+
+        if (lost) {
+            // Remove this ball (swap with the last active one).
+            _ballCount--;
+            if (b < _ballCount) {
+                _ballX[b] = _ballX[_ballCount]; _ballY[b] = _ballY[_ballCount];
+                _ballVX[b] = _ballVX[_ballCount]; _ballVY[b] = _ballVY[_ballCount];
+            }
+            if (_ballCount == 0) {
+                // All balls gone -> lose a life, clear timed power-ups, wait to serve.
+                if (_lives > 0) _lives--;
+                _wideUntil = 0;
+                _fireUntil = 0;
+                _fireCooldown = 0;
+                _pickupCount = 0;
+                for (int i = 0; i < MAX_BULLETS; i++) _bulletAlive[i] = false;
+                if (_lives == 0) {
+                    _over = true;
+                    _won = false;
+                    _ballCount = 1;
+                    _ballX[0] = _paddleX; _ballY[0] = PADDLE_Y - BALL_HALF - 2;
+                    _ballVX[0] = 0; _ballVY[0] = 0;
+                } else {
+                    _waiting = true;
+                    _ballCount = 1;
+                    _ballX[0] = _paddleX; _ballY[0] = PADDLE_Y - BALL_HALF - 2;
+                    _ballVX[0] = 0; _ballVY[0] = 0;
+                }
+                return;
+            }
+            // else: re-process the ball swapped into slot b (do not advance b)
+        } else {
+            b++;
+        }
+    }
+}
+
+// Continuous fire: fire a bullet straight up from the paddle centre on cooldown.
+void BreakoutOption::fireBullet() {
+    for (int i = 0; i < MAX_BULLETS; i++) {
+        if (!_bulletAlive[i]) {
+            _bulletAlive[i] = true;
+            _bulletX[i] = _paddleX; // fire from the paddle centre
+            _bulletY[i] = static_cast<int16_t>(PADDLE_Y - BALL_HALF - 1);
             return;
         }
+    }
+}
+
+// Bullets travel straight up; destroy the first brick they reach, die at the top.
+void BreakoutOption::updateBullets() {
+    for (int i = 0; i < MAX_BULLETS; i++) {
+        if (!_bulletAlive[i]) continue;
+        _bulletY[i] = static_cast<int16_t>(_bulletY[i] - 4); // bullet speed
+        if (_bulletY[i] + 2 <= COURT_TOP) { _bulletAlive[i] = false; continue; }
+        if (destroyBrick(_bulletX[i], _bulletY[i])) _bulletAlive[i] = false;
+    }
+}
+
+// Falling power-ups: drop each tick, catch on the paddle -> apply, miss -> lost.
+void BreakoutOption::updatePickups() {
+    const int halfPad = paddleHalf();
+    for (int p = 0; p < _pickupCount; ) {
+        _pickupY[p] = static_cast<int16_t>(_pickupY[p] + 3); // fall speed
+        const bool caught = (_pickupY[p] + 4 >= PADDLE_Y &&
+                            _pickupY[p] - 4 <= PADDLE_Y + PADDLE_H &&
+                            _pickupX[p] >= _paddleX - halfPad &&
+                            _pickupX[p] <= _paddleX + halfPad);
+        const bool missed = (_pickupY[p] > COURT_BOTTOM);
+        if (caught) applyPowerUp(static_cast<PowerUp>(_pickupType[p]));
+        if (caught || missed) {
+            _pickupCount--;
+            if (p < _pickupCount) {
+                _pickupX[p] = _pickupX[_pickupCount];
+                _pickupY[p] = _pickupY[_pickupCount];
+                _pickupType[p] = _pickupType[_pickupCount];
+            }
+        } else {
+            p++;
+        }
+    }
+}
+
+void BreakoutOption::spawnPickup(int16_t x, int16_t y, PowerUp type) {
+    if (_pickupCount >= MAX_PICKUPS) return; // screen full, drop it
+    _pickupX[_pickupCount] = x;
+    _pickupY[_pickupCount] = y;
+    _pickupType[_pickupCount] = static_cast<uint8_t>(type);
+    _pickupCount++;
+}
+
+void BreakoutOption::applyPowerUp(PowerUp type) {
+    switch (type) {
+        case PU_WIDE:
+            _wideUntil = POWER_TICKS;
+            movePaddle(0); // re-clamp the wider paddle into the court
+            break;
+        case PU_FIRE:
+            _fireUntil = POWER_TICKS;
+            _fireCooldown = 0;
+            break;
+        case PU_MULTI:
+            splitBalls();
+            break;
+        default:
+            break;
+    }
+}
+
+// Multi-ball: clone the first active ball into up to MAX_BALLS-1 extra balls
+// with a spread of directions, all heading up into the bricks.
+void BreakoutOption::splitBalls() {
+    if (_ballCount == 0) return;
+    const int16_t sx = _ballX[0], sy = _ballY[0];
+    const int8_t svx = _ballVX[0];
+    const int8_t spreadsX[] = {0, 3, -3};
+    for (int k = 0; k < 3 && _ballCount < MAX_BALLS; k++) {
+        _ballX[_ballCount] = sx;
+        _ballY[_ballCount] = sy;
+        int8_t vx = static_cast<int8_t>(clamp(svx + spreadsX[k], -8, 8));
+        if (vx == 0) vx = 2;
+        _ballVX[_ballCount] = vx;
+        _ballVY[_ballCount] = static_cast<int8_t>(-abs(static_cast<int>(_ballVY[0])));
+        _ballCount++;
     }
 }
 
@@ -296,7 +453,20 @@ bool BreakoutOption::isActive() {
 
 bool BreakoutOption::tick(uint32_t /*elapsedMs*/) {
     if (!isRunning()) return false;
+    // Timed power-up countdowns.
+    if (_wideUntil > 0) _wideUntil--;
+    if (_fireUntil > 0) {
+        _fireUntil--;
+        if (_fireCooldown > 0) {
+            _fireCooldown--;
+        } else {
+            fireBullet();
+            _fireCooldown = FIRE_INTERVAL;
+        }
+    }
     updateBall();
+    updateBullets();
+    updatePickups();
     return true;
 }
 
@@ -317,9 +487,12 @@ void BreakoutOption::drawHelp(Adafruit_GFX *display) {
         { "P", "Paddle left" },
         { "N", "Paddle right" },
         { "S", "Serve / new game" },
-        { "B", "Quit" }
+        { "B", "Quit" },
+        { "Rect", "Wide paddle" },
+        { "Tri", "Rapid fire" },
+        { "Circ", "Multi-ball" }
     };
-    HelpScreen::draw(display, "BREAKOUT", "Break all the bricks", ROWS_HELP,
+    HelpScreen::draw(display, "BREAKOUT", "Break bricks, catch shapes", ROWS_HELP,
                      static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
 }
 
@@ -368,14 +541,40 @@ void BreakoutOption::drawGame(Adafruit_GFX *display) {
         }
     }
 
-    // Paddle
-    display->fillRect(_paddleX - PADDLE_W / 2, PADDLE_Y, PADDLE_W, PADDLE_H, GxEPD_BLACK);
+    // Paddle (width grows when elongated)
+    const int phalf = paddleHalf();
+    display->fillRect(_paddleX - phalf, PADDLE_Y, phalf * 2, PADDLE_H, GxEPD_BLACK);
 
-    // Ball
-    if (!_waiting || _over) {
-        // while waiting, still show the ball on the paddle
+    // Balls (multi-ball)
+    for (int b = 0; b < _ballCount; b++) {
+        display->fillRect(_ballX[b] - BALL_HALF, _ballY[b] - BALL_HALF,
+                          BALL_SIZE, BALL_SIZE, GxEPD_BLACK);
     }
-    display->fillRect(_ballX - BALL_HALF, _ballY - BALL_HALF, BALL_SIZE, BALL_SIZE, GxEPD_BLACK);
+
+    // Bullets (continuous fire)
+    for (int i = 0; i < MAX_BULLETS; i++) {
+        if (_bulletAlive[i]) {
+            display->fillRect(_bulletX[i] - 1, _bulletY[i] - 3, 3, 6, GxEPD_BLACK);
+        }
+    }
+
+    // Falling power-up pickups (shape encodes the type)
+    for (int p = 0; p < _pickupCount; p++) {
+        drawPickup(display, _pickupX[p], _pickupY[p],
+                   static_cast<PowerUp>(_pickupType[p]));
+    }
+
+    // Active power-up indicator (top centre): W = wide, F = fire
+    if (_wideUntil > 0 || _fireUntil > 0) {
+        display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
+        char pu[8];
+        int n = 0;
+        if (_wideUntil > 0) pu[n++] = 'W';
+        if (_fireUntil > 0) { if (n) pu[n++] = '+'; pu[n++] = 'F'; }
+        pu[n] = '\0';
+        display->setCursor(SCREEN_W / 2 - 8, 12);
+        display->print(pu);
+    }
 
     if (_waiting && !_over) {
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
@@ -393,5 +592,24 @@ void BreakoutOption::drawGame(Adafruit_GFX *display) {
         printCentered(display, _won ? "YOU WIN!" : "GAME OVER", SCREEN_W / 2, by + 22);
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
         printCentered(display, "Select : replay", SCREEN_W / 2, by + 42);
+    }
+}
+
+// Falling power-up pickup: the shape encodes the type.
+//   rectangle -> wide paddle, triangle -> continuous fire, circle -> multi-ball.
+void BreakoutOption::drawPickup(Adafruit_GFX *display, int16_t x, int16_t y, PowerUp type) {
+    switch (type) {
+        case PU_WIDE:
+            display->fillRect(x - 6, y - 3, 12, 6, GxEPD_BLACK); // rectangle
+            break;
+        case PU_FIRE:
+            display->fillTriangle(x, y - 5, x - 5, y + 4, x + 5, y + 4, GxEPD_BLACK); // triangle
+            break;
+        case PU_MULTI:
+            display->fillCircle(x, y, 5, GxEPD_BLACK); // circle
+            break;
+        default:
+            display->fillCircle(x, y, 4, GxEPD_BLACK);
+            break;
     }
 }
