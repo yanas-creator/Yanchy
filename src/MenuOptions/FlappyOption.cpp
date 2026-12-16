@@ -383,33 +383,28 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
     // Clear the bird area.
     display->fillRect(x, y, BIRD_SIZE, BIRD_SIZE, GxEPD_WHITE);
 
-    // Body / main head box.
-    display->fillRect(x + 5, y + 1, 24, 24, GxEPD_WHITE);
-    display->drawRect(x + 4, y, 26, 26, GxEPD_BLACK);
-    display->drawRect(x + 5, y + 1, 24, 24, GxEPD_BLACK);
+    // Body — rounded rectangle with a thick black outline and white fill.
+    display->fillRoundRect(x + 5, y + 1, 24, 24, 5, GxEPD_BLACK);
+    display->fillRoundRect(x + 8, y + 4, 18, 18, 3, GxEPD_WHITE);
 
-    // Eye.
-    display->fillRect(x + 22, y + 5, 3, 7, GxEPD_BLACK);
+    // Eye — black vertical pill, upper-right of the body.
+    display->fillRoundRect(x + 19, y + 6, 5, 9, 2, GxEPD_BLACK);
 
-    // Beak on the right side.
-    display->fillRect(x + 30, y + 10, 5, 2, GxEPD_BLACK);
-    display->fillRect(x + 30, y + 14, 5, 2, GxEPD_BLACK);
-    display->fillRect(x + 33, y + 11, 3, 3, GxEPD_BLACK);
+    // Beak — small rounded protrusion on the right side.
+    display->fillRoundRect(x + 28, y + 12, 6, 5, 2, GxEPD_BLACK);
 
-    // Wing — an angular triangular wing (pointed tip on the left, rooted on the
-    // body) that pivots up / mid / down like the Flappy Bird sprite frames.
-    // Reads as a real wing beat instead of a sliding blob. Beats only during the
-    // flap window; rests mid otherwise.
+    // Wing — rounded rectangle with a thick outline, sweeping down / mid / up
+    // like the reference frames. Beats only during the flap window; rests mid.
     {
-        int16_t tipY;
+        int16_t wy;
         if (millis() < _flapAnimUntil) {
-            static const int16_t tipDy[3] = {-8, 0, 7}; // up → mid → down
-            tipY = y + 16 + tipDy[(millis() / 90) % 3];
+            static const int16_t wingDy[3] = {6, 0, -7}; // down → mid → up
+            wy = y + 12 + wingDy[(millis() / 90) % 3];
         } else {
-            tipY = y + 16; // neutral mid wing
+            wy = y + 12; // neutral mid wing
         }
-        display->fillTriangle(x + 15, y + 11, x + 15, y + 21, x, tipY, GxEPD_WHITE);
-        display->drawTriangle(x + 15, y + 11, x + 15, y + 21, x, tipY, GxEPD_BLACK);
+        display->fillRoundRect(x, wy, 16, 12, 4, GxEPD_BLACK);
+        display->fillRoundRect(x + 3, wy + 3, 10, 6, 2, GxEPD_WHITE);
     }
 }
 
