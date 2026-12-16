@@ -9,9 +9,56 @@ Goal was to make Sokoban moves refresh in ~40-90 ms instead of ~458 ms, via a
 `bootdsc/Fastwave-Eink-Driver`). **Status: Sokoban reverted to the factory OTP
 partial (0xFC) at v1.19.1 — clean, no ghost, but ~458 ms/move.** The fast
 differential ghosted on this panel (leads below); the FastWave code stays in the
-repo for other uses but is OFF for Sokoban. User: « on garde l'OTP pour l'instant,
-mais il y a quelque chose à creuser avec le code FastWave ». This note is
-docs-only — no version bump, no flash.
+repo for other uses but is OFF for Sokoban.
+
+### Bilan session 2026-08-24 (FastWave test option, circle sprite)
+
+**Current symptom (FastWave test option, NOT Sokoban):**
+- Circle sprite (SZ=24, radius 12) moves on a white background.
+- Disk is **grey** (black drive WB/VSL partial), **ovalises** in direction of movement.
+- STEP=4 (reduced from 8) → disk displayed entirely but grey.
+- White drive (BW/VSH1) partial too — earlier: black screen → gray screen → white screen cumulatively.
+
+**Exonerated (tested, no effect):**
+- Parameters: reference VSH1=0x41/fr 0x05/drive 8 → glass stayed black. fr 100/drive 5/settle 1 (reference exact) → no change.
+- Voltage: VSH1 0x41→0x4B (+15→+17V) → no change. VSL 0x32→0x3A (-15→-17V) → no change.
+- Settle phase: settle_tp=0 → ghost unchanged.
+- Drive time: drive_tp 5→8→14→20 → no change (disk grey at all).
+- EOPT: 0x07 vs 0x22 (POR discharge scans) → 0x22 improved black→gray but never full white.
+- Write path: 153 bytes, correct SPI framing, correct voltages logged at arm.
+- Activate: 0x0C (rails-up 0xC0 + activate 0x0C) matches doc/reference.
+
+**Found (progress this session):**
+1. **Auto-isolation removed** → screen no longer black. The isolation test (all-BW drive) was desyncing the shadow (shadow says white, glass black). Without it, white drive works (screen white).
+2. **Top-up OFF** → disk visible. The WW=12 top-up was re-driving the newly blackened disk through the white block, whitening it. **Fix for disk visibility: disable top-up** (or fix top-up to not re-drive WB pixels).
+3. **STEP=4** → disk displayed entirely (less self-overlap). But still grey.
+
+**Remaining hypotheses (for tomorrow):**
+- **Black drive (WB/VSL) partial**: disk grey, ovalises. VSL=-15V or -17V, drive_tp=8, still grey. Maybe the WB block waveform is wrong, or the black drive needs a different structure.
+- **Shadow/classification**: after moves, the shadow may desync (glass grey but shadow says black/white). The disk's old position may be misclassified.
+- **Gate scanning / RAM window**: disk ovalises in direction of movement → asymmetric drive. Maybe the gate scanning or RAM window is not covering the disk correctly.
+- **RAM LUT vs OTP LUT**: OTP whitens cleanly (Sokoban), RAM LUT doesn't. Maybe the RAM LUT's waveform structure is fundamentally different from what this panel needs.
+- **EOPT latching**: 0x22 improved but didn't fully whiten. Maybe the EOPT needs a different value, or the latch is incomplete.
+
+**Next steps (tomorrow):**
+1. **Inspect the WB block waveform** — the disk is grey, so the black drive is partial. Compare the WB block's VS levels and TP with the OTP LUT's black drive.
+2. **Test the top-up fix** — instead of disabling the top-up, fix it to not re-drive WB pixels. The top-up should only re-drive BW pixels (white), not WB (black).
+3. **Resync the shadow after each move** — if the glass is grey but the shadow says black/white, the shadow is desynced. Add a shadow resync mechanism.
+4. **Test the RAM LUT against the OTP LUT** — compare the waveforms byte-by-byte. Maybe the RAM LUT's black drive is structurally different.
+5. **Consider a hybrid approach** — use the OTP LUT for the initial full refresh (clean white), then the RAM LUT for differential moves. But the OTP is slow (458 ms).
+6. **Consider giving up on the RAM LUT** — if the white drive can't be made to work, the FastWave differential is not viable for this panel. Fall back to the OTP partial (458 ms) or find a different approach.
+
+**Files to inspect tomorrow:**
+- `src/Watchy/Display.cpp` — `_fastDifferential()`, `loadFastWaveform()`, `_fastWriteLut()`, `_fastUpdateActivate()`.
+- `src/Watchy/wave1681.cpp` — `wave1681_build()`, the LUT builder.
+- `src/Yanchy.cpp` — `runFastWaveLoop()`, the FastWave test loop.
+- `/tmp/fastwave/ports_ssd1681-154_firmware_ssd1681.cpp` — reference driver.
+- `/tmp/fastwave/docs_WAVEFORM-LAW.md` — waveform documentation.
+- `/tmp/fastwave/docs_panels_SSD1681-1.54.md` — panel documentation.
+
+**Current git state:** HEAD `b1d2ea1` (v1.22.16), working tree has uncommitted changes in `src/Watchy/Display.cpp` (VSH1=0x4B, VSL=0x3A, drive_tp=8) and `src/Yanchy.cpp` (STEP=4, top-up OFF, auto-isolation removed). Build sizes: RAM 24.9%, Flash 64.2%.
+
+**Commit convention:** separate feat/docs/chore; `install.sh` bumps RELEASE in its own `chore: bump RELEASE to vX.Y.Z` commit, flashes, tags only on successful flash.
 
 ### Investigation leads (FastWave — make it fast AND clean)
 
