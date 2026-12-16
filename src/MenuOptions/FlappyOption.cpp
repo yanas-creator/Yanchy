@@ -34,6 +34,7 @@ constexpr uint32_t PHYSICS_INTERVAL_MS = 34;
 constexpr int BIRD_GRAVITY = 1;
 constexpr int BIRD_FLAP_SPEED = -5;
 constexpr int PIPE_SPEED = 2;
+constexpr int HEADER_H = 21; // top banner height (black strip, white text)
 
 // -----------------------------------------------------------------------------
 // Small drawing / utility helpers
@@ -263,8 +264,9 @@ void FlappyOption::updateGame() {
     _birdVY = clampInt(_birdVY + BIRD_GRAVITY, -7, 3);
     _birdY += _birdVY;
 
-    // Collision with the ceiling or the ground.
-    if (_birdY < 8 || _birdY + BIRD_H > GROUND_Y) {
+    // Collision with the ceiling or the ground. The ceiling sits below the top
+    // banner so the bird never punches through it.
+    if (_birdY < HEADER_H || _birdY + BIRD_H > GROUND_Y) {
         _over = true;
         return;
     }
@@ -348,14 +350,24 @@ void FlappyOption::drawPipes(Adafruit_GFX *display) {
 }
 
 void FlappyOption::drawScore(Adafruit_GFX *display) {
-    display->fillRoundRect(69, 3, 62, 29, 4, GxEPD_BLACK);
+    // Top banner: full-width black strip with white text, matching the other
+    // games (Sokoban / Minesweeper / …). Game name on the left, score on the right.
+    char buf[24];
+
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
     display->setTextColor(GxEPD_WHITE);
 
-    char scoreText[20];
-    snprintf(scoreText, sizeof(scoreText), "%u", _score);
+    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
+    display->setCursor(6, 15);
+    display->print("FLAPPY");
 
-    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
-    drawCenteredText(display, scoreText, 100, 25);
+    display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
+    snprintf(buf, sizeof(buf), "Score %u", static_cast<unsigned>(_score));
+    int16_t x1, y1;
+    uint16_t tw, th;
+    display->getTextBounds(buf, 0, 0, &x1, &y1, &tw, &th);
+    display->setCursor(static_cast<int16_t>(SCREEN_W - tw - 6), 14);
+    display->print(buf);
 
     display->setTextColor(GxEPD_BLACK);
 }
