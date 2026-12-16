@@ -413,8 +413,8 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
         } else {
             wy = y + 13; // mid at rest
         }
-        display->fillRoundRect(x, wy, 22, 14, 5, GxEPD_BLACK);
-        display->fillRoundRect(x + 3, wy + 3, 16, 8, 3, GxEPD_WHITE);
+        display->fillRoundRect(x, wy, 30, 14, 5, GxEPD_BLACK);
+        display->fillRoundRect(x + 3, wy + 3, 24, 8, 3, GxEPD_WHITE);
     }
 }
 
