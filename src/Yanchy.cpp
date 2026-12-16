@@ -987,12 +987,14 @@ void Yanchy::runFastWaveLoop() {
         // is a stalled W->B transition the driver classes "unchanged" and never
         // re-drives (PITFALLS: NEW==OLD = no drive). The mask re-drives every
         // pixel that changed within the last topupBb frames and is black now,
-        // through the black block, for free. WW stays 0: re-driving white pulls
-        // the field dark. reset_tp must stay 0 with trail chasing.
+        // through the black block, for free. WW=4 lightly re-drives the
+        // freshly-whitened trail pixels (stalled B->W) so the trainée clears;
+        // the reference keeps ww 0 because white re-drive pulls the field dark,
+        // so this stays shallow. reset_tp must stay 0 with trail chasing.
         _display.epd2.topupBb = 12;
-        _display.epd2.topupWw = 0;
+        _display.epd2.topupWw = 4;
         _display.epd2.fastTopUpEnabled = true;
-        ESP_LOGE("Yanchy", "FastWave moves, BB top-up=12 (stalled-transition fix)");
+        ESP_LOGE("Yanchy", "FastWave moves, BB top-up=12 + WW top-up=4 (trail fix)");
     }
 
     // White-drive isolation diagnostic (Left+Select chord). The trail is now
