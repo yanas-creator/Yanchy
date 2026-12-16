@@ -1467,8 +1467,9 @@ void Yanchy::updateData() {
         bool driftFast = _nvs.getInt("drift_fast", 0);
         if (drift != 0) {
             _smallRTC.setDrift(drift, driftFast, false);
+            // NVS stores centiseconds per HOUR (SmallRTC::getDrift): x24 -> sec/day.
             ESP_LOGI(TAG, "Drift reloaded from NVS: %+.2f sec/day (%s)",
-                     drift / 100.0f, driftFast ? "fast" : "slow");
+                     drift * 24.0f / 100.0f, driftFast ? "fast" : "slow");
         } else {
             ESP_LOGI(TAG, "No drift calibration in NVS");
         }

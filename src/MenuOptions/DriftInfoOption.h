@@ -37,7 +37,8 @@ public:
             return "Not measured";
         }
         bool isFast = _nvs->getInt("drift_fast", 0);
-        float driftSec = static_cast<float>(drift) / 100.0f;
+        // NVS stores centiseconds per HOUR (SmallRTC::getDrift): x24 -> sec/day.
+        float driftSec = static_cast<float>(drift) * 24.0f / 100.0f;
         if (!isFast) driftSec = -driftSec;
         char buffer[32];
         snprintf(buffer, sizeof(buffer), "%+.2f sec/day", driftSec);
