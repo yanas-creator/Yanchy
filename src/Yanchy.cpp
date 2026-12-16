@@ -588,6 +588,10 @@ void Yanchy::runVaultLoop() {
 
 #if YANCHY_FEATURE_GAME_PONG
 void Yanchy::runPongLoop() {
+    // Perf: 240 MHz for the differential's CPU-bound loops, diagnostics off.
+    setCpuFrequencyMhz(240);
+    _display.epd2.fastDiagEnabled = false;
+
     // Button pins as input (already the case after wake-up, forced here for the loop)
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
@@ -600,6 +604,25 @@ void Yanchy::runPongLoop() {
 
     ESP_LOGE("Yanchy", "Pong loop start (no deep-sleep)");
     waitButtonsReleased();
+
+    // Arm the custom fast waveform (same config as Sokoban/Tetris, validated
+    // v1.22.21). Initial screen via FULL OTP refresh (fastDiff off): clean seed,
+    // no grey residue. Ball physics ticks per frame; only the display path
+    // changes (differential vs OTP).
+    const bool fastReady = _display.epd2.loadFastWaveform();
+    updateMenu();
+    _screenInfo.menuVisible = true;
+    _screen.update(false); // full refresh: clean entry screen + shadow seed
+    if (fastReady) {
+        _display.epd2.resetTopUp();
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "Pong on FastWave (drive 10, BB top-up=12)");
+    } else {
+        ESP_LOGE("Yanchy", "Pong FastWave arm failed -> OTP partial fallback");
+    }
 
     while (PongOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -640,12 +663,19 @@ void Yanchy::runPongLoop() {
         delay(5);
     }
 
-    ESP_LOGE("Yanchy", "Pong loop end -> deep sleep");
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside Pong
+    // Full OTP refresh on exit: clears differential residue, clean watchface.
+    _screen.update(false);
+    ESP_LOGE("Yanchy", "Pong loop end -> full refresh -> deep sleep");
 }
 #endif // YANCHY_FEATURE_GAME_PONG
 
 #if YANCHY_FEATURE_GAME_BREAKOUT
 void Yanchy::runBreakoutLoop() {
+    // Perf: 240 MHz for the differential's CPU-bound loops, diagnostics off.
+    setCpuFrequencyMhz(240);
+    _display.epd2.fastDiagEnabled = false;
+
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
     pinMode(SELECT_BTN_PIN, INPUT);
@@ -657,6 +687,25 @@ void Yanchy::runBreakoutLoop() {
 
     ESP_LOGE("Yanchy", "Breakout loop start (no deep-sleep)");
     waitButtonsReleased();
+
+    // Arm the custom fast waveform (same config as Sokoban/Tetris, validated
+    // v1.22.21). Initial screen via FULL OTP refresh (fastDiff off): clean seed,
+    // no grey residue. Ball physics ticks per frame; only the display path
+    // changes (differential vs OTP).
+    const bool fastReady = _display.epd2.loadFastWaveform();
+    updateMenu();
+    _screenInfo.menuVisible = true;
+    _screen.update(false); // full refresh: clean entry screen + shadow seed
+    if (fastReady) {
+        _display.epd2.resetTopUp();
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "Breakout on FastWave (drive 10, BB top-up=12)");
+    } else {
+        ESP_LOGE("Yanchy", "Breakout FastWave arm failed -> OTP partial fallback");
+    }
 
     while (BreakoutOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -693,7 +742,10 @@ void Yanchy::runBreakoutLoop() {
         delay(5);
     }
 
-    ESP_LOGE("Yanchy", "Breakout loop end -> deep sleep");
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside Breakout
+    // Full OTP refresh on exit: clears differential residue, clean watchface.
+    _screen.update(false);
+    ESP_LOGE("Yanchy", "Breakout loop end -> full refresh -> deep sleep");
 }
 #endif // YANCHY_FEATURE_GAME_BREAKOUT
 
