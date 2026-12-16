@@ -970,7 +970,7 @@ void Yanchy::runFastWaveLoop() {
     const bool fastReady = _display.epd2.loadFastWaveform();
 
     const int SZ   = 24;          // sprite edge, px
-    const int STEP = 8;           // px per move
+    const int STEP = 4;           // px per move — reduced from 8: less self-overlap, white drive easier to clear old position
     const int MAXC = 200 - SZ;
     int sx = (200 - SZ) / 2;
     int sy = (200 - SZ) / 2;
@@ -978,22 +978,18 @@ void Yanchy::runFastWaveLoop() {
     // Initial frame: white glass + black sprite. Seeds the shadow.
     _display.setFullWindow();
     _display.fillScreen(GxEPD_WHITE);
-    _display.fillRect(sx, sy, SZ, SZ, GxEPD_BLACK);
+    _display.fillCircle(sx + SZ / 2, sy + SZ / 2, SZ / 2, GxEPD_BLACK);
     _display.display(true);
 
     if (fastReady) {
         _display.epd2.fastDiffEnabled = true;
-        // DIAGNOSTIC RESULTS (v1.22.12): double differential ran (busy ~304 ms
-        // = 2 passes) and the trail STILL persists -> 28 white frames change
-        // nothing. Two left: (1) white drive never reaches the ink (VSH1 rail),
-        // (2) trail pixels are never classified BW (shadow lies -> WW, never
-        // driven). Discriminator: top-up WW full ring — the mask forces recently
-        // whitened pixels through the white block again, move after move. Trail
-        // empties -> drivable, one-shot drive at fault; nothing -> never BW.
+        // DIAGNOSTIC: top-up OFF — the WW=12 top-up may be re-driving the newly
+        // blackened disk through the white block, whitening it. Without the top-up
+        // the disk should stay black if the WB (VSL) drive works.
         _display.epd2.topupBb = 0;
-        _display.epd2.topupWw = 12;
-        _display.epd2.fastTopUpEnabled = true;
-        ESP_LOGE("Yanchy", "FastWave top-up WW=12 (full ring) diagnostic");
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = false;
+        ESP_LOGE("Yanchy", "FastWave moves, top-up OFF (WB drive test)");
     }
 
     // White-drive isolation diagnostic (Left+Select chord). The trail is now
@@ -1050,6 +1046,10 @@ void Yanchy::runFastWaveLoop() {
     uint8_t  soloBtn     = 0;   // bitmask of the solo movement button (0 = none)
     uint32_t soloSinceMs = 0;   // when the current solo state began
 
+    // (Auto-isolation removed: it desyncs the shadow — after the isolation the
+    // shadow says white but the glass is black, so subsequent moves misclassify.
+    // Use the Left+Select chord to run it on demand if needed.)
+
     while (FastWaveOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
         const bool left   = digitalRead(LEFT_BTN_PIN)   == HIGH;
@@ -1105,7 +1105,7 @@ void Yanchy::runFastWaveLoop() {
 
         if (moved) {
             _display.fillScreen(GxEPD_WHITE);
-            _display.fillRect(sx, sy, SZ, SZ, GxEPD_BLACK);
+            _display.fillCircle(sx + SZ / 2, sy + SZ / 2, SZ / 2, GxEPD_BLACK);
             const uint32_t t0 = micros();
             _display.display(true);                 // differential when armed
             const uint32_t us = micros() - t0;
