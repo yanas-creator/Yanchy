@@ -23,6 +23,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include "BreakoutOption.h"
 #include "HelpScreen.h"
+#include "GreyStyle.h"
 #include "resources.h"
 
 namespace {
@@ -75,6 +76,8 @@ namespace {
 }
 
 uint8_t  BreakoutOption::_bricks[BRICK_ROWS] = {0};
+uint8_t  BreakoutOption::_brickTough[BRICK_ROWS] = {0};
+uint8_t  BreakoutOption::_brickDamaged[BRICK_ROWS] = {0};
 uint8_t  BreakoutOption::_brickBonus[BRICK_ROWS][BRICK_COLS] = {{0}};
 int16_t  BreakoutOption::_paddleX = 100;
 int16_t  BreakoutOption::_ballX[MAX_BALLS] = {100, 0, 0, 0};
@@ -159,6 +162,8 @@ void BreakoutOption::newGame() {
     const uint8_t full = static_cast<uint8_t>((1u << BRICK_COLS) - 1u);
     for (int r = 0; r < BRICK_ROWS; r++) {
         _bricks[r] = full;
+        _brickDamaged[r] = 0;
+        uint8_t toughRow = 0;
         for (int c = 0; c < BRICK_COLS; c++) {
             // ~25% of bricks hide a power-up; type uniform among the three.
             uint8_t t = PU_NONE;
@@ -166,7 +171,12 @@ void BreakoutOption::newGame() {
                 t = static_cast<uint8_t>(PU_WIDE + (esp_random() % 3));
             }
             _brickBonus[r][c] = t;
+            // ~25% of bricks are tough (grey, need 2 hits); drawn dithered.
+            if ((esp_random() & 0xFF) < 64) { // ~25%
+                toughRow |= static_cast<uint8_t>(1u << c);
+            }
         }
+        _brickTough[r] = toughRow;
     }
     _bricksLeft = static_cast<uint8_t>(BRICK_COLS * BRICK_ROWS);
     _score = 0;
@@ -217,7 +227,18 @@ bool BreakoutOption::destroyBrick(int bx, int by) {
     if (!brickCell(bx, by, col, row)) return false;
     if ((_bricks[row] & (1u << col)) == 0) return false;
 
+    const bool tough   = (_brickTough[row]   & (1u << col)) != 0;
+    const bool damaged = (_brickDamaged[row] & (1u << col)) != 0;
+
+    // A tough (grey) brick that has not been hit yet is only *damaged* by this
+    // hit: it turns cracked but survives, and needs a second hit to break.
+    if (tough && !damaged) {
+        _brickDamaged[row] = static_cast<uint8_t>(_brickDamaged[row] | (1u << col));
+        return true; // collision registered (ball bounces / bullet dies), not destroyed
+    }
+
     _bricks[row] = static_cast<uint8_t>(_bricks[row] & ~(1u << col));
+    _brickDamaged[row] = static_cast<uint8_t>(_brickDamaged[row] & ~(1u << col));
     if (_bricksLeft > 0) _bricksLeft--;
     _score += static_cast<uint16_t>(10 * (BRICK_ROWS - row)); // higher rows = more points
 
@@ -484,13 +505,13 @@ void BreakoutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, 
 
 void BreakoutOption::drawHelp(Adafruit_GFX *display) {
     static const HelpRow ROWS_HELP[] = {
-        { "P", "Paddle left" },
-        { "N", "Paddle right" },
+        { "P/N", "Paddle L/R" },
         { "S", "Serve / new game" },
         { "B", "Quit" },
         { "Rect", "Wide paddle" },
         { "Tri", "Rapid fire" },
-        { "Circ", "Multi-ball" }
+        { "Circ", "Multi-ball" },
+        { "Grey", "2 hits!" }
     };
     HelpScreen::draw(display, "BREAKOUT", "Break bricks, catch shapes", ROWS_HELP,
                      static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
@@ -513,6 +534,8 @@ void BreakoutOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
 
 void BreakoutOption::drawGame(Adafruit_GFX *display) {
     char buf[24];
+    // GREY bricks dither through a GreyStyle wrapper (checkerboard -> grey).
+    GreyStyle styled(static_cast<GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT>*>(display));
     display->fillScreen(GxEPD_WHITE);
 
     // Border
@@ -537,7 +560,13 @@ void BreakoutOption::drawGame(Adafruit_GFX *display) {
             if ((_bricks[r] & (1u << c)) == 0) continue;
             const int x = BRICK_AREA_LEFT + c * (BRICK_W + BRICK_GAP);
             const int y = BRICK_AREA_TOP + r * (BRICK_H + BRICK_GAP);
-            display->fillRect(x, y, BRICK_W, BRICK_H, GxEPD_BLACK);
+            const bool tough   = (_brickTough[r]   & (1u << c)) != 0;
+            const bool damaged = (_brickDamaged[r] & (1u << c)) != 0;
+            if (!tough) {
+                display->fillRect(x, y, BRICK_W, BRICK_H, GxEPD_BLACK); // normal: solid
+            } else {
+                drawToughBrick(&styled, x, y, damaged); // grey: dithered, 2 hits
+            }
         }
     }
 
@@ -611,5 +640,14 @@ void BreakoutOption::drawPickup(Adafruit_GFX *display, int16_t x, int16_t y, Pow
         default:
             display->fillCircle(x, y, 4, GxEPD_BLACK);
             break;
+    }
+}
+
+// Tough (grey) brick: dithered grey via GreyStyle, needs 2 hits to break.
+// A damaged one (hit once) gets a crack line so it reads as "about to break".
+void BreakoutOption::drawToughBrick(Adafruit_GFX *display, int x, int y, bool damaged) {
+    display->fillRect(x, y, BRICK_W, BRICK_H, GREY); // dithered grey
+    if (damaged) {
+        display->drawLine(x, y, x + BRICK_W - 1, y + BRICK_H - 1, GxEPD_BLACK); // crack
     }
 }

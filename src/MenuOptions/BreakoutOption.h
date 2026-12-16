@@ -100,9 +100,12 @@ private:
     void drawHelp(Adafruit_GFX *display);
     void drawGame(Adafruit_GFX *display);
     void drawPickup(Adafruit_GFX *display, int16_t x, int16_t y, PowerUp type);
+    void drawToughBrick(Adafruit_GFX *display, int x, int y, bool damaged);
 
 private:
     RTC_DATA_ATTR static uint8_t  _bricks[BRICK_ROWS]; // bit c = brick in column c
+    RTC_DATA_ATTR static uint8_t  _brickTough[BRICK_ROWS];   // bit c = brick needs 2 hits
+    RTC_DATA_ATTR static uint8_t  _brickDamaged[BRICK_ROWS]; // bit c = tough brick hit once
     RTC_DATA_ATTR static uint8_t  _brickBonus[BRICK_ROWS][BRICK_COLS]; // hidden PowerUp per brick
     RTC_DATA_ATTR static int16_t  _paddleX;
     RTC_DATA_ATTR static int16_t  _ballX[MAX_BALLS];
