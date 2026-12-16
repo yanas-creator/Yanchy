@@ -34,7 +34,7 @@ constexpr uint32_t PHYSICS_INTERVAL_MS = 34;
 constexpr int BIRD_GRAVITY = 1;
 constexpr int BIRD_FLAP_SPEED = -5;
 constexpr int PIPE_SPEED = 2;
-constexpr uint32_t FLAP_BEAT_MS = 220;  // one wing beat per flap press
+constexpr uint32_t FLAP_BEAT_MS = 300;  // one wing beat per flap press
 constexpr int HEADER_H = 21; // top banner height (black strip, white text)
 
 // -----------------------------------------------------------------------------
@@ -396,14 +396,14 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
     display->fillRect(x + 30, y + 14, 5, 2, GxEPD_BLACK);
     display->fillRect(x + 33, y + 11, 3, 3, GxEPD_BLACK);
 
-    // Wing — rests neutral (dy=0) and does a single up→down beat only during
-    // the short window set by flap(). The beat extremes (−4 / +3) are clearly
-    // away from the neutral rest, so a beat is only visible right after a press.
+    // Wing — rests neutral (dy=0) and does a single, clearly visible up→down
+    // beat only during the short window set by flap(). The ±7 px sweep is large
+    // enough to read as a wing beat on the e-ink panel.
     {
         int16_t dy;
         if (millis() < _flapAnimUntil) {
-            static const int16_t beatDy[3] = {-4, 3, 0}; // up → down → settle
-            dy = beatDy[(millis() / 110) % 3];
+            static const int16_t beatDy[2] = {-7, 5}; // up (held) → down
+            dy = beatDy[(millis() / 150) % 2];
         } else {
             dy = 0; // neutral resting wing
         }
