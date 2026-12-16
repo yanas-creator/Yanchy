@@ -672,6 +672,18 @@ bool WatchyDisplay::_topupAlloc()
   return true;
 }
 
+// Clear the change-history ring (fresh game entry: no stale re-drive history
+// from a previous FastWave session). No-op if the ring was never allocated —
+// _topupAlloc memsets it on first use anyway.
+void WatchyDisplay::resetTopUp()
+{
+  if (_topupAllocated && _topupRing)
+  {
+    memset(_topupRing, 0, TOPUP_RING * PLANE_BYTES);
+    _topupPos = 0;
+  }
+}
+
 // Push this frame's change map (cur XOR prev) into the ring slot.
 void WatchyDisplay::_topupPush(const uint8_t *cur, const uint8_t *prev)
 {

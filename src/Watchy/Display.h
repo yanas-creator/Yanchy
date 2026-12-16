@@ -91,11 +91,14 @@ class WatchyDisplay : public GxEPD2_EPD
     // did not complete "unchanged" forever -> grey ghost trail), RAM2 = NEW ^
     // mask re-drives every pixel that changed within the last topupBb/topupWw
     // frames, then lets it age out. Costs no extra waveform time. Off by
-    // default; the FastWave test option turns it on. Sokoban stays on OTP.
+    // default; the FastWave test option turns it on. Sokoban uses it too (v1.22.22).
     bool     fastTopUpEnabled = false;
     uint8_t  topupBb = 0;      // black top-up depth (frames of change history)
     uint8_t  topupWw = 0;      // white top-up depth (frames of change history)
     bool     topupReady() const { return _topupAllocated; }
+    // Clear the change-history ring so a fresh game entry starts with no stale
+    // re-drive history from a previous FastWave session.
+    void     resetTopUp();
 
     // Rebuild the RAM LUT at a new drive_tp and rewrite 0x32 (voltages in 0x04
     // are untouched). Takes effect on the next differential. Used by the

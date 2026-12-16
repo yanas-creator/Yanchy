@@ -861,14 +861,25 @@ void Yanchy::runSokobanLoop() {
     ESP_LOGE("Yanchy", "Sokoban loop start (no deep-sleep)");
     waitButtonsReleased();
 
-    // The fast custom differential waveform ghosted on this panel: the short
-    // partial drive does not complete, so old content stays grey (player trail)
-    // and the menu exit is artifact-ridden. Even drive 8 + VSH1 +17 V was not
-    // enough. Use the factory OTP partial LUT (0xFC) instead — proven clean,
-    // ~458 ms per move. Quality over speed.
+    // Arm the custom fast waveform (validated v1.22.21 on the FastWave test
+    // loop: disk black, trail clear, ~152 ms/move vs 458 ms OTP). The initial
+    // draw goes through the OTP partial (fastDiff still off), which seeds the
+    // differential shadow to what the glass will show; the moves then run the
+    // differential. Falls back to OTP if the LUT fails to load.
+    const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
     _screen.update(true);
+    if (fastReady) {
+        _display.epd2.resetTopUp();          // no stale history from a prior session
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;          // black top-up: stalled-transition fix
+        _display.epd2.topupWw = 0;           // white drive weak, WW re-drive = grey
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "Sokoban on FastWave (drive 10, BB top-up=12, ~152 ms/move)");
+    } else {
+        ESP_LOGE("Yanchy", "Sokoban FastWave arm failed -> OTP partial fallback (~458 ms/move)");
+    }
 
     while (SokobanOption::isActive()) {
         bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
