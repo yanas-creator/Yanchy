@@ -394,13 +394,18 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
     display->fillRoundRect(x + 33, y + 13, 7, 6, 2, GxEPD_BLACK);
 
     // Wing — one cycle per flap: up → mid → down, then back to mid at rest.
-    // Beats only during the flap window; rests mid otherwise.
+    // A held flap button re-triggers flap() every ~110 ms; the cycle is only
+    // re-armed once the previous one finished, so the wings keep beating instead
+    // of sticking at "up". Rests mid otherwise.
     {
         int16_t wy;
+        static uint32_t cycleStart = 0;
         if (millis() < _flapAnimUntil) {
+            if ((int32_t)(millis() - cycleStart) >= (int32_t)FLAP_BEAT_MS) {
+                cycleStart = millis(); // re-arm after the previous cycle ended
+            }
             static const int16_t cycleWy[3] = {3, 13, 23}; // up, mid, down
-            int32_t elapsed = (int32_t)millis() - (int32_t)_flapAnimUntil + FLAP_BEAT_MS;
-            int step = elapsed / 100;
+            int step = (int)((millis() - cycleStart) / 100);
             if (step > 2) {
                 step = 2;
             }
