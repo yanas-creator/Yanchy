@@ -34,7 +34,7 @@ constexpr uint32_t PHYSICS_INTERVAL_MS = 34;
 constexpr int BIRD_GRAVITY = 1;
 constexpr int BIRD_FLAP_SPEED = -5;
 constexpr int PIPE_SPEED = 2;
-constexpr uint32_t FLAP_BEAT_MS = 600;  // wing-beat window: ~3 up-down cycles
+constexpr uint32_t FLAP_BEAT_MS = 300;  // one wing cycle per flap: up→mid→down
 constexpr int HEADER_H = 21; // top banner height (black strip, white text)
 
 // -----------------------------------------------------------------------------
@@ -393,16 +393,20 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
     // Beak — rounded protrusion on the right side.
     display->fillRoundRect(x + 33, y + 13, 7, 6, 2, GxEPD_BLACK);
 
-    // Wing — larger rounded rectangle with a thick outline, sweeping down / mid /
-    // up with a wide throw so the three positions are clearly distinct. Beats only
-    // during the flap window; rests mid.
+    // Wing — one cycle per flap: up → mid → down, then back to mid at rest.
+    // Beats only during the flap window; rests mid otherwise.
     {
         int16_t wy;
         if (millis() < _flapAnimUntil) {
-            static const int16_t wingDy[3] = {11, 0, -11}; // down → mid → up
-            wy = y + 13 + wingDy[(millis() / 90) % 3];
+            static const int16_t cycleWy[3] = {3, 13, 23}; // up, mid, down
+            int32_t elapsed = (int32_t)millis() - (int32_t)_flapAnimUntil + FLAP_BEAT_MS;
+            int step = elapsed / 100;
+            if (step > 2) {
+                step = 2;
+            }
+            wy = y + cycleWy[step];
         } else {
-            wy = y + 13; // neutral mid wing
+            wy = y + 13; // mid at rest
         }
         display->fillRoundRect(x, wy, 22, 14, 5, GxEPD_BLACK);
         display->fillRoundRect(x + 3, wy + 3, 16, 8, 3, GxEPD_WHITE);
