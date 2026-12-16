@@ -82,6 +82,10 @@ class WatchyDisplay : public GxEPD2_EPD
     // reload the OTP LUT and discard the RAM one.
     bool fastWaveformArmed = false;
     bool fastDiffEnabled = false; // differential path on partial refreshes
+    // Per-move serial diagnostics (VS dump + W->B/B->W popcount) in the
+    // differential. Costly at 80 MHz (5000 popcounts + UART); gameplay loops
+    // turn it off, the FastWave test loop keeps it on.
+    bool fastDiagEnabled = true;
     bool loadFastWaveform();   // arm; throws the weak first update away
     uint32_t fastUpdate();     // drive with the real LUT; returns busy us
     uint32_t fastUpdateNull(); // null LUT: drives nothing, busy measurable

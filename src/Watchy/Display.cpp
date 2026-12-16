@@ -787,6 +787,9 @@ void WatchyDisplay::_fastDifferential()
   //     For the white-isolation frame this must equal WIDTH*HEIGHT (every pixel
   //     is a BW transition). If it is 0 the shadow lies and nothing classifies
   //     BW; if it is full but the glass stays black the drive itself is at fault.
+  // Gated by fastDiagEnabled: gameplay loops skip the 5000-popcount scan and
+  // the UART dumps (costly at 80 MHz); the FastWave test loop keeps them on.
+  if (fastDiagEnabled)
   {
     const uint8_t *vs = _fastLut;
     Serial.printf("FastLut VS blk2(BW)=%02X blk3(WB)=%02X | TP=[%02X %02X %02X %02X %02X %02X %02X]\r\n",

@@ -849,6 +849,13 @@ void Yanchy::runTetrisLoop() {
 // Without it Sokoban bounced through deep sleep on each step, and the menu
 // hold-to-scroll could steal a held navigation button.
 void Yanchy::runSokobanLoop() {
+    // Perf: the differential's mask/popcount loops are CPU-bound; run the game
+    // loop at 240 MHz (the dispatcher restores 240 after awake loops anyway) and
+    // skip the per-move serial diagnostics. Power cost is bounded — a Sokoban
+    // session is seconds of active play, then deep sleep.
+    setCpuFrequencyMhz(240);
+    _display.epd2.fastDiagEnabled = false;
+
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
     pinMode(SELECT_BTN_PIN, INPUT);
