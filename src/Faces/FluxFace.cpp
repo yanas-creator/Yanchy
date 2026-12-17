@@ -121,7 +121,7 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo, bool hasAlarm) {
 
     // Alarm bell in the top right corner.
     if (hasAlarm) {
-        _styledDisplay->drawBitmap(WatchyDisplay::WIDTH - BELL_IMAGE_WIDTH - 4,  BELL_IMAGE_HEIGHT - 12,
+        _styledDisplay->drawBitmap(WatchyDisplay::WIDTH - BELL_IMAGE_WIDTH - 2,  BELL_IMAGE_HEIGHT - 12,
                              resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, GxEPD_WHITE);
     }
 
