@@ -127,12 +127,16 @@ Most settings (Wi-Fi credentials, GPS location, timezone, sleep window, OpenWeat
 
 ## Documentation
 
+- [Documentation index](docs/Index.md) — start here, links to everything below
 - [Code structure](docs/Code_structure.md) — architecture overview
 - [Adding a watchface](docs/Adding_watchface.md)
 - [Adding a menu option](docs/Adding_option.md)
 - [Resources & naming conventions](docs/Resources.md)
 - [Features in detail](docs/Features.md)
 - [FastWave](docs/FASTWAVE.md) — the fast-differential e-ink waveform and its test tool
+- [Performance & power plan](docs/Performance_Plan.md) — optimization lots by impact/risk
+- [Power consumption audit](docs/Power_Audit.md) — code analysis + datasheet estimates
+- [Resources audit](docs/Resources_Audit.md) — which fonts/images are dead weight
 
 ## Contributing
 
