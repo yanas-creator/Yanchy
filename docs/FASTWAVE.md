@@ -9,9 +9,11 @@ It is a port of [bootdsc/Fastwave-Eink-Driver](https://github.com/bootdsc/Fastwa
 (`ports/ssd1681-154/firmware/`), adapted to the Yanchy `WatchyDisplay` driver.
 
 - **Status**: validated on glass (v1.22.21 test loop), deployed to Sokoban,
-  Tetris, Pong, Breakout, Snake, Flappy and the Bubble Level (v1.23.x → v1.27.x).
+  Tetris, Pong, Breakout, Snake, Flappy and the Bubble Level (v1.23.x → v1.27.x),
+  and to the differential watchface mode (v1.36.0).
 - **Code**: `src/Watchy/wave1681.{h,cpp}` (LUT builder), `src/Watchy/Display.{h,cpp}`
-  (arming, differential, top-up). Entry points in `src/Yanchy.cpp` per game loop.
+  (arming, differential, top-up). Entry points in `src/Yanchy.cpp` per game loop and
+  `src/MenuOptions/FastWaveOption.cpp` (test loop + watchface flag).
 
 ---
 
@@ -301,7 +303,10 @@ Notes:
   needed under FastWave — a partial seed seeds the shadow and is much faster.
   (Earlier versions used a full refresh at entry to clear OTP residue; the
   partial seed proved fine.)
-- **Full OTP refresh on exit**: clears differential residue, clean watchface.
+- **Full OTP refresh on exit**: a single `_screen.update(false)`, clean watchface. A
+  double full refresh and a `_PowerOff()` discharge were tried to clear differential
+  residue (v1.36.1) and **rejected** — the double refresh flashes visibly (~900 ms);
+  see section 11.
 - **Snake controls** (v1.26.2): left/right use **rising-edge + latch**, not
   repeat-while-held — the differential's ~120 ms BUSY spin overlapped short taps
   and the repeat missed them. Rising-edge is timing-robust like Select/Back.
@@ -310,7 +315,66 @@ Notes:
 
 ---
 
-## 10. API reference (`WatchyDisplay`, `Display.h`)
+## 10. Differential watchface mode (v1.36.0)
+
+The fast differential is no longer limited to games: a single flag arms it for the
+watchface too.
+
+- **Flag**: `Screen::_fastWaveWatchface` — `RTC_DATA_ATTR`, default OFF, survives deep
+  sleep, resets on power-off (no NVS write).
+- **Toggle**: Left(Prev)+Select held together, only outside the game chords
+  (`!selectChordGame`). Re-checked on any wake carrying Select (SELECT can wake alone).
+- **Badge**: a filled "F" box top-left drawn by `Screen::update()` while armed.
+- **Apply**: `Yanchy::applyFastWaveWatchface()` runs on every wake (single arm/disarm
+  point); the per-game loops re-arm their own config afterwards, so they are unaffected.
+- **EXT1 latch fix**: the EXT1 status register is read-to-clear, so the wake bits are
+  latched once early in `setup()` (`_ext1StatusEarly`) and reused in `handleWakeUp` —
+  this fixes the "first press does nothing" bug on the chord.
+
+---
+
+## 11. Ghosting on game exit — investigation and rejected fixes (v1.36.1, reverted)
+
+**Symptom**: after leaving a game with FastWave armed, ghosting appears after ~1 min
+(previous screens reappear). FastWave only — the differential leaves the controller in
+a fast-waveform state (RAM LUT + EOPT `0x3F = 0x07` keep-pixel-voltage), so changed
+pixels are left mid-driven. A `0xF4` full refresh drives them to the new value but does
+not release the residual charge.
+
+Attempts (all inside `WatchyDisplay::refresh(false)`):
+
+| # | Approach | Result |
+|---|---|---|
+| 1 | force `_Init_Full()` before every full refresh | works (traces cleared) |
+| 2 | drop the second `_screen.update(false)` at game exits | fixes the "two flashes" |
+| 3 | `_power_is_on = false` | ineffective |
+| 4 | `restorePORVoltages()` | ineffective |
+| 5 | `_reset()` | ineffective |
+| 6 | `_PowerOff()` (0x83) after `_Update_Full()` | helps, ghosting back after ~1 min |
+| 7 | double full refresh | effective but **REJECTED**: visible double flash (~900 ms), catastrophic on game exit (Tetris white/black screen) |
+
+The whole lot was reverted (`927ee7a`). Current code: a single full refresh on game
+exit, no discharge. Ghosting is unprotected again; `_PowerOff()` alone (#6, no visible
+flash) is the candidate if ghosting returns.
+
+**`0x22` display-update control bits** (decoded): b4 = OTP LUT reload, b3 = RAM LUT,
+b2 = display.
+
+| Code | Meaning |
+|---|---|
+| `0xF8` | power-on (reloads OTP LUT + rails) |
+| `0xF4` | full refresh (reloads OTP LUT + display) |
+| `0xFC` / `0x1C` | partial (reloads OTP LUT) |
+| `0x0C` | FastWave activate (RAM LUT, no OTP reload) |
+| `0x83` | power-off (rails down) |
+| `0xC0` | rails up (used by `_fastDifferential`) |
+
+**`0x3F` EOPT** (Option for LUT end): `0x07` = keep pixel voltage (no discharge scan,
+used by the differential); `0x00` = POR normal (discharge scan on every update).
+
+---
+
+## 12. API reference (`WatchyDisplay`, `Display.h`)
 
 | Member | Role |
 |---|---|
@@ -333,13 +397,14 @@ Private: `TOPUP_RING = 12`, `PLANE_BYTES = 5000`, `_topupRing/_topupMask/_topupS
 `_fastDifferential`, `_fastUpdateActivate`.
 
 ### Debug chords
-- **Left+Select**: `whiteDriveIsolation` probe.
+- **Left+Select**: differential watchface mode toggle (v1.36.0, section 10); outside the
+  game chords it sets the watchface FastWave flag, not a probe.
 - **Triple chord**: `setFastBlockOrder(!…)` (swap LUT blocks 2/3).
 - **Prev+Next**: `invertOutput` toggle (negative display).
 
 ---
 
-## 11. Version history (FastWave)
+## 13. Version history (FastWave)
 
 | Version | Change |
 |---|---|
@@ -357,12 +422,17 @@ Private: `TOPUP_RING = 12`, `PLANE_BYTES = 5000`, `_topupRing/_topupMask/_topupS
 | v1.26.2 | Snake rising-edge left/right (tap fix) |
 | v1.27.0 | Bubble Level on FastWave |
 | v1.27.1 | Bubble Level accel axes swap |
+| **v1.36.0** | Differential watchface mode, Left+Select toggle, F badge, EXT1 latch fix |
+| v1.36.1 (attempt) | Double full refresh discharge + FastWave global — **REJECTED** (double flash on game exit), reverted by `927ee7a` |
 
 ---
 
-## 12. Open work / levers not yet used
+## 14. Open work / levers not yet used
 
-- **`whiteDriveIsolation`** (Left+Select chord) — only useful if a grey trail reappears.
+- **Ghosting on game exit** — unprotected after the revert (section 11). Watch for it;
+  if it returns, re-add `_PowerOff()` (fix #6) alone — one command, no visible flash.
+- **FastWave ON by default** — on hold (user decision: wait).
+- **`whiteDriveIsolation`** — only useful if a grey trail reappears.
 - **Burst SPI write** — `_writeData(const uint8_t*, uint16_t)` exists (single
   transaction) but the plane write is still byte-par-byte (`_transfer`); a burst
   would cut SPI time (the 0x26/0x24 plane writes are the bulk of the non-busy cost).

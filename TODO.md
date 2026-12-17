@@ -2,12 +2,12 @@
 
 Backlog of next steps for the Yanchy firmware. Add items as needed.
 
-## FastWave e-ink port: accelerate Sokoban refresh — WORKING (display validated v1.22.21)
+## FastWave e-ink port: custom fast waveform — WORKING (games + watchface, v1.36.0)
 
 Custom fast partial waveform on the SSD1681 (port of `bootdsc/Fastwave-Eink-Driver`).
-**Status: the FastWave test loop (circle sprite) is validated on glass at v1.22.21 —
-disk black, trail clear, no deformation, display satisfactory.** Sokoban is still on
-the factory OTP partial (0xFC, ~458 ms/move); re-enabling it on FastWave is the next step.
+**Status: deployed to Sokoban, Tetris, Pong, Breakout, Snake, Flappy, Bubble Level and
+the differential watchface mode (v1.36.0). ~120 ms/move vs ~458 ms OTP partial.**
+Tuning journey and full technical detail in `docs/FASTWAVE.md`; this file tracks open work.
 
 ### Validated config (v1.22.21, FastWave test loop)
 
@@ -53,15 +53,53 @@ the factory OTP partial (0xFC, ~458 ms/move); re-enabling it on FastWave is the 
 - Settle phase (settle_tp 0 vs 1), EOPT 0x07 vs 0x22, activate byte, write path framing.
 - WW top-up (makes the trail worse — white drive too weak to re-drive).
 
+### Differential watchface mode (v1.36.0, `6aead18`) — DONE
+
+A single FastWave flag (`Screen::_fastWaveWatchface`, `RTC_DATA_ATTR`, default OFF,
+survives deep sleep, resets on power-off) arms the fast differential for the watchface.
+- Toggle: **Left(Prev)+Select held together**, only outside game chords (`!selectChordGame`).
+- Badge: filled "F" box top-left while armed (`Screen::update`).
+- `Yanchy::applyFastWaveWatchface()` re-applies the flag on every wake; the per-game
+  loops re-arm their own config afterwards so they are unaffected.
+- Bug "first press does nothing" fixed: the EXT1 status register is read-to-clear, so it
+  is latched once early in `setup()` (`_ext1StatusEarly`) and reused in `handleWakeUp`.
+
+### Ghosting on game exit (v1.36.1 attempt `328e25a` — REVERTED by `927ee7a`)
+
+The fast differential leaves the controller in a fast-waveform state (RAM LUT +
+EOPT `0x3F = 0x07` keep-pixel-voltage), so pixels are left mid-driven. A `0xF4` full
+refresh drives them to the new value but does not release the residual charge:
+**ghosting appears after ~1 min, FastWave only**. Attempts, all in `refresh(false)`:
+
+| Fix | Approach | Result |
+|---|---|---|
+| 1 | force `_Init_Full()` before every full refresh | works (traces cleared) |
+| 2 | drop the 2nd `_screen.update(false)` at game exits | done (was "two flashes") |
+| 3 | `_power_is_on = false` | ineffective |
+| 4 | `restorePORVoltages()` | ineffective |
+| 5 | `_reset()` | ineffective |
+| 6 | `_PowerOff()` (0x83) after `_Update_Full()` | helps, ghosting back after ~1 min |
+| 7 | double full refresh (FIX 7) | effective but **REJECTED**: visible double flash ~900 ms, catastrophic on game exit (Tetris white/black) |
+
+The whole lot (FastWave global + FIX 1–7) was reverted by `927ee7a`. Current code does a
+**single** `_screen.update(false)` on game exit with no discharge — validated on the watch
+(no double flash). Ghosting is not protected again; `_PowerOff()` alone (fix 6, no visible
+flash) is the candidate if ghosting returns.
+
+**Register facts decoded** (`0x22` display-update control bits): b4 = OTP LUT reload,
+b3 = RAM LUT, b2 = display. `0xF8` power-on (reloads OTP), `0xF4` full refresh (reloads
+OTP), `0xFC`/`0x1C` partial (reload OTP), `0x0C` FastWave activate (RAM LUT, no reload),
+`0x83` power-off, `0xC0` rails-up. `0x3F` EOPT: `0x07` = keep pixel voltage (differential),
+`0x00` = POR normal (discharge scan).
+
 ### Next steps
 
-1. **Re-enable Sokoban on FastWave** — validate on real content. Sokoban moves change
-   ~100-200 px/move (box + trail), same profile as the test sprite. Drive 10 + BB top-up
-   should carry it; ~152 ms/move vs 458 ms OTP.
-2. **Perf overhead** — 41 ms outside the waveform. SPI burst transfer (instead of
-   byte-par-byte, 2×5000 B) + CPU 240 MHz during the loop (instead of 80) could target
-   ~120 ms/move.
-3. **Top-up ring depth** — reference uses 24 slots / bb_tp 20; ours is 12 slots / bb 12.
+1. **Watch ghosting** on game exit now that the discharge fixes are reverted. If it
+   returns, re-add `_PowerOff()` (fix 6) alone — one command, no visible flash.
+2. **FastWave ON by default** — on hold (user decision: wait).
+3. **Perf overhead** — burst SPI plane write instead of byte-par-byte could cut the
+   ~40 ms non-waveform overhead (already at 240 MHz in game loops).
+4. **Top-up ring depth** — reference uses 24 slots / bb_tp 20; ours is 12 / bb 12.
    Only matters if a deeper re-drive is needed (ESP32 has RAM headroom).
 
 ### Reference facts (still valid)
@@ -103,12 +141,11 @@ drive 8 / 9 frames / 72 ms / 121. Custom beats OTP on speed AND contrast.
 
 ### Git state
 
-- v1.22.17 `bb87028` fix(watch) invertOutput shadow + drive_tp sync + 0x21
-- v1.22.18 `c714b61` fix(fastwave) BB top-up (stalled black transition)
-- v1.22.19 `cbdf631` fix(fastwave) WW top-up=4 (trail) — **regression, reverted**
-- v1.22.20 `6ab8ef6` fix(fastwave) drive 6 + WW back to 0
-- v1.22.21 `d687108` fix(fastwave) drive 10 + W→B/B→W counters — **display validated**
-- `RELEASE=v1.22.21`, latest tag v1.22.21.
+- v1.22.21 `d687108` — FastWave display validated (drive 10, BB top-up)
+- v1.36.0 `6aead18` feat(fastwave): differential watchface mode, Left+Select toggle, F badge
+- v1.36.1 `328e25a` fix(fastwave): double full refresh discharge, FastWave global — **REJECTED**
+- `927ee7a` Revert "fix(fastwave): double full refresh discharge, FastWave global" — **HEAD**
+- `RELEASE=v1.36.0`; watch flashed with `927ee7a` code, validated (single refresh on game exit).
 - Commit convention: separate feat/docs/chore; `install.sh` bumps RELEASE in its own
   `chore:` commit, flashes, tags only on successful flash. Verify `/dev/ttyACM0` before
   flashing; flash via `printf 'Y\n' | ./install.sh` (timeout 300); finish with ONE
@@ -122,8 +159,9 @@ drive 8 / 9 frames / 72 ms / 121. Custom beats OTP on speed AND contrast.
   (`_topupAlloc/_topupPush/_topupOr/_topupBuild`), shadow `_prevFrame`/`_newFrame`.
 - `wave1681.{h,cpp}` (`src/Watchy/`) — LUT builder ported from the reference
   (`wave1681_build`, `wave1681_defaults`, `wave1681_frames`).
-- `Yanchy::runFastWaveLoop()` (`src/Yanchy.cpp`) — FastWave test loop (circle sprite).
-  `Yanchy::runSokobanLoop()` — Sokoban, still on OTP partial.
+- `FastWaveOption::runLoop(display&)` (`src/MenuOptions/FastWaveOption.cpp`) — FastWave
+  test loop (moved out of `Yanchy.cpp`). `Yanchy::runSokobanLoop()` and the other game
+  loops arm FastWave per game (per-game config, post-revert state).
 - `Screen::update(bool partial)` sets `epd2.invertOutput`, full window, renders, displays.
 - SPI 20 MHz, `Yanchy.cpp:188`. Pins (`src/defines.h`): CS 5, RES 9, DC 10, BUSY 19.
 
