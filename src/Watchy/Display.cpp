@@ -323,39 +323,7 @@ void WatchyDisplay::refresh(bool partial_update_mode)
   }
   else
   {
-    // Always reset to a clean full-refresh state: the fast differential leaves
-    // the controller in a fast-waveform state (RAM LUT + EOPT 0x07 keep-pixel-
-    // voltage), and a bare _Update_Full() does not discharge it, so a trace can
-    // remain after a game/Bubble exit. _Init_Full() soft-resets (0x12) and
-    // re-loads the OTP LUT (_PowerOn 0xF8), clearing that state.
-    // Force a re-power-on: the differential leaves _power_is_on true, so a bare
-    // _Init_Full() would skip _PowerOn (0xF8) and leave the rails/VCOM in the
-    // fast state, which drifts (whites greying over time). Clearing the flag
-    // makes _PowerOn reload the OTP waveform and balanced rails.
-    _power_is_on = false;
-    // Hard reset (RST pulse) before the soft-reset init: the fast differential
-    // leaves the controller in a state the 0x12 soft reset does not fully clear,
-    // so pulse RST to bring it back to a true power-on state before reloading.
-    _reset();
-    _Init_Full();
-    // Restore the POR analog state before the full refresh: the differential
-    // leaves VSH1/VSL at headroom and EOPT 0x07, which the soft reset does not
-    // clear, so without this the full refresh over-drives the glass and the
-    // whites creep grey over time.
-    restorePORVoltages();
-    _Update_Full();
-    // Discharge the glass after the full refresh: the fast differential leaves
-    // pixels mid-transition (EOPT 0x07 keeps the pixel voltage, no discharge
-    // scan), and the 0xF4 full refresh drives them to the new value but does
-    // not release the residual charge. Without a discharge the mi-driven pixels
-    // slowly revert to their old state (ghosting: previous screens reappear
-    // after ~1 min, FastWave only). _PowerOff() (0x83) ramps the rails down and
-    // discharges the panel, clearing the residual charge. A second full refresh
-    // after the power-off re-drives the glass with the OTP LUT, ensuring the
-    // pixels are fully settled to their new value.
-    _PowerOff();
-    _Init_Full();
-    restorePORVoltages();
+    if (_using_partial_mode) _Init_Full();
     _Update_Full();
     _initial_refresh = false; // initial full update done
     // A full refresh displays the captured frame; keep the shadow in sync so a
@@ -756,29 +724,6 @@ void WatchyDisplay::resetTopUp()
     memset(_topupRing, 0, TOPUP_RING * PLANE_BYTES);
     _topupPos = 0;
   }
-}
-
-// Restore the panel to its POR analog state after a FastWave differential. The
-// fast waveform drives VSH1/VSL at headroom (0x4B/0x3A vs POR 0x41/0x32) and
-// sets EOPT 0x07 (keep-pixel-voltage, no discharge). The 0x12 soft reset does
-// NOT restore these analog/OPT registers, so a full refresh right after a
-// differential runs on over-driven rails with no discharge scan, and the whites
-// creep grey over time. Rewriting the POR voltages + VCOM + EOPT here puts the
-// panel back in its factory state before the next full refresh.
-void WatchyDisplay::restorePORVoltages()
-{
-  // POR voltages: VSH1 0x41 (+15 V), VSH2 0xA8, VSL 0x32 (-15 V).
-  _writeCommand(0x04);
-  _writeData((uint8_t)0x41);
-  _writeData((uint8_t)0xA8);
-  _writeData((uint8_t)0x32);
-  // POR VCOM 0x08 (0x00 is not a defined value; the register starts at 0x08).
-  _writeCommand(0x2C);
-  _writeData((uint8_t)0x08);
-  // EOPT back to the discharge default (full discharge scan) instead of the
-  // differential's 0x07 keep-pixel-voltage.
-  _writeCommand(0x3F);
-  _writeData((uint8_t)0x00);
 }
 
 // Push this frame's change map (cur XOR prev) into the ring slot.

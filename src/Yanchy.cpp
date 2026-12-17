@@ -324,12 +324,10 @@ void Yanchy::setup() {
 }
 
 
-// FastWave global mode: arm/disarm the fast differential for everything
-// (watchface, menu, games, Bubble). The flag is an RTC_DATA_ATTR on Screen
-// (survives deep sleep, no NVS write, resets on power-off) and is re-applied on
-// every wake so every refresh stays on FastWave when enabled. Games no longer
-// re-arm their own config; they just seed the screen and let this global path
-// drive the refreshes.
+// FastWave watchface test: arm/disarm the fast differential for the watchface.
+// The flag is an RTC_DATA_ATTR on Screen (survives deep sleep, no NVS write,
+// resets on power-off) and is re-applied on every wake so minute updates stay
+// on FastWave. Games re-arm their own config afterwards, so they are unaffected.
 void Yanchy::applyFastWaveWatchface() {
     if (_screen.isFastWaveWatchface()) {
         _display.epd2.loadFastWaveform();
@@ -559,12 +557,24 @@ void Yanchy::runSnakeLoop() {
     ESP_LOGE("Yanchy", "Snake loop start (no deep-sleep)");
     waitButtonsReleased();
 
-    // FastWave is global (Screen flag, toggled Left+Select): the differential is
-    // armed once at wake by applyFastWaveWatchface(), so the game just seeds the
-    // screen and lets the global path drive every refresh.
+    // Arm the custom fast waveform (same config as the other games, validated
+    // v1.22.21). Initial screen via a partial seed (fastDiff off), no full refresh needed:
+    // no grey residue. Snake only redraws on change (needRedraw), so the
+    // differential runs only when the board actually changes.
+    const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(true);
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
+    if (fastReady) {
+        _display.epd2.resetTopUp();
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "Snake on FastWave (drive 8, BB top-up=12)");
+    } else {
+        ESP_LOGE("Yanchy", "Snake FastWave arm failed -> OTP partial fallback");
+    }
 
     while (SnakeOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -611,7 +621,8 @@ void Yanchy::runSnakeLoop() {
         delay(5);
     }
 
-    // Full refresh on exit: clears differential residue, clean watchface.
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside Snake
+    // Full OTP refresh on exit: clears differential residue, clean watchface.
     _screen.update(false);
     ESP_LOGE("Yanchy", "Snake loop end -> full refresh -> deep sleep");
 }
@@ -682,10 +693,24 @@ void Yanchy::runPongLoop() {
     ESP_LOGE("Yanchy", "Pong loop start (no deep-sleep)");
     waitButtonsReleased();
 
-    // FastWave is global (Screen flag, toggled Left+Select): armed once at wake.
+    // Arm the custom fast waveform (same config as Sokoban/Tetris, validated
+    // v1.22.21). Initial screen via a partial seed (fastDiff off), no full refresh needed:
+    // no grey residue. Ball physics ticks per frame; only the display path
+    // changes (differential vs OTP).
+    const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(true);
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
+    if (fastReady) {
+        _display.epd2.resetTopUp();
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "Pong on FastWave (drive 8, BB top-up=12)");
+    } else {
+        ESP_LOGE("Yanchy", "Pong FastWave arm failed -> OTP partial fallback");
+    }
 
     while (PongOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -726,7 +751,8 @@ void Yanchy::runPongLoop() {
         delay(5);
     }
 
-    // Full refresh on exit: clears differential residue, clean watchface.
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside Pong
+    // Full OTP refresh on exit: clears differential residue, clean watchface.
     _screen.update(false);
     ESP_LOGE("Yanchy", "Pong loop end -> full refresh -> deep sleep");
 }
@@ -750,10 +776,24 @@ void Yanchy::runBreakoutLoop() {
     ESP_LOGE("Yanchy", "Breakout loop start (no deep-sleep)");
     waitButtonsReleased();
 
-    // FastWave is global (Screen flag, toggled Left+Select): armed once at wake.
+    // Arm the custom fast waveform (same config as Sokoban/Tetris, validated
+    // v1.22.21). Initial screen via a partial seed (fastDiff off), no full refresh needed:
+    // no grey residue. Ball physics ticks per frame; only the display path
+    // changes (differential vs OTP).
+    const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(true);
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
+    if (fastReady) {
+        _display.epd2.resetTopUp();
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "Breakout on FastWave (drive 8, BB top-up=12)");
+    } else {
+        ESP_LOGE("Yanchy", "Breakout FastWave arm failed -> OTP partial fallback");
+    }
 
     while (BreakoutOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -790,7 +830,8 @@ void Yanchy::runBreakoutLoop() {
         delay(5);
     }
 
-    // Full refresh on exit: clears differential residue, clean watchface.
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside Breakout
+    // Full OTP refresh on exit: clears differential residue, clean watchface.
     _screen.update(false);
     ESP_LOGE("Yanchy", "Breakout loop end -> full refresh -> deep sleep");
 }
@@ -811,10 +852,24 @@ void Yanchy::runFlappyLoop() {
     ESP_LOGE("Yanchy", "Flappy loop start (no deep-sleep)");
     waitButtonsReleased();
 
-    // FastWave is global (Screen flag, toggled Left+Select): armed once at wake.
+    // Arm the custom fast waveform (same config as the other games, validated
+    // v1.22.21). Initial screen via a partial seed (fastDiff off), no full refresh needed:
+    // no grey residue. Bird physics ticks per frame; only the display path
+    // changes (differential vs OTP).
+    const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(true);
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
+    if (fastReady) {
+        _display.epd2.resetTopUp();
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "Flappy on FastWave (drive 8, BB top-up=12)");
+    } else {
+        ESP_LOGE("Yanchy", "Flappy FastWave arm failed -> OTP partial fallback");
+    }
 
     while (FlappyOption::isActive()) {
         const bool right=digitalRead(RIGHT_BTN_PIN)==HIGH;
@@ -839,7 +894,8 @@ void Yanchy::runFlappyLoop() {
         _screen.update(true);
         delay(5);
     }
-    // Full refresh on exit: clears differential residue, clean watchface.
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside Flappy
+    // Full OTP refresh on exit: clears differential residue, clean watchface.
     _screen.update(false);
     ESP_LOGE("Yanchy", "Flappy loop end -> full refresh -> deep sleep");
 }
@@ -861,10 +917,24 @@ void Yanchy::runBubbleLevelLoop() {
 
     ESP_LOGE("Yanchy", "BubbleLevel loop start (no deep-sleep)");
 
-    // FastWave is global (Screen flag, toggled Left+Select): armed once at wake.
+    // Arm the custom fast waveform (same config as the games, validated v1.22.21).
+    // The level redraws continuously (bubble follows the accelerometer); the
+    // differential makes each update ~120 ms instead of ~458 ms OTP. Partial seed
+    // before the loop (fastDiff off) seeds the shadow; then fastDiff on.
+    const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(true);
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
+    if (fastReady) {
+        _display.epd2.resetTopUp();
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "BubbleLevel on FastWave (drive 8, BB top-up=12)");
+    } else {
+        ESP_LOGE("Yanchy", "BubbleLevel FastWave arm failed -> OTP partial fallback");
+    }
 
     while (BubbleLevelOption::isActive()) {
         const bool back   = digitalRead(BACK_BTN_PIN) == HIGH;
@@ -888,7 +958,8 @@ void Yanchy::runBubbleLevelLoop() {
         delay(5);
     }
 
-    // Full refresh on exit: clears differential residue, clean watchface.
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside BubbleLevel
+    // Full OTP refresh on exit: clears differential residue, clean watchface.
     _screen.update(false);
     ESP_LOGE("Yanchy", "BubbleLevel loop end -> full refresh -> deep sleep");
 }
@@ -916,10 +987,24 @@ void Yanchy::runTetrisLoop() {
     ESP_LOGE("Yanchy", "Tetris loop start (no deep-sleep)");
     waitButtonsReleased();
 
-    // FastWave is global (Screen flag, toggled Left+Select): armed once at wake.
+    // Arm the custom fast waveform (same config as Sokoban, validated v1.22.21).
+    // Initial screen via a partial seed (fastDiff off) — FastWave entry needs no
+    // full refresh. Gravity keeps running on real millis, so the game speed is
+    // unaffected by the refresh rate.
+    const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(true);
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
+    if (fastReady) {
+        _display.epd2.resetTopUp();
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "Tetris on FastWave (drive 8, BB top-up=12)");
+    } else {
+        ESP_LOGE("Yanchy", "Tetris FastWave arm failed -> OTP partial fallback");
+    }
 
     while (TetrisOption::isActive()) {
         const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -971,7 +1056,8 @@ void Yanchy::runTetrisLoop() {
         delay(5);
     }
 
-    // Full refresh on exit: clears differential residue, clean watchface.
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside Tetris
+    // Full OTP refresh on exit: clears differential residue, clean watchface.
     _screen.update(false);
     ESP_LOGE("Yanchy", "Tetris loop end -> full refresh -> deep sleep");
 }
@@ -1002,10 +1088,26 @@ void Yanchy::runSokobanLoop() {
     ESP_LOGE("Yanchy", "Sokoban loop start (no deep-sleep)");
     waitButtonsReleased();
 
-    // FastWave is global (Screen flag, toggled Left+Select): armed once at wake.
+    // Arm the custom fast waveform (validated v1.22.21 on the FastWave test
+    // loop: disk black, trail clear, ~121 ms/move vs 458 ms OTP). The initial
+    // screen goes through a partial seed (fastDiff still off) — FastWave entry
+    // needs no full refresh; the partial seeds the differential shadow to what
+    // the glass shows. The moves then run the differential.
+    // Falls back to OTP if the LUT fails to load.
+    const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
-    _screen.update(true);
+    _screen.update(true); // partial seed (FastWave entry needs no full refresh)
+    if (fastReady) {
+        _display.epd2.resetTopUp();          // no stale history from a prior session
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;          // black top-up: stalled-transition fix
+        _display.epd2.topupWw = 0;           // white drive weak, WW re-drive = grey
+        _display.epd2.fastTopUpEnabled = true;
+        ESP_LOGE("Yanchy", "Sokoban on FastWave (drive 8, BB top-up=12, ~121 ms/move)");
+    } else {
+        ESP_LOGE("Yanchy", "Sokoban FastWave arm failed -> OTP partial fallback (~458 ms/move)");
+    }
 
     while (SokobanOption::isActive()) {
         bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
@@ -1078,7 +1180,8 @@ void Yanchy::runSokobanLoop() {
         delay(5);
     }
 
-    // Full refresh on exit: clears any differential residue and leaves the
+    _display.epd2.fastDiffEnabled = false; // back to OTP outside Sokoban
+    // Full OTP refresh on exit: clears any differential residue and leaves the
     // glass in a clean, known state (watchface) before deep sleep.
     _screen.update(false);
     ESP_LOGE("Yanchy", "Sokoban loop end -> full refresh -> deep sleep");

@@ -104,14 +104,6 @@ class WatchyDisplay : public GxEPD2_EPD
     // re-drive history from a previous FastWave session.
     void     resetTopUp();
 
-    // Restore the panel to its POR analog state after a FastWave differential.
-    // The fast waveform writes VSH1/VSL at headroom (0x4B/0x3A vs POR 0x41/0x32)
-    // and EOPT 0x07 (keep-pixel-voltage); the 0x12 soft reset does not restore
-    // those analog registers, so without this the next full refresh runs on
-    // over-driven rails and the whites creep grey over time. Rewrites 0x04
-    // (POR voltages), 0x2C (POR VCOM 0x08) and EOPT to the discharge default.
-    void     restorePORVoltages();
-
     // Rebuild the RAM LUT at a new drive_tp and rewrite 0x32 (voltages in 0x04
     // are untouched). Takes effect on the next differential. Used by the
     // FastWave test to sweep drive frames vs busy/contrast.
