@@ -82,18 +82,15 @@ void Screen::update(bool partial) {
     }
     _faces.at(watchface)->draw(_screenInfo);
 
-    // FastWave watchface test badge: a filled white box with a black "F" at the
-    // top-left, drawn while the fast differential is armed (RTC flag, toggled by
-    // the Prev+Select chord). Custom-font glyphs are drawn at cursor + (xOffset,
-    // yOffset) with a negative yOffset (the "F" of ROBOTO_CONDENSED_BOLD_22 is
-    // 31 px tall with yOffset = -30), so the cursor Y must be ~fontHeight below
-    // the intended top or the glyph is clipped above the screen.
+    // FastWave watchface badge: the lightning-bolt icon (resources::FAST_IMAGE)
+    // at the top-left, drawn while the fast differential is armed (RTC flag,
+    // toggled by the Prev+Select chord). The watchface background is dark, so the
+    // icon is drawn in GxEPD_WHITE (light disc, dark bolt showing the background),
+    // matching the other watchface icons.
     if (_fastWaveWatchface) {
-        _display->fillRect(2, 4, 15, 23, GxEPD_BLACK);
-        _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
-        _display->setTextColor(GxEPD_WHITE);
-        _display->setCursor(5, 22); // glyph lands inside the box
-        _display->print("F");
+        _display->drawBitmap(2, 6, resources::FAST_IMAGE,
+                             FAST_IMAGE_WIDTH, FAST_IMAGE_HEIGHT,
+                             GxEPD_WHITE);
     }
 
     _display->display(partial);
