@@ -110,7 +110,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #if YANCHY_FEATURE_SOLARCOMPASS
 #include "MenuOptions/SolarCompassOption.h"
 #endif
-#if YANCHY_FEATURE_METEO
+#if YANCHY_FEATURE_WEATHER
 #include "MenuOptions/MeteoOption.h"
 #include "MenuOptions/UpdateMeteoOption.h"
 #endif
@@ -181,7 +181,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
     MenuEntry* gamesSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Games...", "Have some fun",
             [this]{ changePage(5); return false; }); });
 #endif
-#if YANCHY_FEATURE_METEO
+#if YANCHY_FEATURE_WEATHER
     MenuEntry* meteoSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Weather...", "OpenWeatherMap",
             [this]{ changePage(6); return false; }); });
 #endif
@@ -268,7 +268,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #if YANCHY_FEATURE_SOLARCOMPASS
     MenuEntry* solarCompassOption = add([]{ return std::make_unique<SolarCompassOption>(); });
 #endif
-#if YANCHY_FEATURE_METEO
+#if YANCHY_FEATURE_WEATHER
     MenuEntry* meteoOption = add([]{ return std::make_unique<MeteoOption>(); });
     MenuEntry* updateMeteoOption = add([]{ return std::make_unique<UpdateMeteoOption>(); });
 #endif
@@ -285,7 +285,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #if YANY_GAME
           gamesSubmenu,
 #endif
-#if YANCHY_FEATURE_METEO
+#if YANCHY_FEATURE_WEATHER
           meteoSubmenu,
 #endif
           timerOption,
@@ -371,7 +371,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
         }
     });
 #endif
-#if YANCHY_FEATURE_METEO
+#if YANCHY_FEATURE_WEATHER
     _pages.push_back({ // page 6 - Meteo
         { meteoOption, updateMeteoOption }
     });

@@ -52,8 +52,8 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 // Weather submenu (OpenWeatherMap). Also disables the meteo cron job,
 // which depends on UpdateMeteoOption.
-#ifndef YANCHY_FEATURE_METEO
-#define YANCHY_FEATURE_METEO 1
+#ifndef YANCHY_FEATURE_WEATHER
+#define YANCHY_FEATURE_WEATHER 1
 #endif
 
 // Master switch for all scheduled jobs (see src/CronJobs.cpp).
@@ -63,9 +63,9 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 // Automatic daily meteo fetch cron job. Disable it to keep the weather option
 // (manual fetch from the menu) without the daily WiFi wake. Requires
-// YANCHY_FEATURE_METEO; needs YANCHY_FEATURE_CRONJOBS to run.
-#ifndef YANCHY_FEATURE_CRON_METEO
-#define YANCHY_FEATURE_CRON_METEO 1
+// YANCHY_FEATURE_WEATHER; needs YANCHY_FEATURE_CRONJOBS to run.
+#ifndef YANCHY_FEATURE_CRON_WEATHER
+#define YANCHY_FEATURE_CRON_WEATHER 1
 #endif
 
 // Bubble level (accelerometer).

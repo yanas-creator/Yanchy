@@ -94,14 +94,14 @@ The setup script lets you **select which features to compile** into your firmwar
 ./tools/setup.sh --list              # show all features and current state
 ./tools/setup.sh --no-games          # disable all games, then build
 ./tools/setup.sh --no-tetris         # disable a single game
-./tools/setup.sh --no-tides --no-qr --no-vault --no-meteo \
+./tools/setup.sh --no-tides --no-qr --no-vault --no-weather \
     --no-cron --no-level --no-solarcompass --no-trip --no-steps
 ./tools/setup.sh --reset             # re-enable everything
 ./tools/setup.sh --run               # build + upload to device
 ```
 
-**Selectable features**: tides, QR code, vault, weather (meteo), cron jobs,
-meteo cron job (cronmeteo), bubble level, solar compass, trip, steps graph,
+**Selectable features**: tides, QR code, vault, weather, cron jobs,
+weather cron job (cronweather), bubble level, solar compass, trip, steps graph,
 and each game individually (tetris, pong, snake, breakout, flappy, 2048,
 sokoban, connect4, lightsout, minesweeper, awale, blackjack).
 
@@ -109,9 +109,9 @@ The script writes `.pio/features_override.h` (picked up by `src/features.h`),
 then runs `pio run`. No source file needs to be edited. Disabling a feature
 also removes its code from the binary — disabling all games saves ~150 KB of flash.
 
-> **Note**: disabling `--no-meteo` also removes the meteo cron job (it depends
+> **Note**: disabling `--no-weather` also removes the weather cron job (it depends
 > on `UpdateMeteoOption`). To keep the weather option but drop only the daily
-> WiFi fetch, use `--no-cronmeteo` (the rest of the scheduler stays). The Tides
+> WiFi fetch, use `--no-cronweather` (the rest of the scheduler stays). The Tides
 > library is still compiled even when the tide option is disabled (PlatformIO
 > `lib_deps` limitation).
 

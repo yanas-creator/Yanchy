@@ -40,9 +40,9 @@ FEATURES=(
     "TIDES|tides|Tide option"
     "QRCODE|qr,qrcode|QR Code submenu (view / generate)"
     "VAULT|vault|Vault submenu (view / set text)"
-    "METEO|weather,meteo|Weather submenu (OpenWeatherMap)"
+    "WEATHER|weather|Weather submenu (OpenWeatherMap)"
     "CRONJOBS|cron|Cron jobs scheduler (all scheduled tasks)"
-    "CRON_METEO|cronmeteo|Automatic meteo fetch (daily WiFi cron job)"
+    "CRON_WEATHER|cronweather|Automatic weather fetch (daily WiFi cron job)"
     "LEVEL|level|Bubble level (accelerometer)"
     "SOLARCOMPASS|solar,solarcompass|Solar compass"
     "TRIP|trip|Trip computer"
@@ -79,7 +79,7 @@ FEATURE_COUNT=${#FEATURE_NAMES[@]}
 
 # Feature dependencies "CHILD:PARENT": when PARENT is disabled, CHILD is
 # forced off too (a child cannot run without its parent).
-DEPENDENCIES=("CRON_METEO:CRONJOBS" "CRON_METEO:METEO")
+DEPENDENCIES=("CRON_WEATHER:CRONJOBS" "CRON_WEATHER:WEATHER")
 
 OFF=()
 for ((_i = 0; _i < FEATURE_COUNT; _i++)); do OFF[_i]=0; done

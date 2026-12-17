@@ -20,7 +20,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "SettingsHelper.h"
 #include "features.h"
 #include "Watchy/wave1681.h"
-#if YANCHY_FEATURE_METEO
+#if YANCHY_FEATURE_WEATHER
 #include "MenuOptions/MeteoCache.h"
 #endif
 #include "CronJobs.h"
@@ -147,7 +147,7 @@ void Yanchy::setup() {
     _nvs.begin();
     WiFiHelper::setNvs(&_nvs);
     SettingsHelper::setNvs(&_nvs);
-#if YANCHY_FEATURE_METEO
+#if YANCHY_FEATURE_WEATHER
     MeteoCache::setNvs(&_nvs);
 #endif
 
