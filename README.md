@@ -14,6 +14,7 @@ Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32)
 - **Simple UI** — one button-driven menu (Prev / Select / Next / Back) with an e-ink face that stays readable at a glance.
 - **Customization** — Wi-Fi, location, timezone and sleep window are configured from the watch itself through captive portals; no recompilation needed for daily settings.
 - **Low Resource Consumption** — minimal RAM/flash footprint, integer-only math where it matters.
+- **FastWave display engine** — a custom fast-differential e-ink waveform for the SSD1681 panel, with a top-up stage that clears ghost trails. It gives fast, clean partial refreshes so the action games animate smoothly instead of flashing full-screen.
 
 ## What's inside
 
@@ -25,7 +26,7 @@ Analog clock face, default digital face, and more (extensible — see the docs b
 </p>
 
 ### Games
-Tetris, Pong, Snake, Flappy Bird, 2048, Sokoban and more — all playable with a single button.
+Twelve games playable with a single button: Tetris, Pong, Snake, Breakout, Flappy Bird, 2048, Sokoban, Connect 4, Lights Out, Minesweeper, Awale (mancala) and Blackjack — plus a Dice roller. The fast action games (Snake, Pong, Breakout, Flappy, Tetris, Sokoban) render through the **FastWave** fast-differential waveform for smooth, low-ghosting motion.
 
 <p align="center">
   <img src="images/photo_game_tetris_play.webp" alt="Tetris" width="180"> &nbsp; <img src="images/photo_game_pong_play.webp" alt="Pong" width="180"> &nbsp; <img src="images/photo_game_snake_start.webp" alt="Snake" width="180">
@@ -52,7 +53,7 @@ Tetris, Pong, Snake, Flappy Bird, 2048, Sokoban and more — all playable with a
 | QR codes | Generate vCard/Wi-Fi QR codes, view stored codes |
 | Vault | Encrypted-at-rest text vault behind a key-sequence lock, editable via WiFi portal |
 | Connectivity | WiFi setup portal (WiFiManager-style), Settings portal, Reboot |
-| Games | Tetris, Snake, Sokoban, Minesweeper, Lights Out, Pong, Connect 4, Game 2048, Breakout, Flappy Bird, Dice |
+| Games | Tetris, Snake, Sokoban, Minesweeper, Lights Out, Pong, Connect 4, Game 2048, Breakout, Flappy Bird, Awale, Blackjack, Dice |
 
 ### More from the menu
 <p align="center">
@@ -100,7 +101,7 @@ The setup script lets you **select which features to compile** into your firmwar
 **Selectable features**: tides, QR code, vault, weather (meteo), cron jobs,
 bubble level, solar compass, trip, steps graph, and each game individually
 (tetris, pong, snake, breakout, flappy, 2048, sokoban, connect4, lightsout,
-minesweeper).
+minesweeper, awale, blackjack).
 
 The script writes `.pio/features_override.h` (picked up by `src/features.h`),
 then runs `pio run`. No source file needs to be edited. Disabling a feature
