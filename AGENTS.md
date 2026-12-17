@@ -76,10 +76,13 @@ cd resources && ./generate.sh
 ./tools/setup.sh --reset             # re-enable everything
 ```
 Selectable features: tides, QR code, vault, weather (meteo), cron jobs,
-bubble level, solar compass, trip, steps graph, and each game individually
-(tetris, pong, snake, breakout, flappy, 2048, sokoban, connect4, lightsout,
-minesweeper, awale). Disabling `--no-meteo` also removes the meteo cron job (it
-depends on `UpdateMeteoOption`). The script writes `.pio/features_override.h`
+meteo cron job (cronmeteo), bubble level, solar compass, trip, steps graph,
+and each game individually (tetris, pong, snake, breakout, flappy, 2048,
+sokoban, connect4, lightsout, minesweeper, awale, blackjack). Disabling
+`--no-meteo` also removes the meteo cron job (it depends on
+`UpdateMeteoOption`); `--no-cronmeteo` disables just the daily weather fetch,
+keeping the weather option and the rest of the scheduler. The script writes
+`.pio/features_override.h`
 (picked up by `src/features.h`) then runs `pio run`. Any extra argument is
 forwarded to `pio run` (e.g. `-t clean`).
 

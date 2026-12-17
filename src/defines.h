@@ -58,8 +58,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 #define CRON_MAX_JOBS 8
 
-// Weather update: every day at 07:00
-#define CRON_METEO_ENABLED       1
+// Weather update schedule (the on/off switch is YANCHY_FEATURE_CRON_METEO).
 #define CRON_METEO_HOUR          7
 #define CRON_METEO_MINUTE        0
 #define CRON_METEO_MIN_BATTERY   10   // minimum % required to allow WiFi

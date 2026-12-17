@@ -40,8 +40,9 @@ FEATURES=(
     "TIDES|tides|Tide option"
     "QRCODE|qr,qrcode|QR Code submenu (view / generate)"
     "VAULT|vault|Vault submenu (view / set text)"
-    "METEO|weather,meteo|Weather submenu (OpenWeatherMap + cron job)"
+    "METEO|weather,meteo|Weather submenu (OpenWeatherMap)"
     "CRONJOBS|cron|Cron jobs scheduler (all scheduled tasks)"
+    "CRON_METEO|cronmeteo|Automatic meteo fetch (daily WiFi cron job)"
     "LEVEL|level|Bubble level (accelerometer)"
     "SOLARCOMPASS|solar,solarcompass|Solar compass"
     "TRIP|trip|Trip computer"
@@ -75,6 +76,10 @@ for _rec in "${FEATURES[@]}"; do
 done
 unset _rec _name _aliases _desc
 FEATURE_COUNT=${#FEATURE_NAMES[@]}
+
+# Feature dependencies "CHILD:PARENT": when PARENT is disabled, CHILD is
+# forced off too (a child cannot run without its parent).
+DEPENDENCIES=("CRON_METEO:CRONJOBS")
 
 OFF=()
 for ((_i = 0; _i < FEATURE_COUNT; _i++)); do OFF[_i]=0; done
@@ -152,6 +157,27 @@ load_current_state() {
     done
 }
 
+feature_index() {
+    local name="$1" i
+    for i in "${!FEATURE_NAMES[@]}"; do
+        if [[ "${FEATURE_NAMES[$i]}" == "$name" ]]; then RESOLVED=$i; return 0; fi
+    done
+    return 1
+}
+
+# Force each dependent feature off when its parent is off.
+enforce_dependencies() {
+    local dep child parent ci pi
+    for dep in "${DEPENDENCIES[@]}"; do
+        IFS=':' read -r child parent <<< "$dep"
+        feature_index "$parent" || continue
+        pi=$RESOLVED
+        feature_index "$child" || continue
+        ci=$RESOLVED
+        if [[ "${OFF[$pi]}" == 1 ]]; then OFF[$ci]=1; fi
+    done
+}
+
 all_enabled() {
     local i
     for ((i = 0; i < FEATURE_COUNT; i++)); do
@@ -217,6 +243,7 @@ write_override() {
 }
 
 apply_override() {
+    enforce_dependencies
     local -a suffixes=()
     local i
     for i in "${!FEATURE_NAMES[@]}"; do
@@ -382,6 +409,7 @@ pick_features() {
                 else
                     OFF[$cursor]=1
                 fi
+                enforce_dependencies
                 ;;
             ALL)
                 toggle_all_features

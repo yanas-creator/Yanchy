@@ -61,6 +61,13 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #define YANCHY_FEATURE_CRONJOBS 1
 #endif
 
+// Automatic daily meteo fetch cron job. Disable it to keep the weather option
+// (manual fetch from the menu) without the daily WiFi wake. Requires
+// YANCHY_FEATURE_METEO; needs YANCHY_FEATURE_CRONJOBS to run.
+#ifndef YANCHY_FEATURE_CRON_METEO
+#define YANCHY_FEATURE_CRON_METEO 1
+#endif
+
 // Bubble level (accelerometer).
 #ifndef YANCHY_FEATURE_LEVEL
 #define YANCHY_FEATURE_LEVEL 1

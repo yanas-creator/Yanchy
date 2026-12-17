@@ -12,9 +12,10 @@
 #endif
 
 void configureCronJobs(CronScheduler &scheduler) {
-#if YANCHY_FEATURE_CRONJOBS && CRON_METEO_ENABLED && YANCHY_FEATURE_METEO
+#if YANCHY_FEATURE_CRONJOBS && YANCHY_FEATURE_CRON_METEO && YANCHY_FEATURE_METEO
     // The meteo job depends on UpdateMeteoOption: skip it when the weather
-    // feature is compiled out (YANCHY_FEATURE_METEO=0).
+    // feature is compiled out (YANCHY_FEATURE_METEO=0). YANCHY_FEATURE_CRON_METEO
+    // disables just this daily fetch while keeping the rest of the scheduler.
     scheduler.addDailyJob(
         "meteo",
         CRON_METEO_HOUR,
