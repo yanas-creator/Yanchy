@@ -78,9 +78,6 @@ private:
 #if YANCHY_FEATURE_GAME_SOKOBAN
     void runSokobanLoop();
 #endif
-#if YANCHY_FEATURE_FASTWAVE
-    void runFastWaveLoop();
-#endif
 #if YANCHY_FEATURE_GAME_BREAKOUT
     void runBreakoutLoop();
 #endif
@@ -97,6 +94,14 @@ private:
     // held and scrolls the option list with progressive acceleration.
     bool isNavHeld();
     void runMenuScrollLoop();
+
+    // FastWave watchface test: run the watchface through the fast differential
+    // waveform instead of the OTP partial. The flag lives on Screen as an
+    // RTC_DATA_ATTR (survives deep sleep, no NVS write) and is re-armed on every
+    // wake so minute updates stay on FastWave. Toggled by the Prev(Left)+Select
+    // chord; an "F" badge marks it on-screen.
+    void applyFastWaveWatchface();
+    void toggleFastWaveWatchface();
 
     void updateData();
     void updateStepHistory();
@@ -123,6 +128,9 @@ private:
     RTC_DATA_ATTR static int _lastResetDay;
     RTC_DATA_ATTR static bool _ismenuVisibleRTC;
     RTC_DATA_ATTR static StepHistory _stepHistory;
+    // EXT1 latch captured once in setup() (read-to-clear register); reused by
+    // handleWakeUp so the button press is not lost to a second read.
+    uint64_t _ext1StatusEarly = 0;
 };
 
 #endif //YANCHY_YANCHY_H

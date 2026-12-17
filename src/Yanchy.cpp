@@ -25,6 +25,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #endif
 #include "CronJobs.h"
 #include "log.h"
+#include "resources.h" // fonts for the FastWave tuning app text
 #include <ArduinoNvs.h>
 
 // Lot 4b-3: Menu.h no longer includes the option headers transitively;
@@ -139,6 +140,15 @@ void Yanchy::setup() {
 
     Serial.begin(115200);
 
+    // Read the EXT1 latch ONCE, as early as possible. The latch is read-to-clear:
+    // a second esp_sleep_get_ext1_wakeup_status() call returns 0, which would make
+    // handleWakeUp miss the button. Capturing it here (before the slow FastWave
+    // arming / loadFastWaveform, which can also let a short tap release) and
+    // passing it down guarantees the press is seen.
+    if (wakeupReason == ESP_SLEEP_WAKEUP_EXT1) {
+        _ext1StatusEarly = esp_sleep_get_ext1_wakeup_status();
+    }
+
     pinMode(VIB_MOTOR_PIN, OUTPUT);
     digitalWrite(VIB_MOTOR_PIN, LOW);
     gpio_hold_dis((gpio_num_t)VIB_MOTOR_PIN);
@@ -208,6 +218,10 @@ void Yanchy::setup() {
     _screenInfo.menuVisible = _ismenuVisibleRTC;
 
     updateMenu();
+
+    // Re-arm the FastWave watchface test across wakes (RTC flag on Screen) so
+    // the refresh inside handleWakeUp runs through the fast differential when on.
+    applyFastWaveWatchface();
 
     handleWakeUp(wakeupReason);
 
@@ -279,7 +293,7 @@ void Yanchy::setup() {
         setCpuFrequencyMhz(80);
         ESP_LOGI(TAG, "Awake loop: CPU at %d MHz", (int)getCpuFrequencyMhz());
         ranAwakeLoop = true;
-        runFastWaveLoop();
+        FastWaveOption::runLoop(_display);
     } else
 #endif
 #if YANCHY_FEATURE_VAULT
@@ -310,6 +324,30 @@ void Yanchy::setup() {
 }
 
 
+// FastWave watchface test: arm/disarm the fast differential for the watchface.
+// The flag is an RTC_DATA_ATTR on Screen (survives deep sleep, no NVS write,
+// resets on power-off) and is re-applied on every wake so minute updates stay
+// on FastWave. Games re-arm their own config afterwards, so they are unaffected.
+void Yanchy::applyFastWaveWatchface() {
+    if (_screen.isFastWaveWatchface()) {
+        _display.epd2.loadFastWaveform();
+        _display.epd2.resetTopUp();
+        _display.epd2.fastDiffEnabled = true;
+        _display.epd2.topupBb = 12;
+        _display.epd2.topupWw = 0;
+        _display.epd2.fastTopUpEnabled = true;
+    } else {
+        _display.epd2.fastDiffEnabled = false;
+    }
+}
+
+void Yanchy::toggleFastWaveWatchface() {
+    const bool next = !_screen.isFastWaveWatchface();
+    _screen.setFastWaveWatchface(next);
+    applyFastWaveWatchface();
+    ESP_LOGE("Yanchy", "FastWave watchface %s", next ? "ON" : "OFF");
+}
+
 void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
     switch (reason) {
         case ESP_SLEEP_WAKEUP_EXT0:
@@ -328,7 +366,9 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
             break;
 
         case ESP_SLEEP_WAKEUP_EXT1: {
-            uint64_t wakeupBit = esp_sleep_get_ext1_wakeup_status();
+            // Use the latch captured once in setup(): the EXT1 status register is
+            // read-to-clear, so re-reading it here would return 0 and lose the press.
+            uint64_t wakeupBit = _ext1StatusEarly;
             bool bPartial = true;
 
             // Fallback: the RTC EXT1 latch sometimes misses (especially short presses).
@@ -378,15 +418,18 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
 
                 bool prevNextChord = false;
                 uint8_t selectChord = 0; // 1 = Prev+Select, 2 = Next+Select (Sokoban / Minesweeper)
+                bool fastwaveToggle = false; // Prev(Left)+Select: FastWave watchface test
 #if YANY_GAME
                 // Shims expand to false/0 for disabled games (see features.h).
                 const bool selectChordGame = YGAME_SOK_RUNNING || YGAME_MINE_RUNNING;
+#else
+                const bool selectChordGame = false;
 #endif
                 // Confirm a simultaneous press by reading the pins after a short
                 // debounce. This runs for any LEFT/RIGHT press (not only during a
                 // game) so the Prev+Next chord can also toggle the global color
                 // inversion; SELECT joins the mask for the Sokoban / Minesweeper
-                // chords.
+                // chords. Outside those games, Left+Select toggles FastWave.
                 uint64_t chordMask = LEFT_BTN_MASK | RIGHT_BTN_MASK;
 #if YANY_GAME
                 if (selectChordGame) chordMask |= SELECT_BTN_MASK;
@@ -395,9 +438,9 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
                     delay(30);
                     const bool leftDown   = (digitalRead(LEFT_BTN_PIN) == HIGH);
                     const bool rightDown  = (digitalRead(RIGHT_BTN_PIN) == HIGH);
+                    const bool selectDown = (digitalRead(SELECT_BTN_PIN) == HIGH);
                     prevNextChord = leftDown && rightDown;
 #if YANY_GAME
-                    const bool selectDown = selectChordGame && (digitalRead(SELECT_BTN_PIN) == HIGH);
                     if (selectChordGame && !prevNextChord) {
                         if (leftDown && selectDown) {
                             selectChord = YGAME_SOK_UNDO;
@@ -406,6 +449,22 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
                         }
                     }
 #endif // YANY_GAME
+                    // FastWave watchface toggle: Left(Prev)+Select held together,
+                    // only outside the game chords (watchface mode).
+                    if (!selectChordGame && !prevNextChord && leftDown && selectDown) {
+                        fastwaveToggle = true;
+                    }
+                }
+
+                // FastWave toggle, robust to the wake source: SELECT can wake the
+                // device alone, in which case the Left/Right chord block above is
+                // skipped. Re-check Left+Select on any wake carrying Select.
+                if (!selectChordGame && !fastwaveToggle && (wakeupBit & SELECT_BTN_MASK)) {
+                    delay(30);
+                    if (digitalRead(LEFT_BTN_PIN) == HIGH &&
+                        digitalRead(SELECT_BTN_PIN) == HIGH) {
+                        fastwaveToggle = true;
+                    }
                 }
 
                 if (prevNextChord) {
@@ -422,6 +481,9 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
                     _menu.onSelectChord(selectChord);
                     updateMenu();
                     _screenInfo.menuVisible = true;
+                } else if (fastwaveToggle) {
+                    toggleFastWaveWatchface();
+                    bPartial = false; // clean full refresh on the mode change
                 } else if (wakeupBit & BACK_BTN_MASK) {
                     if (_menu.isMainOption()) {
                         _screenInfo.menuVisible = false;
@@ -509,7 +571,7 @@ void Yanchy::runSnakeLoop() {
         _display.epd2.topupBb = 12;
         _display.epd2.topupWw = 0;
         _display.epd2.fastTopUpEnabled = true;
-        ESP_LOGE("Yanchy", "Snake on FastWave (drive 10, BB top-up=12)");
+        ESP_LOGE("Yanchy", "Snake on FastWave (drive 8, BB top-up=12)");
     } else {
         ESP_LOGE("Yanchy", "Snake FastWave arm failed -> OTP partial fallback");
     }
@@ -645,7 +707,7 @@ void Yanchy::runPongLoop() {
         _display.epd2.topupBb = 12;
         _display.epd2.topupWw = 0;
         _display.epd2.fastTopUpEnabled = true;
-        ESP_LOGE("Yanchy", "Pong on FastWave (drive 10, BB top-up=12)");
+        ESP_LOGE("Yanchy", "Pong on FastWave (drive 8, BB top-up=12)");
     } else {
         ESP_LOGE("Yanchy", "Pong FastWave arm failed -> OTP partial fallback");
     }
@@ -728,7 +790,7 @@ void Yanchy::runBreakoutLoop() {
         _display.epd2.topupBb = 12;
         _display.epd2.topupWw = 0;
         _display.epd2.fastTopUpEnabled = true;
-        ESP_LOGE("Yanchy", "Breakout on FastWave (drive 10, BB top-up=12)");
+        ESP_LOGE("Yanchy", "Breakout on FastWave (drive 8, BB top-up=12)");
     } else {
         ESP_LOGE("Yanchy", "Breakout FastWave arm failed -> OTP partial fallback");
     }
@@ -804,7 +866,7 @@ void Yanchy::runFlappyLoop() {
         _display.epd2.topupBb = 12;
         _display.epd2.topupWw = 0;
         _display.epd2.fastTopUpEnabled = true;
-        ESP_LOGE("Yanchy", "Flappy on FastWave (drive 10, BB top-up=12)");
+        ESP_LOGE("Yanchy", "Flappy on FastWave (drive 8, BB top-up=12)");
     } else {
         ESP_LOGE("Yanchy", "Flappy FastWave arm failed -> OTP partial fallback");
     }
@@ -869,7 +931,7 @@ void Yanchy::runBubbleLevelLoop() {
         _display.epd2.topupBb = 12;
         _display.epd2.topupWw = 0;
         _display.epd2.fastTopUpEnabled = true;
-        ESP_LOGE("Yanchy", "BubbleLevel on FastWave (drive 10, BB top-up=12)");
+        ESP_LOGE("Yanchy", "BubbleLevel on FastWave (drive 8, BB top-up=12)");
     } else {
         ESP_LOGE("Yanchy", "BubbleLevel FastWave arm failed -> OTP partial fallback");
     }
@@ -939,7 +1001,7 @@ void Yanchy::runTetrisLoop() {
         _display.epd2.topupBb = 12;
         _display.epd2.topupWw = 0;
         _display.epd2.fastTopUpEnabled = true;
-        ESP_LOGE("Yanchy", "Tetris on FastWave (drive 10, BB top-up=12)");
+        ESP_LOGE("Yanchy", "Tetris on FastWave (drive 8, BB top-up=12)");
     } else {
         ESP_LOGE("Yanchy", "Tetris FastWave arm failed -> OTP partial fallback");
     }
@@ -1027,7 +1089,7 @@ void Yanchy::runSokobanLoop() {
     waitButtonsReleased();
 
     // Arm the custom fast waveform (validated v1.22.21 on the FastWave test
-    // loop: disk black, trail clear, ~152 ms/move vs 458 ms OTP). The initial
+    // loop: disk black, trail clear, ~121 ms/move vs 458 ms OTP). The initial
     // screen goes through a partial seed (fastDiff still off) — FastWave entry
     // needs no full refresh; the partial seeds the differential shadow to what
     // the glass shows. The moves then run the differential.
@@ -1042,7 +1104,7 @@ void Yanchy::runSokobanLoop() {
         _display.epd2.topupBb = 12;          // black top-up: stalled-transition fix
         _display.epd2.topupWw = 0;           // white drive weak, WW re-drive = grey
         _display.epd2.fastTopUpEnabled = true;
-        ESP_LOGE("Yanchy", "Sokoban on FastWave (drive 10, BB top-up=12, ~152 ms/move)");
+        ESP_LOGE("Yanchy", "Sokoban on FastWave (drive 8, BB top-up=12, ~121 ms/move)");
     } else {
         ESP_LOGE("Yanchy", "Sokoban FastWave arm failed -> OTP partial fallback (~458 ms/move)");
     }
@@ -1126,188 +1188,6 @@ void Yanchy::runSokobanLoop() {
 }
 #endif // YANCHY_FEATURE_GAME_SOKOBAN
 
-#if YANCHY_FEATURE_FASTWAVE
-// FastWave test loop: move a sprite on the glass with the custom fast
-// differential waveform. Ghosting (a trail behind the sprite) and the frame
-// rate (busy microseconds per move) are the two things being measured. Not a
-// game; a development tool for the e-ink fast port (see TODO.md).
-//
-//   Left / Right : move horizontally   Select : move up
-//   Left + Right : move down (chord)   Back   : quit
-//   Left + Select: white-drive isolation diagnostic (once per press)
-void Yanchy::runFastWaveLoop() {
-    pinMode(RIGHT_BTN_PIN, INPUT);
-    pinMode(LEFT_BTN_PIN, INPUT);
-    pinMode(SELECT_BTN_PIN, INPUT);
-    pinMode(BACK_BTN_PIN, INPUT);
-
-    ESP_LOGE("Yanchy", "FastWave test loop start (sprite + frame rate)");
-    waitButtonsReleased();
-
-    // Arm the custom fast waveform. The initial draw below goes through the
-    // OTP partial (fastDiff still off), which seeds the differential shadow to
-    // what the glass will show; the moves then use the differential.
-    const bool fastReady = _display.epd2.loadFastWaveform();
-
-    const int SZ   = 24;          // sprite edge, px
-    const int STEP = 4;           // px per move — reduced from 8: less self-overlap, white drive easier to clear old position
-    const int MAXC = 200 - SZ;
-    int sx = (200 - SZ) / 2;
-    int sy = (200 - SZ) / 2;
-
-    // Initial frame: white glass + black sprite. Seeds the shadow.
-    _display.setFullWindow();
-    _display.fillScreen(GxEPD_WHITE);
-    _display.fillCircle(sx + SZ / 2, sy + SZ / 2, SZ / 2, GxEPD_BLACK);
-    _display.display(true);
-
-    if (fastReady) {
-        _display.epd2.fastDiffEnabled = true;
-        // BB top-up ON (reference shipped config, ring depth 12): the grey disk
-        // is a stalled W->B transition the driver classes "unchanged" and never
-        // re-drives (PITFALLS: NEW==OLD = no drive). The mask re-drives every
-        // pixel that changed within the last topupBb frames and is black now,
-        // through the black block, for free. WW stays 0: measured on this glass,
-        // WW=4 re-drove the trail through the weak to-white drive and the trainée
-        // came back grey (wave1681.h: "the to-white drive lands short ... sits
-        // grey") — the reference keeps ww 0 for the same reason. reset_tp must
-        // stay 0 with trail chasing.
-        _display.epd2.topupBb = 12;
-        _display.epd2.topupWw = 0;
-        _display.epd2.fastTopUpEnabled = true;
-        ESP_LOGE("Yanchy", "FastWave moves, BB top-up=12, WW=0 (white drive weak)");
-    }
-
-    // White-drive isolation diagnostic (Left+Select chord). The trail is now
-    // a binary question: BW pixels (black->white) get VSH1 for 14 frames and
-    // never whiten, while WB pixels (white->black) darken with VSL — same
-    // voltage, same frames, opposite result. Most likely read: the VSH1 rail
-    // is dead on this board (the block-order swap never proved white: BW
-    // pixels stayed black under VSL, indistinguishable from a dead VSH1).
-    // Isolate the white drive: force a frame where ONLY the black->white
-    // transition is driven and watch the glass.
-    //
-    //   1. Seed: solid BLACK frame through the OTP partial (fastDiff off) —
-    //      glass and shadow are both all-black.
-    //   2. Solid WHITE frame through the differential (fastDiff on): every
-    //      pixel classifies BW, so ONLY the white block (blk_white, VSH1
-    //      rail) drives. No black drive anywhere in the frame.
-    //
-    // Glass whitens    -> VSH1 rail alive; the trail fault is elsewhere
-    //                     (one-shot drive strength, classification timing).
-    // Glass stays black -> white drive never reaches the ink on this board.
-    //                     Next lever: scope VSH1, or verify the 0x04 POR
-    //                     write landed (voltage bytes logged at arm).
-    auto whiteDriveIsolation = [&]() {
-        ESP_LOGE("Yanchy", "White isolation: invertOutput off, seed solid black via OTP");
-        _display.epd2.invertOutput = false;      // deterministic polarity for the test
-        _display.epd2.fastTopUpEnabled = false;  // no re-classification through the mask
-        _display.epd2.topupBb = 0;
-        _display.epd2.topupWw = 0;
-        _display.epd2.fastDiffEnabled = false;   // seed goes through the OTP partial
-        _display.fillScreen(GxEPD_BLACK);
-        _display.display(true);                  // glass + shadow all-black
-
-        ESP_LOGE("Yanchy", "White isolation: solid white via differential (every pixel BW -> VSH1 only)");
-        _display.epd2.fastDiffEnabled = true;
-        _display.fillScreen(GxEPD_WHITE);
-        const uint32_t t0 = micros();
-        _display.display(true);                  // 15 frames x 10.08 ms ~= 151 ms expected
-        const uint32_t us = micros() - t0;
-        ESP_LOGE("Yanchy", "White isolation done: %u us. Glass white -> VSH1 alive, trail fault elsewhere; "
-                           "glass black -> white drive dead (scope VSH1 / check 0x04 POR)",
-                 (unsigned)us);
-    };
-
-    uint32_t moveCount  = 0;
-    bool     prevBack   = false;
-    bool     prevTriple = false;
-    bool     prevWhiteTest = false;
-    uint32_t lastMoveMs = 0;
-    // Chord debounce: a single movement button only commits a move after it has
-    // been held ALONE for DEBOUNCE_MS, so a chord (e.g. Left+Select) can form
-    // first. Without this, pressing Left then Select within the sample gap fires
-    // a stray left move before the chord, leaving a ghost at the old position.
-    constexpr uint32_t DEBOUNCE_MS = 80;
-    uint8_t  soloBtn     = 0;   // bitmask of the solo movement button (0 = none)
-    uint32_t soloSinceMs = 0;   // when the current solo state began
-
-    // (Auto-isolation removed: it desyncs the shadow — after the isolation the
-    // shadow says white but the glass is black, so subsequent moves misclassify.
-    // Use the Left+Select chord to run it on demand if needed.)
-
-    while (FastWaveOption::isActive()) {
-        const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
-        const bool left   = digitalRead(LEFT_BTN_PIN)   == HIGH;
-        const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
-        const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
-        const uint32_t now = millis();
-
-        // Solo-button tracking: a chord (>=2 movement buttons held) clears the
-        // solo state so no move can commit while the chord is forming.
-        const int moveBtns = (right ? 1 : 0) + (left ? 1 : 0) + (select ? 1 : 0);
-        uint8_t curSolo = 0;
-        if (moveBtns == 1) {
-            if (right)     curSolo = 1;
-            else if (left) curSolo = 2;
-            else           curSolo = 4;   // select
-        }
-        if (curSolo != soloBtn) { soloBtn = curSolo; soloSinceMs = now; }
-        const bool soloSettled = curSolo && (now - soloSinceMs) >= DEBOUNCE_MS;
-
-        bool moved = false;
-        if (left && right && select) {              // triple chord: toggle LUT block order
-            if (!prevTriple) {
-                _display.epd2.setFastBlockOrder(!_display.epd2.fastBlockSwapped());
-                ESP_LOGE("Yanchy", "FastWave LUT blocks -> %s",
-                         _display.epd2.fastBlockSwapped() ? "SWAPPED" : "normal");
-            }
-            prevTriple = true;
-        } else if (left && select) {                // chord: white-drive isolation diagnostic
-            if (!prevWhiteTest) {
-                prevWhiteTest = true;
-                whiteDriveIsolation();
-            }
-        } else if (left && right) {                 // chord Prev+Next: move down
-            if (now - lastMoveMs >= 130) { sy += STEP; moved = true; lastMoveMs = now; }
-        } else if (soloSettled) {                   // single button, debounce passed
-            if (now - lastMoveMs >= 130) {
-                if (right)     sx += STEP;
-                else if (left) sx -= STEP;
-                else           sy -= STEP;          // select: move up
-                moved = true;
-                lastMoveMs = now;
-            }
-        }
-        if (back && !prevBack) FastWaveOption::setActive(false);   // quit
-        prevBack = back;
-        if (!(left && right && select)) prevTriple = false;
-        if (!(left && select)) prevWhiteTest = false;
-
-        if (sx < 0)    sx = 0;
-        if (sx > MAXC) sx = MAXC;
-        if (sy < 0)    sy = 0;
-        if (sy > MAXC) sy = MAXC;
-
-        if (moved) {
-            _display.fillScreen(GxEPD_WHITE);
-            _display.fillCircle(sx + SZ / 2, sy + SZ / 2, SZ / 2, GxEPD_BLACK);
-            const uint32_t t0 = micros();
-            _display.display(true);                 // differential when armed
-            const uint32_t us = micros() - t0;
-            ++moveCount;
-            ESP_LOGE("Yanchy", "FastWave move %u at (%d,%d): %u us",
-                     (unsigned)moveCount, sx, sy, (unsigned)us);
-        }
-
-        delay(5);
-    }
-
-    _display.epd2.fastDiffEnabled = false;          // back to OTP outside FastWave
-    _display.epd2.fastTopUpEnabled = false;
-    ESP_LOGE("Yanchy", "FastWave test loop end -> deep sleep");
-}
-#endif // YANCHY_FEATURE_FASTWAVE
 
 // True when a NEXT/PREV button is physically held right now. Used to decide
 // whether a wake should enter the hold-to-scroll loop (a quick tap leaves the
@@ -1418,7 +1298,7 @@ void Yanchy::updateBatteryVoltage() {
     voltage = std::floor(voltage);
     voltage /= 100.f;
 
-    voltage = std::clamp(voltage, 3.6f, 4.1f);
+    voltage = std::clamp(voltage, 3.6f, 4.2f);
     voltage -= 3.6f;
     voltage = std::round(voltage * 200.0f);
     _screenInfo.battery = static_cast<uint8_t>(voltage);

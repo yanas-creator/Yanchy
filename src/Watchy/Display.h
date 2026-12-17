@@ -110,6 +110,18 @@ class WatchyDisplay : public GxEPD2_EPD
     void setFastDrive(uint8_t drive_tp);
     uint8_t fastDrive() const { return _fastDriveTp; }
 
+    // FastWave tuning knobs (FastWave tuning app). settle/reset/fr rebuild the
+    // RAM LUT like setFastDrive; they take effect on the next differential.
+    // topupBb/topupWw/fastDoubleDrive are differential-side (no LUT rewrite).
+    void setFastSettle(uint8_t settle_tp);
+    void setFastReset(uint8_t reset_tp);
+    void setFastFr(uint8_t fr);
+    uint8_t fastSettle() const { return _fastSettleTp; }
+    uint8_t fastReset() const { return _fastResetTp; }
+    uint8_t fastFr() const { return _fastFr; }
+    // Frames the armed LUT will run (timing law decode); 0 = bad order.
+    uint16_t fastFrames() const;
+
     // Diagnostic: swap the two changing-class blocks (blk_black <-> blk_white)
     // and rewrite the LUT at the current drive_tp. Settles whether this SSD1681
     // indexes transition classes the other way round vs the SSD1683 convention
@@ -133,7 +145,11 @@ class WatchyDisplay : public GxEPD2_EPD
     uint8_t  _topupPos     = 0;
     bool     _topupAllocated = false;
     uint8_t  _fastDriveTp = 10; // current drive_tp (FastWave sweep)
+    uint8_t  _fastSettleTp = 1; // current settle_tp (VSS hold frames)
+    uint8_t  _fastResetTp = 0;  // current reset_tp (opposite kick; 0 = none)
+    uint8_t  _fastFr = WV_FR_100; // current frame-rate code
     bool     _fastBlockSwap = false; // diagnostic: LUT blocks 2/3 exchanged
+    void _rebuildFastLut(); // rebuild from the four knobs + block order, rewrite 0x32
 
     bool     _topupAlloc();
     void     _topupPush(const uint8_t *cur, const uint8_t *prev); // hist_push

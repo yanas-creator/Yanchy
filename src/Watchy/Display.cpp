@@ -488,17 +488,18 @@ void WatchyDisplay::_fastWriteLut(const uint8_t *lut)
   _writeData(lut, WAVE1681_BYTES);
 }
 
-// Rebuild the RAM LUT at a new drive_tp and rewrite 0x32. The voltages live in
-// the 0x04 register (set once at arm time), so they are untouched; only the
-// TP/VS levels in the LUT change. Takes effect on the next differential.
-void WatchyDisplay::setFastDrive(uint8_t drive_tp)
+// Rebuild the RAM LUT from the four tuning knobs (drive/settle/reset/fr) and
+// the block order, then rewrite 0x32. The voltages live in the 0x04 register
+// (set once at arm time), so they are untouched; only the TP/VS levels in the
+// LUT change. Takes effect on the next differential.
+void WatchyDisplay::_rebuildFastLut()
 {
-  if (!fastWaveformArmed) return;
-  if (drive_tp < 1) drive_tp = 1;
-  if (drive_tp > 20) drive_tp = 20;
   Wave1681 w;
   wave1681_defaults(&w);
-  w.drive_tp = drive_tp;
+  w.drive_tp  = _fastDriveTp;
+  w.settle_tp = _fastSettleTp;
+  w.reset_tp  = _fastResetTp;
+  w.fr        = _fastFr;
   if (_fastBlockSwap)
   {
     const uint8_t t = w.blk_black;
@@ -507,8 +508,55 @@ void WatchyDisplay::setFastDrive(uint8_t drive_tp)
   }
   wave1681_build(_fastLut, &w);
   _fastWriteLut(_fastLut);
+}
+
+// Rebuild the RAM LUT at a new drive_tp and rewrite 0x32. Used by the FastWave
+// tuning app to sweep drive frames vs busy/contrast.
+void WatchyDisplay::setFastDrive(uint8_t drive_tp)
+{
+  if (!fastWaveformArmed) return;
+  if (drive_tp < 1) drive_tp = 1;
+  if (drive_tp > 20) drive_tp = 20;
   _fastDriveTp = drive_tp;
+  _rebuildFastLut();
   Serial.printf("Fast drive set to %u frames\r\n", (unsigned)drive_tp);
+}
+
+// Settle (VSS hold) frames. Rebuilds the LUT; takes effect next differential.
+void WatchyDisplay::setFastSettle(uint8_t settle_tp)
+{
+  if (!fastWaveformArmed) return;
+  if (settle_tp > 4) settle_tp = 4;
+  _fastSettleTp = settle_tp;
+  _rebuildFastLut();
+  Serial.printf("Fast settle set to %u frames\r\n", (unsigned)settle_tp);
+}
+
+// Reset (opposite-polarity kick) frames. Must stay 0 with trail chasing: a
+// re-driven pixel replays the kick as a dark flash on already-clean pixels.
+void WatchyDisplay::setFastReset(uint8_t reset_tp)
+{
+  if (!fastWaveformArmed) return;
+  if (reset_tp > 3) reset_tp = 3;
+  _fastResetTp = reset_tp;
+  _rebuildFastLut();
+  Serial.printf("Fast reset set to %u frames\r\n", (unsigned)reset_tp);
+}
+
+// Frame-rate code. Rebuilds the LUT; takes effect next differential.
+void WatchyDisplay::setFastFr(uint8_t fr)
+{
+  if (!fastWaveformArmed) return;
+  if (!wv_fr_valid(fr)) return;
+  _fastFr = fr;
+  _rebuildFastLut();
+  Serial.printf("Fast fr set to 0x%02X\r\n", (unsigned)fr);
+}
+
+// Frames the armed LUT will run (timing-law decode). 0 = bad order.
+uint16_t WatchyDisplay::fastFrames() const
+{
+  return wave1681_frames(_fastLut, WAVE1681_ORDER_TP_FIRST);
 }
 
 // Diagnostic: swap the two changing-class blocks and rewrite the LUT. The
@@ -518,25 +566,13 @@ void WatchyDisplay::setFastDrive(uint8_t drive_tp)
 // settle it on this glass: trail empties with the blocks swapped -> SSD1681
 // indexes the classes the other way round; nothing changes -> order right and
 // the fault is elsewhere (VSH1/VCOM or VS shape). Rebuilds at the current
-// drive_tp; the differential shadow is untouched.
+// knobs; the differential shadow is untouched.
 void WatchyDisplay::setFastBlockOrder(bool swap)
 {
   if (!fastWaveformArmed) return;
-  Wave1681 w;
-  wave1681_defaults(&w);
-  w.drive_tp = _fastDriveTp;
-  if (swap)
-  {
-    const uint8_t t = w.blk_black;
-    w.blk_black = w.blk_white;
-    w.blk_white = t;
-  }
-  wave1681_build(_fastLut, &w);
-  _fastWriteLut(_fastLut);
   _fastBlockSwap = swap;
-  Serial.printf("Fast LUT blocks %s (blk_black=%u blk_white=%u)\r\n",
-                swap ? "SWAPPED (diag)" : "normal",
-                (unsigned)w.blk_black, (unsigned)w.blk_white);
+  _rebuildFastLut();
+  Serial.printf("Fast LUT blocks %s\r\n", swap ? "SWAPPED (diag)" : "normal");
 }
 
 uint32_t WatchyDisplay::_fastUpdateActivate(uint8_t seq22, uint32_t timeout_ms)
@@ -571,16 +607,22 @@ bool WatchyDisplay::loadFastWaveform()
   // The white drive (VSH1) lands short on this glass at drive 3-5 — the trail
   // at the sprite's old position stays grey and WW top-up makes it worse (weak
   // drive re-driven = grey). The black drive is compensated by the BB top-up,
-  // the white one is not, so buy the white impulse with global drive frames:
-  // 10 drive + 1 settle = 11 frames ≈ 111 ms busy. If the trail survives this,
-  // the white drive is structurally weak on this glass and needs the
-  // whiteDriveIsolation probe to confirm.
-  w.drive_tp = 10;
-  w.settle_tp = 1;
+  // the white one is not, so buy the white impulse with global drive frames.
+  // Visually validated config (FastWave tuning, F8): drive 8 + settle 0 = 8
+  // frames ≈ 121 ms busy, cleanest ghosting. Less over-drive than the old
+  // 10/1 while still whitening cleanly on this glass.
+  w.drive_tp = 8;
+  w.settle_tp = 0;
   w.vsh1 = 0x4B; // +17 V
   w.vsl  = 0x3A; // -17 V — balance the black drive (was -15 V, disk greys/ovalises)
   wave1681_build(_fastLut, &w);
-  _fastDriveTp = w.drive_tp; // keep in sync: setFastDrive/setFastBlockOrder rebuild here
+  // Keep the tuning knobs in sync with the armed LUT so the FastWave tuning
+  // app starts from the validated config and setFast*/setFastBlockOrder rebuild
+  // from these values.
+  _fastDriveTp  = w.drive_tp;
+  _fastSettleTp = w.settle_tp;
+  _fastResetTp  = w.reset_tp;
+  _fastFr       = w.fr;
 
   // EOPT 0x07: keep pixel voltage, no discharge scan (reference uses 0x07).
   _writeCommand(0x3F);

@@ -20,6 +20,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 #include "Screen.h"
 #include "log.h"
+#include "resources.h"
 #include "Faces/DefaultFace.h"
 #include "Faces/UwUFace.h"
 #include "Faces/AnalogFace.h"
@@ -34,6 +35,7 @@ static const char *TAG = "Screen";
 // lives on the declaration in Screen.h only (repeating it here would trigger
 // a -Wattributes section conflict).
 bool Screen::_inverted = false;
+bool Screen::_fastWaveWatchface = false;
 
 Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const ScreenInfo &screenInfo, ArduinoNvs *nvs) :
         _display(display), _screenInfo(screenInfo), _nvs(nvs) {
@@ -79,6 +81,20 @@ void Screen::update(bool partial) {
         watchface = 0;
     }
     _faces.at(watchface)->draw(_screenInfo);
+
+    // FastWave watchface test badge: a filled white box with a black "F" at the
+    // top-left, drawn while the fast differential is armed (RTC flag, toggled by
+    // the Prev+Select chord). Custom-font glyphs are drawn at cursor + (xOffset,
+    // yOffset) with a negative yOffset (the "F" of ROBOTO_CONDENSED_BOLD_22 is
+    // 31 px tall with yOffset = -30), so the cursor Y must be ~fontHeight below
+    // the intended top or the glyph is clipped above the screen.
+    if (_fastWaveWatchface) {
+        _display->fillRect(2, 4, 15, 23, GxEPD_BLACK);
+        _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
+        _display->setTextColor(GxEPD_WHITE);
+        _display->setCursor(5, 22); // glyph lands inside the box
+        _display->print("F");
+    }
 
     _display->display(partial);
 }

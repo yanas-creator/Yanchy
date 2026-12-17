@@ -40,12 +40,19 @@ public:
     void toggleInverted();
     bool isInverted() const { return _inverted; }
 
+    // FastWave watchface test: run the watchface through the fast differential
+    // waveform instead of the OTP partial. Kept in RTC memory (survives deep
+    // sleep, no NVS write, resets on power-off); toggled by the Prev+Select chord.
+    bool isFastWaveWatchface() const { return _fastWaveWatchface; }
+    void setFastWaveWatchface(bool on) { _fastWaveWatchface = on; }
+
 private:
     GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *_display;
     std::vector<std::unique_ptr<AbstractFace>> _faces;
     const ScreenInfo &_screenInfo;
     ArduinoNvs *_nvs;
     static RTC_DATA_ATTR bool _inverted; // negative-mode state, kept across deep sleep
+    static RTC_DATA_ATTR bool _fastWaveWatchface; // FastWave watchface test, kept across deep sleep
     bool _invertFullRefresh = false; // a toggle just happened: force one full refresh
 };
 

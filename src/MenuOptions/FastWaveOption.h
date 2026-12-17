@@ -24,16 +24,18 @@ along with Yanchy.  If not, see <https://www.gnu.org/licenses/>.
 #include <cstdint>
 #include <string>
 #include "AbstractOption.h"
+#include "Watchy/Display.h"
+#include <GxEPD2_BW.h>
 
-// FastWave test option — a development tool, not a game. It moves a sprite on
-// the glass with the custom fast differential waveform so ghosting and the
-// frame rate can be observed directly (see TODO.md, "FastWave investigation").
+// FastWave tuning app — a development tool, not a game. A disc at the top is
+// slid left/right (the visual ghosting test); the live waveform parameters are
+// listed below it and tuned with the buttons (see docs/FASTWAVE.md).
 //
-//   Left / Right : move the sprite horizontally
-//   Select       : move up
-//   Left + Right : move down (chord)
-//   Left + Select: white-drive isolation diagnostic (once per press)
-//   Back         : quit
+//   Left / Right      : slide the disc left/right
+//   Select            : vary the highlighted parameter (increment, wraps)
+//   Left + Right      : move the highlight to the next parameter
+//   Left+Right+Select : toggle LUT block order (diagnostic)
+//   Back              : quit
 class FastWaveOption : public AbstractOption {
 public:
     std::string getTitle() override { return "FastWave"; }
@@ -52,6 +54,11 @@ public:
 
     static bool isActive() { return _active; }
     static void setActive(bool a) { _active = a; }
+
+    // Run the FastWave tuning app (disc on top + live parameter list below) on
+    // the given display. Blocks until Back is pressed. Called from Yanchy's
+    // awake loop when this option is active.
+    static void runLoop(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT>& display);
 
 private:
     static bool _active;
