@@ -15,6 +15,7 @@ Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32)
 - **Customization** — Wi-Fi, location, timezone and sleep window are configured from the watch itself through captive portals; no recompilation needed for daily settings.
 - **Low Resource Consumption** — minimal RAM/flash footprint, integer-only math where it matters.
 - **[FastWave](docs/FASTWAVE.md) display engine** — a custom fast-differential e-ink waveform for the SSD1681 panel, with a top-up stage that clears ghost trails. It gives fast, clean partial refreshes so the action games animate smoothly instead of flashing full-screen.
+- **Clock accuracy** — measures the RTC quartz drift against NTP and applies a continuous correction (measurement window tunable 6 h–7 d), keeping time accurate without constant Wi-Fi sync.
 
 ## What's inside
 
@@ -47,6 +48,7 @@ Twelve games playable with a single button: Tetris, Pong, Snake, Breakout, Flapp
 | Category | Options |
 |---|---|
 | Time & date | NTP sync, Moon phase, Sunset/Sunrise, Solar compass, Tide clock |
+| Clock accuracy | RTC drift measurement & correction: Drift (start/end, live countdown), Drift Min (6 h–7 d min duration), Drift Info (measured drift) |
 | Weather | OpenWeatherMap fetch + offline cache (current conditions, 12 h and 4-day forecast) |
 | Health | Step counter graph, Trip meter (speed/distance) |
 | Alarms & timers | Alarm set/clear, Countdown timer with vibration, Cron-style scheduled jobs |
