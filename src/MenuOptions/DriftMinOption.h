@@ -87,7 +87,9 @@ private:
     }
 
     static std::string formatHours(int hours) {
-        char buffer[8];
+        // 16 bytes: enough for "%d" at INT_MIN (11 digits + sign) plus the
+        // unit suffix and the NUL, so snprintf can never truncate.
+        char buffer[16];
         if (hours % 24 == 0) {
             snprintf(buffer, sizeof(buffer), "%dd", hours / 24);
         } else {

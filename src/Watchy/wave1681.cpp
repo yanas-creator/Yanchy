@@ -116,9 +116,9 @@ void wave1681_build(uint8_t *out153, const Wave1681 *w) {
   // selected pixels through the OLD plane instead, so it fires only while a
   // pixel is fresh.
   out153[(uint32_t)bb * 12 + 0] =
-      vs_pack(w->reset_tp ? to_white : WV_VSS, to_black, WV_VSS, WV_VSS);
+      vs_pack(w->reset_tp ? to_white : static_cast<uint8_t>(WV_VSS), to_black, WV_VSS, WV_VSS);
   out153[(uint32_t)bw * 12 + 0] =
-      vs_pack(w->reset_tp ? to_black : WV_VSS, to_white, WV_VSS, WV_VSS);
+      vs_pack(w->reset_tp ? to_black : static_cast<uint8_t>(WV_VSS), to_white, WV_VSS, WV_VSS);
 
   // [TPA, TPB, SRAB, TPC, TPD, SRCD, RP], repeats are n+1 (0 = once).
   uint8_t *g = out153 + WV_TP_BASE;
