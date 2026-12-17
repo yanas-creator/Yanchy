@@ -14,7 +14,7 @@ Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32)
 - **Simple UI** — one button-driven menu (Prev / Select / Next / Back) with an e-ink face that stays readable at a glance.
 - **Customization** — Wi-Fi, location, timezone and sleep window are configured from the watch itself through captive portals; no recompilation needed for daily settings.
 - **Low Resource Consumption** — minimal RAM/flash footprint, integer-only math where it matters.
-- **FastWave display engine** — a custom fast-differential e-ink waveform for the SSD1681 panel, with a top-up stage that clears ghost trails. It gives fast, clean partial refreshes so the action games animate smoothly instead of flashing full-screen.
+- **[FastWave](docs/FASTWAVE.md) display engine** — a custom fast-differential e-ink waveform for the SSD1681 panel, with a top-up stage that clears ghost trails. It gives fast, clean partial refreshes so the action games animate smoothly instead of flashing full-screen.
 
 ## What's inside
 
@@ -132,6 +132,7 @@ Most settings (Wi-Fi credentials, GPS location, timezone, sleep window, OpenWeat
 - [Adding a menu option](docs/Adding_option.md)
 - [Resources & naming conventions](docs/Resources.md)
 - [Features in detail](docs/Features.md)
+- [FastWave](docs/FASTWAVE.md) — the fast-differential e-ink waveform and its test tool
 
 ## Contributing
 
