@@ -79,7 +79,7 @@ FEATURE_COUNT=${#FEATURE_NAMES[@]}
 
 # Feature dependencies "CHILD:PARENT": when PARENT is disabled, CHILD is
 # forced off too (a child cannot run without its parent).
-DEPENDENCIES=("CRON_METEO:CRONJOBS")
+DEPENDENCIES=("CRON_METEO:CRONJOBS" "CRON_METEO:METEO")
 
 OFF=()
 for ((_i = 0; _i < FEATURE_COUNT; _i++)); do OFF[_i]=0; done
