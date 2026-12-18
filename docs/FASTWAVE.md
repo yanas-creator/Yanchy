@@ -334,6 +334,11 @@ rely on this global flag (section 9), so it is **sticky across game exits**.
   if the flag is ON it calls `loadFastWaveform()` + `resetTopUp()` + sets
   `fastDiffEnabled`/`topupBb`/`topupWw`/`fastTopUpEnabled`; if OFF it sets
   `fastDiffEnabled = false`. The game loops rely on this (no per-loop arming).
+- **Default OFF behavior (intentional)**: with the flag OFF, games run on the OTP
+  partial waveform (~458 ms/move); toggling ON switches every update to FastWave
+  (~120–152 ms). The OFF default is deliberate — it lets you toggle to **demonstrate
+  the FastWave gain** side by side (this is the intended v1.38.0 behavior, not a
+  regression).
 - **EXT1 latch fix**: the EXT1 status register is read-to-clear, so the wake bits are
   latched once early in `setup()` (`_ext1StatusEarly`) and reused in `handleWakeUp` —
   this fixes the "first press does nothing" bug on the chord.
