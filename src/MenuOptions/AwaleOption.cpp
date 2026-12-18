@@ -422,12 +422,12 @@ void AwaleOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint1
 void AwaleOption::drawGame(Adafruit_GFX *display) {
     char buf[40];
 
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
     display->setTextWrap(false);
 
     // --- Top banner ---
-    display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
-    display->setTextColor(GxEPD_WHITE);
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, themeFg());
+    display->setTextColor(themeBg());
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     display->setCursor(6, 15);
     display->print("AWALE");
@@ -441,17 +441,17 @@ void AwaleOption::drawGame(Adafruit_GFX *display) {
     display->setCursor(SCREEN_W - static_cast<int16_t>(tw) - 6, 14);
     display->print(buf);
 
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(themeFg());
 
     // --- Cursor (during play) ---
     if (_state == ST_PLAYING) {
         const int16_t cx = static_cast<int16_t>(COL_X0 + _cursor * COL_DX);
-        display->fillTriangle(cx - 7, 162, cx + 7, 162, cx, 150, GxEPD_BLACK);
+        display->fillTriangle(cx - 7, 162, cx + 7, 162, cx, 150, themeFg());
     }
 
     // --- Stores: watch on the left, player on the right ---
-    display->drawRoundRect(STORE_X_W, STORE_Y, STORE_W, STORE_H, 8, GxEPD_BLACK);
-    display->drawRoundRect(STORE_X_H, STORE_Y, STORE_W, STORE_H, 8, GxEPD_BLACK);
+    display->drawRoundRect(STORE_X_W, STORE_Y, STORE_W, STORE_H, 8, themeFg());
+    display->drawRoundRect(STORE_X_H, STORE_Y, STORE_W, STORE_H, 8, themeFg());
 
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(_pits[WATCH_STORE]));
@@ -470,19 +470,19 @@ void AwaleOption::drawGame(Adafruit_GFX *display) {
     for (int c = 0; c < PITS; c++) {
         const int16_t cx = static_cast<int16_t>(COL_X0 + c * COL_DX);
 
-        display->drawCircle(cx, WATCH_CY, PIT_R, GxEPD_BLACK);
+        display->drawCircle(cx, WATCH_CY, PIT_R, themeFg());
         snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(_pits[12 - c]));
         printCentered(display, buf, cx, WATCH_CY + 5);
 
-        display->drawCircle(cx, HUMAN_CY, PIT_R, GxEPD_BLACK);
+        display->drawCircle(cx, HUMAN_CY, PIT_R, themeFg());
         snprintf(buf, sizeof(buf), "%u", static_cast<unsigned>(_pits[c]));
         printCentered(display, buf, cx, HUMAN_CY + 5);
     }
 
     // --- Game-over dialog, centered on the screen (drawn last, on top) ---
     if (_state != ST_PLAYING) {
-        display->fillRect(DIALOG_X, DIALOG_Y, DIALOG_W, DIALOG_H, GxEPD_WHITE);
-        display->drawRect(DIALOG_X, DIALOG_Y, DIALOG_W, DIALOG_H, GxEPD_BLACK);
+        display->fillRect(DIALOG_X, DIALOG_Y, DIALOG_W, DIALOG_H, themeBg());
+        display->drawRect(DIALOG_X, DIALOG_Y, DIALOG_W, DIALOG_H, themeFg());
         display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
         const char *msg = (_state == ST_HUMAN_WON) ? "YOU WIN !"
                         : (_state == ST_WATCH_WON) ? "YOU LOSE"

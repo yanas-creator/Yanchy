@@ -536,15 +536,15 @@ void BreakoutOption::drawGame(Adafruit_GFX *display) {
     char buf[24];
     // GREY bricks dither through a GreyStyle wrapper (checkerboard -> grey).
     GreyStyle styled(static_cast<GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT>*>(display));
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
 
     // Border
     display->drawRect(COURT_LEFT - 1, COURT_TOP - 1,
                       COURT_RIGHT - COURT_LEFT + 2,
-                      COURT_BOTTOM - COURT_TOP + 2, GxEPD_BLACK);
+                      COURT_BOTTOM - COURT_TOP + 2, themeFg());
 
     // Score / lives
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(themeFg());
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
     snprintf(buf, sizeof(buf), "S:%u", _score);
     display->setCursor(COURT_LEFT, 12);
@@ -563,7 +563,7 @@ void BreakoutOption::drawGame(Adafruit_GFX *display) {
             const bool tough   = (_brickTough[r]   & (1u << c)) != 0;
             const bool damaged = (_brickDamaged[r] & (1u << c)) != 0;
             if (!tough) {
-                display->fillRect(x, y, BRICK_W, BRICK_H, GxEPD_BLACK); // normal: solid
+                display->fillRect(x, y, BRICK_W, BRICK_H, themeFg()); // normal: solid
             } else {
                 drawToughBrick(&styled, x, y, damaged); // grey: dithered, 2 hits
             }
@@ -572,18 +572,18 @@ void BreakoutOption::drawGame(Adafruit_GFX *display) {
 
     // Paddle (width grows when elongated)
     const int phalf = paddleHalf();
-    display->fillRect(_paddleX - phalf, PADDLE_Y, phalf * 2, PADDLE_H, GxEPD_BLACK);
+    display->fillRect(_paddleX - phalf, PADDLE_Y, phalf * 2, PADDLE_H, themeFg());
 
     // Balls (multi-ball)
     for (int b = 0; b < _ballCount; b++) {
         display->fillRect(_ballX[b] - BALL_HALF, _ballY[b] - BALL_HALF,
-                          BALL_SIZE, BALL_SIZE, GxEPD_BLACK);
+                          BALL_SIZE, BALL_SIZE, themeFg());
     }
 
     // Bullets (continuous fire)
     for (int i = 0; i < MAX_BULLETS; i++) {
         if (_bulletAlive[i]) {
-            display->fillRect(_bulletX[i] - 1, _bulletY[i] - 3, 3, 6, GxEPD_BLACK);
+            display->fillRect(_bulletX[i] - 1, _bulletY[i] - 3, 3, 6, themeFg());
         }
     }
 
@@ -615,8 +615,8 @@ void BreakoutOption::drawGame(Adafruit_GFX *display) {
         constexpr int bh = 56;
         const int bx = (SCREEN_W - bw) / 2;
         const int by = (SCREEN_H - bh) / 2;
-        display->fillRect(bx, by, bw, bh, GxEPD_WHITE);
-        display->drawRect(bx, by, bw, bh, GxEPD_BLACK);
+        display->fillRect(bx, by, bw, bh, themeBg());
+        display->drawRect(bx, by, bw, bh, themeFg());
         display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
         printCentered(display, _won ? "YOU WIN!" : "GAME OVER", SCREEN_W / 2, by + 22);
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
@@ -629,16 +629,16 @@ void BreakoutOption::drawGame(Adafruit_GFX *display) {
 void BreakoutOption::drawPickup(Adafruit_GFX *display, int16_t x, int16_t y, PowerUp type) {
     switch (type) {
         case PU_WIDE:
-            display->fillRect(x - 6, y - 3, 12, 6, GxEPD_BLACK); // rectangle
+            display->fillRect(x - 6, y - 3, 12, 6, themeFg()); // rectangle
             break;
         case PU_FIRE:
-            display->fillTriangle(x, y - 5, x - 5, y + 4, x + 5, y + 4, GxEPD_BLACK); // triangle
+            display->fillTriangle(x, y - 5, x - 5, y + 4, x + 5, y + 4, themeFg()); // triangle
             break;
         case PU_MULTI:
-            display->fillCircle(x, y, 5, GxEPD_BLACK); // circle
+            display->fillCircle(x, y, 5, themeFg()); // circle
             break;
         default:
-            display->fillCircle(x, y, 4, GxEPD_BLACK);
+            display->fillCircle(x, y, 4, themeFg());
             break;
     }
 }
@@ -658,10 +658,10 @@ void BreakoutOption::drawToughBrick(Adafruit_GFX *display, int x, int y, bool da
             int y2 = y + d + 1;
             int y3 = y + h - 1 - d; // diag BL->TR
             int y4 = y + h - 2 - d;
-            if (y1 >= y && y1 < y + h) display->drawPixel(x + i, y1, GxEPD_BLACK);
-            if (y2 >= y && y2 < y + h) display->drawPixel(x + i, y2, GxEPD_BLACK);
-            if (y3 >= y && y3 < y + h) display->drawPixel(x + i, y3, GxEPD_BLACK);
-            if (y4 >= y && y4 < y + h) display->drawPixel(x + i, y4, GxEPD_BLACK);
+            if (y1 >= y && y1 < y + h) display->drawPixel(x + i, y1, themeFg());
+            if (y2 >= y && y2 < y + h) display->drawPixel(x + i, y2, themeFg());
+            if (y3 >= y && y3 < y + h) display->drawPixel(x + i, y3, themeFg());
+            if (y4 >= y && y4 < y + h) display->drawPixel(x + i, y4, themeFg());
         }
     }
 }

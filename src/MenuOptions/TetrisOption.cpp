@@ -64,7 +64,7 @@ namespace {
     }
 
 
-    inline void drawBlock(Adafruit_GFX *d, int px, int py, uint16_t color = GxEPD_BLACK) {
+    inline void drawBlock(Adafruit_GFX *d, int px, int py, uint16_t color = themeFg()) {
         d->fillRect(px, py, CELL - 1, CELL - 1, color);   // 1 px gap between blocks
     }
 
@@ -349,20 +349,20 @@ void TetrisOption::drawGame(Adafruit_GFX *display) {
     char buf[24];
 
     // Global white background (grid)
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
 
     // --- Right panel: black background ---
-    display->fillRect(PANEL_X - 6, 0, 200 - (PANEL_X - 6), 200, GxEPD_BLACK);
+    display->fillRect(PANEL_X - 6, 0, 200 - (PANEL_X - 6), 200, themeFg());
 
     // --- Grid (white background, black border) ---
-    display->drawRect(GRID_X - 2, GRID_Y - 2, GRID_W * CELL + 3, GRID_H * CELL + 3, GxEPD_BLACK);
+    display->drawRect(GRID_X - 2, GRID_Y - 2, GRID_W * CELL + 3, GRID_H * CELL + 3, themeFg());
 
     // Already-placed blocks (black)
     for (int r = 0; r < GRID_H; r++) {
         if (_rows[r] == 0) continue;
         for (int c = 0; c < GRID_W; c++) {
             if (_rows[r] & (1u << c))
-                drawBlock(display, GRID_X + c * CELL, GRID_Y + r * CELL, GxEPD_BLACK);
+                drawBlock(display, GRID_X + c * CELL, GRID_Y + r * CELL, themeFg());
         }
     }
 
@@ -373,13 +373,13 @@ void TetrisOption::drawGame(Adafruit_GFX *display) {
                 if (!shapeCell(_cur, _rot, r, c)) continue;
                 const int gy = _py + r;
                 if (gy < 0) continue;
-                drawBlock(display, GRID_X + (_px + c) * CELL, GRID_Y + gy * CELL, GxEPD_BLACK);
+                drawBlock(display, GRID_X + (_px + c) * CELL, GRID_Y + gy * CELL, themeFg());
             }
         }
     }
 
     // --- Right panel text (white on black) ---
-    display->setTextColor(GxEPD_WHITE);
+    display->setTextColor(themeBg());
     display->setTextWrap(false);
 
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
@@ -409,7 +409,7 @@ void TetrisOption::drawGame(Adafruit_GFX *display) {
     for (int r = 0; r < 4; r++) {
         for (int c = 0; c < 4; c++) {
             if (shapeCell(_next, 0, r, c))
-                drawBlock(display, PANEL_X + c * CELL, 152 + r * CELL, GxEPD_WHITE);
+                drawBlock(display, PANEL_X + c * CELL, 152 + r * CELL, themeBg());
         }
     }
 
@@ -423,9 +423,9 @@ void TetrisOption::drawGame(Adafruit_GFX *display) {
         const int by = (SCREEN_H - bh) / 2;
         const int cx = SCREEN_W / 2;
 
-        display->fillRect(bx, by, bw, bh, GxEPD_WHITE);
-        display->drawRect(bx, by, bw, bh, GxEPD_BLACK);
-        display->setTextColor(GxEPD_BLACK);
+        display->fillRect(bx, by, bw, bh, themeBg());
+        display->drawRect(bx, by, bw, bh, themeFg());
+        display->setTextColor(themeFg());
         display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
         printCentered(display, "GAME OVER", cx, by + 22);
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);

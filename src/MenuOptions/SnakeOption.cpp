@@ -271,10 +271,10 @@ void SnakeOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint1
 
 void SnakeOption::drawGame(Adafruit_GFX *display) {
     char buf[24];
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
 
     // Score
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(themeFg());
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
     snprintf(buf, sizeof(buf), "S:%u", _score);
     display->setCursor(4, 12);
@@ -282,7 +282,7 @@ void SnakeOption::drawGame(Adafruit_GFX *display) {
 
     // Frame
     display->drawRect(ORIGIN_X - 1, ORIGIN_Y - 1,
-                      GRID * CELL + 2, GRID * CELL + 2, GxEPD_BLACK);
+                      GRID * CELL + 2, GRID * CELL + 2, themeFg());
 
     // Body
     for (uint16_t i = 0; i < _len; i++) {
@@ -292,9 +292,9 @@ void SnakeOption::drawGame(Adafruit_GFX *display) {
         const int px = ORIGIN_X + x * CELL;
         const int py = ORIGIN_Y + y * CELL;
         if (i == 0) {
-            display->fillRect(px + 1, py + 1, CELL - 2, CELL - 2, GxEPD_BLACK);
+            display->fillRect(px + 1, py + 1, CELL - 2, CELL - 2, themeFg());
         } else {
-            display->fillRect(px + 2, py + 2, CELL - 4, CELL - 4, GxEPD_BLACK);
+            display->fillRect(px + 2, py + 2, CELL - 4, CELL - 4, themeFg());
         }
     }
 
@@ -304,9 +304,9 @@ void SnakeOption::drawGame(Adafruit_GFX *display) {
         unpack(_food, fx, fy);
         const int px = ORIGIN_X + fx * CELL;
         const int py = ORIGIN_Y + fy * CELL;
-        display->drawRect(px + 2, py + 2, CELL - 4, CELL - 4, GxEPD_BLACK);
-        display->drawLine(px + 2, py + 2, px + CELL - 3, py + CELL - 3, GxEPD_BLACK);
-        display->drawLine(px + CELL - 3, py + 2, px + 2, py + CELL - 3, GxEPD_BLACK);
+        display->drawRect(px + 2, py + 2, CELL - 4, CELL - 4, themeFg());
+        display->drawLine(px + 2, py + 2, px + CELL - 3, py + CELL - 3, themeFg());
+        display->drawLine(px + CELL - 3, py + 2, px + 2, py + CELL - 3, themeFg());
     }
 
     if (_waiting && !_over) {
@@ -319,8 +319,8 @@ void SnakeOption::drawGame(Adafruit_GFX *display) {
         constexpr int bh = 56;
         const int bx = (SCREEN_W - bw) / 2;
         const int by = (SCREEN_H - bh) / 2;
-        display->fillRect(bx, by, bw, bh, GxEPD_WHITE);
-        display->drawRect(bx, by, bw, bh, GxEPD_BLACK);
+        display->fillRect(bx, by, bw, bh, themeBg());
+        display->drawRect(bx, by, bw, bh, themeFg());
         display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
         printCentered(display, "GAME OVER", SCREEN_W / 2, by + 22);
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);

@@ -482,25 +482,25 @@ void BlackjackOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, u
 static void drawSuitSymbol(Adafruit_GFX *d, int16_t cx, int16_t cy, int suit) {
     switch (suit) {
         case 0: // Clubs: three circles + stem
-            d->fillCircle(cx,     cy - 3, 2, GxEPD_BLACK);
-            d->fillCircle(cx - 3, cy + 1, 2, GxEPD_BLACK);
-            d->fillCircle(cx + 3, cy + 1, 2, GxEPD_BLACK);
-            d->fillRect(cx - 1, cy + 1, 2, 4, GxEPD_BLACK);
+            d->fillCircle(cx,     cy - 3, 2, themeFg());
+            d->fillCircle(cx - 3, cy + 1, 2, themeFg());
+            d->fillCircle(cx + 3, cy + 1, 2, themeFg());
+            d->fillRect(cx - 1, cy + 1, 2, 4, themeFg());
             break;
         case 1: // Diamonds: rhombus
-            d->fillTriangle(cx, cy - 5, cx - 4, cy, cx + 4, cy, GxEPD_BLACK);
-            d->fillTriangle(cx, cy + 5, cx - 4, cy, cx + 4, cy, GxEPD_BLACK);
+            d->fillTriangle(cx, cy - 5, cx - 4, cy, cx + 4, cy, themeFg());
+            d->fillTriangle(cx, cy + 5, cx - 4, cy, cx + 4, cy, themeFg());
             break;
         case 2: // Hearts: two circles + triangle
-            d->fillCircle(cx - 2, cy - 2, 2, GxEPD_BLACK);
-            d->fillCircle(cx + 2, cy - 2, 2, GxEPD_BLACK);
-            d->fillTriangle(cx - 4, cy - 1, cx + 4, cy - 1, cx, cy + 5, GxEPD_BLACK);
+            d->fillCircle(cx - 2, cy - 2, 2, themeFg());
+            d->fillCircle(cx + 2, cy - 2, 2, themeFg());
+            d->fillTriangle(cx - 4, cy - 1, cx + 4, cy - 1, cx, cy + 5, themeFg());
             break;
         case 3: // Spades: triangle + stem + two base dots
-            d->fillTriangle(cx, cy - 5, cx - 4, cy + 2, cx + 4, cy + 2, GxEPD_BLACK);
-            d->fillRect(cx - 1, cy + 2, 2, 3, GxEPD_BLACK);
-            d->fillCircle(cx - 2, cy + 4, 1, GxEPD_BLACK);
-            d->fillCircle(cx + 2, cy + 4, 1, GxEPD_BLACK);
+            d->fillTriangle(cx, cy - 5, cx - 4, cy + 2, cx + 4, cy + 2, themeFg());
+            d->fillRect(cx - 1, cy + 2, 2, 3, themeFg());
+            d->fillCircle(cx - 2, cy + 4, 1, themeFg());
+            d->fillCircle(cx + 2, cy + 4, 1, themeFg());
             break;
         default:
             break;
@@ -511,13 +511,13 @@ static void drawSuitSymbol(Adafruit_GFX *d, int16_t cx, int16_t cy, int suit) {
 static void drawCardBox(Adafruit_GFX *d, int16_t x, int16_t y, uint8_t card) {
     constexpr int CW = 30;
     constexpr int CH = 44;
-    d->fillRect(x, y, CW, CH, GxEPD_WHITE);
-    d->drawRect(x, y, CW, CH, GxEPD_BLACK);
+    d->fillRect(x, y, CW, CH, themeBg());
+    d->drawRect(x, y, CW, CH, themeFg());
 
     char label[3];
     BlackjackOption::cardLabel(card, label, sizeof(label));
     d->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
-    d->setTextColor(GxEPD_BLACK);
+    d->setTextColor(themeFg());
     d->setCursor(static_cast<int16_t>(x + 5), static_cast<int16_t>(y + 22));
     d->print(label[0]);
 
@@ -528,12 +528,12 @@ static void drawCardBox(Adafruit_GFX *d, int16_t x, int16_t y, uint8_t card) {
 void BlackjackOption::drawGame(Adafruit_GFX *display) {
     char buf[40];
 
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
     display->setTextWrap(false);
 
     // --- Top banner ---
-    display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
-    display->setTextColor(GxEPD_WHITE);
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, themeFg());
+    display->setTextColor(themeBg());
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_8);
     display->setCursor(6, 15);
     display->print("BLACKJACK");
@@ -547,7 +547,7 @@ void BlackjackOption::drawGame(Adafruit_GFX *display) {
     display->setCursor(SCREEN_W - static_cast<int16_t>(tw) - 6, 14);
     display->print(buf);
 
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(themeFg());
 
     // --- Dealer hand (top) ---
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_8);
@@ -601,16 +601,16 @@ void BlackjackOption::drawGame(Adafruit_GFX *display) {
             uint16_t w, h;
             display->getTextBounds(name, 0, 0, &tx1, &ty1, &w, &h);
             if (sel) {
-                display->fillRect(ax - 2, ay - 14, w + 6, h + 6, GxEPD_BLACK);
-                display->setTextColor(GxEPD_WHITE);
+                display->fillRect(ax - 2, ay - 14, w + 6, h + 6, themeFg());
+                display->setTextColor(themeBg());
             } else {
-                display->setTextColor(GxEPD_BLACK);
+                display->setTextColor(themeFg());
             }
             display->setCursor(ax, ay);
             display->print(name);
             ax += static_cast<int16_t>(w) + 8;
         }
-        display->setTextColor(GxEPD_BLACK);
+        display->setTextColor(themeFg());
 
         // Bet (left) and bank (right) on the same line.
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);

@@ -234,12 +234,12 @@ void LightsOutOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, u
 void LightsOutOption::drawGame(Adafruit_GFX *display) {
     char buf[32];
 
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
     display->setTextWrap(false);
 
     // --- Top banner ---
-    display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
-    display->setTextColor(GxEPD_WHITE);
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, themeFg());
+    display->setTextColor(themeBg());
 
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     display->setCursor(6, 15);
@@ -264,19 +264,19 @@ void LightsOutOption::drawGame(Adafruit_GFX *display) {
             const bool isCursor = (!_won && idx == _cursor);
 
             if (lit) {
-                display->fillRoundRect(cx + 2, cy + 2, CELL - 4, CELL - 4, 4, GxEPD_BLACK);
+                display->fillRoundRect(cx + 2, cy + 2, CELL - 4, CELL - 4, 4, themeFg());
                 // "bulb": small white disc at the center
-                display->fillCircle(cx + CELL / 2, cy + CELL / 2, 4, GxEPD_WHITE);
+                display->fillCircle(cx + CELL / 2, cy + CELL / 2, 4, themeBg());
             } else {
-                display->drawRoundRect(cx + 3, cy + 3, CELL - 6, CELL - 6, 4, GxEPD_BLACK);
+                display->drawRoundRect(cx + 3, cy + 3, CELL - 6, CELL - 6, 4, themeFg());
             }
 
             if (isCursor) {
                 if (lit) {
-                    display->drawRoundRect(cx + 5, cy + 5, CELL - 10, CELL - 10, 3, GxEPD_WHITE);
+                    display->drawRoundRect(cx + 5, cy + 5, CELL - 10, CELL - 10, 3, themeBg());
                 } else {
-                    display->drawRoundRect(cx + 1, cy + 1, CELL - 2, CELL - 2, 5, GxEPD_BLACK);
-                    display->drawRoundRect(cx + 5, cy + 5, CELL - 10, CELL - 10, 3, GxEPD_BLACK);
+                    display->drawRoundRect(cx + 1, cy + 1, CELL - 2, CELL - 2, 5, themeFg());
+                    display->drawRoundRect(cx + 5, cy + 5, CELL - 10, CELL - 10, 3, themeFg());
                 }
             }
         }
@@ -290,10 +290,10 @@ void LightsOutOption::drawGame(Adafruit_GFX *display) {
         const int by = (SCREEN_W - bh) / 2;
         const int cx = SCREEN_W / 2;
 
-        display->fillRect(bx, by, bw, bh, GxEPD_WHITE);
-        display->drawRect(bx, by, bw, bh, GxEPD_BLACK);
-        display->drawRect(bx + 1, by + 1, bw - 2, bh - 2, GxEPD_BLACK);
-        display->setTextColor(GxEPD_BLACK);
+        display->fillRect(bx, by, bw, bh, themeBg());
+        display->drawRect(bx, by, bw, bh, themeFg());
+        display->drawRect(bx + 1, by + 1, bw - 2, bh - 2, themeFg());
+        display->setTextColor(themeFg());
         display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
         printCentered(display, "ALL OFF !", cx, by + 22);
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);

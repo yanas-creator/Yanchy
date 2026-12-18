@@ -301,12 +301,12 @@ void Game2048Option::drawGame(Adafruit_GFX *display) {
     loadBest();
     char buf[24];
 
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
     display->setTextWrap(false);
 
     // --- Top banner (black background, white text) ---
-    display->fillRect(0, 0, SCREEN_W, 21, GxEPD_BLACK);
-    display->setTextColor(GxEPD_WHITE);
+    display->fillRect(0, 0, SCREEN_W, 21, themeFg());
+    display->setTextColor(themeBg());
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     display->setCursor(6, 15);
     display->print("2048");
@@ -321,7 +321,7 @@ void Game2048Option::drawGame(Adafruit_GFX *display) {
     display->print(buf);
 
     // --- 4x4 grid frame ---
-    display->drawRect(BOARD_X, BOARD_Y, BOARD_W, BOARD_W, GxEPD_BLACK);
+    display->drawRect(BOARD_X, BOARD_Y, BOARD_W, BOARD_W, themeFg());
 
     for (int r = 0; r < GRID_SIZE; r++) {
         for (int c = 0; c < GRID_SIZE; c++) {
@@ -331,21 +331,21 @@ void Game2048Option::drawGame(Adafruit_GFX *display) {
 
             if (val == 0) {
                 // Empty cell: subtle center dot
-                display->drawPixel(cx + CELL_SIZE / 2, cy + CELL_SIZE / 2, GxEPD_BLACK);
+                display->drawPixel(cx + CELL_SIZE / 2, cy + CELL_SIZE / 2, themeFg());
                 continue;
             }
 
             // Tiles >= 128 on inverted black background for better visual contrast
             const bool inverted = (val >= 128);
             if (inverted) {
-                display->fillRoundRect(cx, cy, CELL_SIZE, CELL_SIZE, 3, GxEPD_BLACK);
-                display->setTextColor(GxEPD_WHITE);
+                display->fillRoundRect(cx, cy, CELL_SIZE, CELL_SIZE, 3, themeFg());
+                display->setTextColor(themeBg());
             } else {
-                display->drawRoundRect(cx, cy, CELL_SIZE, CELL_SIZE, 3, GxEPD_BLACK);
+                display->drawRoundRect(cx, cy, CELL_SIZE, CELL_SIZE, 3, themeFg());
                 if (val >= 16) {
-                    display->drawRoundRect(cx + 1, cy + 1, CELL_SIZE - 2, CELL_SIZE - 2, 2, GxEPD_BLACK);
+                    display->drawRoundRect(cx + 1, cy + 1, CELL_SIZE - 2, CELL_SIZE - 2, 2, themeFg());
                 }
-                display->setTextColor(GxEPD_BLACK);
+                display->setTextColor(themeFg());
             }
 
             snprintf(buf, sizeof(buf), "%u", val);
@@ -368,9 +368,9 @@ void Game2048Option::drawGame(Adafruit_GFX *display) {
         const int by = (SCREEN_H - bh) / 2;
         const int cx = SCREEN_W / 2;
 
-        display->fillRect(bx, by, bw, bh, GxEPD_WHITE);
-        display->drawRect(bx, by, bw, bh, GxEPD_BLACK);
-        display->setTextColor(GxEPD_BLACK);
+        display->fillRect(bx, by, bw, bh, themeBg());
+        display->drawRect(bx, by, bw, bh, themeFg());
+        display->setTextColor(themeFg());
         display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
         printCentered(display, _won ? "2048 ! GAME OVER" : "GAME OVER", cx, by + 22);
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);

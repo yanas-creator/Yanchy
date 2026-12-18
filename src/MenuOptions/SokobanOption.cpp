@@ -427,7 +427,7 @@ void SokobanOption::drawPlayer(Adafruit_GFX *display, int16_t mx, int16_t my, in
     const int y0 = my - size / 2;
 
     // White halo so the figure stays readable on goal cells
-    display->fillRect(x0, y0, size, size, GxEPD_WHITE);
+    display->fillRect(x0, y0, size, size, themeBg());
 
     // Facing direction + pushing pose from the most recent move (dir | pushed<<2).
     uint8_t dir = DIR_DOWN; // default: facing the viewer
@@ -441,7 +441,7 @@ void SokobanOption::drawPlayer(Adafruit_GFX *display, int16_t mx, int16_t my, in
         const uint16_t row = kWorkerSprites[dir][pushed][r];
         for (int c = 0; c < 16; c++) {
             if (row & (0x8000 >> c)) {
-                display->fillRect(x0 + c * s, y0 + r * s, s, s, GxEPD_BLACK);
+                display->fillRect(x0 + c * s, y0 + r * s, s, s, themeFg());
             }
         }
     }
@@ -450,12 +450,12 @@ void SokobanOption::drawPlayer(Adafruit_GFX *display, int16_t mx, int16_t my, in
 void SokobanOption::drawGame(Adafruit_GFX *display) {
     char buf[32];
 
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
     display->setTextWrap(false);
 
     // --- Top banner (black background, white text) ---
-    display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
-    display->setTextColor(GxEPD_WHITE);
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, themeFg());
+    display->setTextColor(themeBg());
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     display->setCursor(6, 15);
     snprintf(buf, sizeof(buf), "SOKOBAN %d/%d", static_cast<int>(_level) + 1, SOKOBAN_LEVEL_COUNT);
@@ -493,11 +493,11 @@ void SokobanOption::drawGame(Adafruit_GFX *display) {
 
             if (cell & CELL_WALL) {
                 if (wallVisible(r, c)) {
-                    display->fillRect(cx, cy, cs, cs, GxEPD_BLACK);
+                    display->fillRect(cx, cy, cs, cs, themeFg());
                     // small white mortar line for a "brick" effect
-                    display->drawFastHLine(cx + 1, my, cs - 2, GxEPD_WHITE);
-                    display->drawPixel(mx, cy + 1, GxEPD_WHITE);
-                    display->drawPixel(cx + cs / 4, my + cs / 4, GxEPD_WHITE);
+                    display->drawFastHLine(cx + 1, my, cs - 2, themeBg());
+                    display->drawPixel(mx, cy + 1, themeBg());
+                    display->drawPixel(cx + cs / 4, my + cs / 4, themeBg());
                 }
                 continue;
             }
@@ -508,22 +508,22 @@ void SokobanOption::drawGame(Adafruit_GFX *display) {
             if (box) {
                 if (goal) {
                     // Box on a goal: filled, white cross
-                    display->fillRect(cx + 1, cy + 1, cs - 2, cs - 2, GxEPD_BLACK);
-                    display->drawLine(cx + 3, cy + 3, cx + cs - 4, cy + cs - 4, GxEPD_WHITE);
-                    display->drawLine(cx + cs - 4, cy + 3, cx + 3, cy + cs - 4, GxEPD_WHITE);
+                    display->fillRect(cx + 1, cy + 1, cs - 2, cs - 2, themeFg());
+                    display->drawLine(cx + 3, cy + 3, cx + cs - 4, cy + cs - 4, themeBg());
+                    display->drawLine(cx + cs - 4, cy + 3, cx + 3, cy + cs - 4, themeBg());
                 } else {
                     // Box: double frame and black cross
-                    display->drawRect(cx + 1, cy + 1, cs - 2, cs - 2, GxEPD_BLACK);
-                    display->drawRect(cx + 2, cy + 2, cs - 4, cs - 4, GxEPD_BLACK);
-                    display->drawLine(cx + 3, cy + 3, cx + cs - 4, cy + cs - 4, GxEPD_BLACK);
-                    display->drawLine(cx + cs - 4, cy + 3, cx + 3, cy + cs - 4, GxEPD_BLACK);
+                    display->drawRect(cx + 1, cy + 1, cs - 2, cs - 2, themeFg());
+                    display->drawRect(cx + 2, cy + 2, cs - 4, cs - 4, themeFg());
+                    display->drawLine(cx + 3, cy + 3, cx + cs - 4, cy + cs - 4, themeFg());
+                    display->drawLine(cx + cs - 4, cy + 3, cx + 3, cy + cs - 4, themeFg());
                 }
             } else if (goal) {
                 // Goal: small diamond / dot
                 const int rad = cs / 5 < 2 ? 2 : cs / 5;
-                display->fillCircle(mx, my, rad, GxEPD_BLACK);
-                display->fillCircle(mx, my, rad - 1 > 0 ? rad - 1 : 0, GxEPD_WHITE);
-                display->drawPixel(mx, my, GxEPD_BLACK);
+                display->fillCircle(mx, my, rad, themeFg());
+                display->fillCircle(mx, my, rad - 1 > 0 ? rad - 1 : 0, themeBg());
+                display->drawPixel(mx, my, themeFg());
             }
         }
     }
@@ -544,10 +544,10 @@ void SokobanOption::drawGame(Adafruit_GFX *display) {
         const int cx = SCREEN_W / 2;
         const bool last = (static_cast<int>(_level) + 1 >= SOKOBAN_LEVEL_COUNT);
 
-        display->fillRect(bx, by, bw, bh, GxEPD_WHITE);
-        display->drawRect(bx, by, bw, bh, GxEPD_BLACK);
-        display->drawRect(bx + 1, by + 1, bw - 2, bh - 2, GxEPD_BLACK);
-        display->setTextColor(GxEPD_BLACK);
+        display->fillRect(bx, by, bw, bh, themeBg());
+        display->drawRect(bx, by, bw, bh, themeFg());
+        display->drawRect(bx + 1, by + 1, bw - 2, bh - 2, themeFg());
+        display->setTextColor(themeFg());
         display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
         printCentered(display, last ? "ALL SOLVED !" : "SOLVED !", cx, by + 22);
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);

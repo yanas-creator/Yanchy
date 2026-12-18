@@ -385,12 +385,12 @@ void MinesweeperOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y,
 void MinesweeperOption::drawGame(Adafruit_GFX *display) {
     char buf[32];
 
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
     display->setTextWrap(false);
 
     // --- Top banner ---
-    display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
-    display->setTextColor(GxEPD_WHITE);
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, themeFg());
+    display->setTextColor(themeBg());
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     display->setCursor(6, 15);
     display->print(_state == ST_WON ? "YOU WIN !" : (_state == ST_LOST ? "BOOM !" : "MINES"));
@@ -408,7 +408,7 @@ void MinesweeperOption::drawGame(Adafruit_GFX *display) {
     display->print(buf);
 
     // --- Board ---
-    display->drawRect(BOARD_X - 1, BOARD_Y - 1, BOARD_W + 2, BOARD_H + 2, GxEPD_BLACK);
+    display->drawRect(BOARD_X - 1, BOARD_Y - 1, BOARD_W + 2, BOARD_H + 2, themeFg());
 
     for (int r = 0; r < H; r++) {
         for (int c = 0; c < W; c++) {
@@ -424,31 +424,31 @@ void MinesweeperOption::drawGame(Adafruit_GFX *display) {
 
             if (open && mine) {
                 // Triggered mine: black cell, white mine
-                display->fillRect(cx + 1, cy + 1, CELL - 2, CELL - 2, GxEPD_BLACK);
-                drawMine(display, cx + CELL / 2, cy + CELL / 2, GxEPD_WHITE);
+                display->fillRect(cx + 1, cy + 1, CELL - 2, CELL - 2, themeFg());
+                drawMine(display, cx + CELL / 2, cy + CELL / 2, themeBg());
             } else if (open) {
                 const int n = cell >> 4;
                 if (n > 0) {
                     snprintf(buf, sizeof(buf), "%d", n);
-                    display->setTextColor(GxEPD_BLACK);
+                    display->setTextColor(themeFg());
                     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
                     printCenteredInBox(display, buf, cx, cy, CELL, CELL);
                 }
             } else if (lostReveal) {
                 // Lost game: reveal the other mines
-                drawMine(display, cx + CELL / 2, cy + CELL / 2, GxEPD_BLACK);
+                drawMine(display, cx + CELL / 2, cy + CELL / 2, themeFg());
             } else {
                 // Closed cell: black square (+ possible white flag)
-                display->fillRect(cx + 1, cy + 1, CELL - 2, CELL - 2, GxEPD_BLACK);
-                if (flag) drawFlag(display, cx, cy, GxEPD_WHITE);
+                display->fillRect(cx + 1, cy + 1, CELL - 2, CELL - 2, themeFg());
+                if (flag) drawFlag(display, cx, cy, themeBg());
             }
 
             if (isCursor) {
                 if (open) {
-                    display->drawRect(cx, cy, CELL, CELL, GxEPD_BLACK);
-                    display->drawRect(cx + 1, cy + 1, CELL - 2, CELL - 2, GxEPD_BLACK);
+                    display->drawRect(cx, cy, CELL, CELL, themeFg());
+                    display->drawRect(cx + 1, cy + 1, CELL - 2, CELL - 2, themeFg());
                 } else {
-                    display->drawRect(cx + 3, cy + 3, CELL - 6, CELL - 6, GxEPD_WHITE);
+                    display->drawRect(cx + 3, cy + 3, CELL - 6, CELL - 6, themeBg());
                 }
             }
         }

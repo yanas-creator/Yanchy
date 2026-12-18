@@ -323,7 +323,7 @@ void FlappyOption::updateGame() {
 // -----------------------------------------------------------------------------
 
 void FlappyOption::drawGame(Adafruit_GFX *display) {
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
 
     drawGround(display);
     drawPipes(display);
@@ -333,7 +333,7 @@ void FlappyOption::drawGame(Adafruit_GFX *display) {
 }
 
 void FlappyOption::drawGround(Adafruit_GFX *display) {
-    display->drawFastHLine(0, GROUND_Y, SCREEN_W, GxEPD_BLACK);
+    display->drawFastHLine(0, GROUND_Y, SCREEN_W, themeFg());
 }
 
 void FlappyOption::drawPipes(Adafruit_GFX *display) {
@@ -342,16 +342,16 @@ void FlappyOption::drawPipes(Adafruit_GFX *display) {
         const int gapBottom = _gapY[i] + PIPE_GAP / 2;
 
         // Main pipe sections.
-        display->fillRect(_pipeX[i], 0, PIPE_W, gapTop, GxEPD_BLACK);
+        display->fillRect(_pipeX[i], 0, PIPE_W, gapTop, themeFg());
         display->fillRect(_pipeX[i], gapBottom,
-                          PIPE_W, GROUND_Y - gapBottom, GxEPD_BLACK);
+                          PIPE_W, GROUND_Y - gapBottom, themeFg());
 
         // Small borders at the opening.
         display->drawRect(_pipeX[i] - 2, gapTop - 5,
-                          PIPE_W + 4, 5, GxEPD_BLACK);
+                          PIPE_W + 4, 5, themeFg());
 
         display->drawRect(_pipeX[i] - 2, gapBottom,
-                          PIPE_W + 4, 5, GxEPD_BLACK);
+                          PIPE_W + 4, 5, themeFg());
     }
 }
 
@@ -360,8 +360,8 @@ void FlappyOption::drawScore(Adafruit_GFX *display) {
     // games (Sokoban / Minesweeper / …). Game name on the left, score on the right.
     char buf[24];
 
-    display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
-    display->setTextColor(GxEPD_WHITE);
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, themeFg());
+    display->setTextColor(themeBg());
 
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     display->setCursor(6, 15);
@@ -375,7 +375,7 @@ void FlappyOption::drawScore(Adafruit_GFX *display) {
     display->setCursor(static_cast<int16_t>(SCREEN_W - tw - 6), 14);
     display->print(buf);
 
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(themeFg());
 }
 
 void FlappyOption::drawBird(Adafruit_GFX *display) {
@@ -383,7 +383,7 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
     const int y = _birdY;
 
     // Clear the bird area.
-    display->fillRect(x, y, BIRD_W, BIRD_H, GxEPD_WHITE);
+    display->fillRect(x, y, BIRD_W, BIRD_H, themeBg());
 
     // Wing-beat sprites — the bird beats its wings only while flapping:
     // up → down → up → down ... Medium at rest. A held flap button re-triggers
@@ -408,7 +408,7 @@ void FlappyOption::drawBird(Adafruit_GFX *display) {
     display->drawBitmap(x, y, bird,
                         FLAPPY_MEDIUM_FLAP_IMAGE_WIDTH,
                         FLAPPY_MEDIUM_FLAP_IMAGE_HEIGHT,
-                        GxEPD_BLACK);
+                        themeFg());
 }
 
 void FlappyOption::drawGameOver(Adafruit_GFX *display) {
@@ -416,10 +416,10 @@ void FlappyOption::drawGameOver(Adafruit_GFX *display) {
         return;
     }
 
-    display->fillRect(22, 76, 156, 54, GxEPD_WHITE);
-    display->drawRect(22, 76, 156, 54, GxEPD_BLACK);
+    display->fillRect(22, 76, 156, 54, themeBg());
+    display->drawRect(22, 76, 156, 54, themeFg());
 
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(themeFg());
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
     drawCenteredText(display, "GAME OVER", 100, 94);
 

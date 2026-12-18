@@ -52,12 +52,12 @@ namespace {
 
     inline void drawPaddle(Adafruit_GFX *d, int cx, int y) {
         const int x = cx - PongOption::PADDLE_W / 2;
-        d->fillRect(x, y, PongOption::PADDLE_W, PongOption::PADDLE_H, GxEPD_BLACK);
+        d->fillRect(x, y, PongOption::PADDLE_W, PongOption::PADDLE_H, themeFg());
     }
 
     inline void drawBall(Adafruit_GFX *d, int cx, int cy) {
         d->fillRect(cx - BALL_HALF, cy - BALL_HALF,
-                    PongOption::BALL_SIZE, PongOption::BALL_SIZE, GxEPD_BLACK);
+                    PongOption::BALL_SIZE, PongOption::BALL_SIZE, themeFg());
     }
 }
 
@@ -320,20 +320,20 @@ void PongOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16
 void PongOption::drawGame(Adafruit_GFX *display) {
     char buf[24];
 
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
 
     // Court border
     display->drawRect(COURT_LEFT - 1, COURT_TOP - 1,
                       COURT_RIGHT - COURT_LEFT + 2,
-                      COURT_BOTTOM - COURT_TOP + 2, GxEPD_BLACK);
+                      COURT_BOTTOM - COURT_TOP + 2, themeFg());
 
     // Dashed center line
     for (int y = COURT_TOP + 4; y < COURT_BOTTOM - 4; y += 10) {
-        display->drawFastVLine(SCREEN_W / 2, y, 5, GxEPD_BLACK);
+        display->drawFastVLine(SCREEN_W / 2, y, 5, themeFg());
     }
 
     // Score
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(themeFg());
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
     snprintf(buf, sizeof(buf), "%u", _scoreAI);
     printCentered(display, buf, SCREEN_W / 4, 14);
@@ -359,8 +359,8 @@ void PongOption::drawGame(Adafruit_GFX *display) {
         constexpr int bh = 56;
         const int bx = (SCREEN_W - bw) / 2;
         const int by = (SCREEN_H - bh) / 2;
-        display->fillRect(bx, by, bw, bh, GxEPD_WHITE);
-        display->drawRect(bx, by, bw, bh, GxEPD_BLACK);
+        display->fillRect(bx, by, bw, bh, themeBg());
+        display->drawRect(bx, by, bw, bh, themeFg());
         display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
         if (_scorePlayer >= WIN_SCORE) {
             printCentered(display, "YOU WIN!", SCREEN_W / 2, by + 22);

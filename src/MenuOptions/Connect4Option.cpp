@@ -446,12 +446,12 @@ void Connect4Option::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, ui
 void Connect4Option::drawGame(Adafruit_GFX *display) {
     char buf[40];
 
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
     display->setTextWrap(false);
 
     // --- Top banner ---
-    display->fillRect(0, 0, SCREEN_W, HEADER_H, GxEPD_BLACK);
-    display->setTextColor(GxEPD_WHITE);
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, themeFg());
+    display->setTextColor(themeBg());
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     display->setCursor(6, 15);
     display->print("CONNECT 4");
@@ -465,16 +465,16 @@ void Connect4Option::drawGame(Adafruit_GFX *display) {
     display->setCursor(SCREEN_W - static_cast<int16_t>(tw) - 6, 14);
     display->print(buf);
 
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(themeFg());
 
     // --- Cursor (during play) ---
     if (_state == ST_PLAYING) {
         const int16_t cx = static_cast<int16_t>(BOARD_X + _cursor * CELL + CELL / 2);
-        display->fillTriangle(cx - 8, 27, cx + 8, 27, cx, 40, GxEPD_BLACK);
+        display->fillTriangle(cx - 8, 27, cx + 8, 27, cx, 40, themeFg());
     }
 
     // --- Board ---
-    display->drawRect(BOARD_X - 2, BOARD_Y - 2, BOARD_W + 4, BOARD_H + 4, GxEPD_BLACK);
+    display->drawRect(BOARD_X - 2, BOARD_Y - 2, BOARD_W + 4, BOARD_H + 4, themeFg());
 
     int win[4][2];
     bool hasWin = false;
@@ -488,17 +488,17 @@ void Connect4Option::drawGame(Adafruit_GFX *display) {
             const uint8_t v = _board[r][c];
 
             if (v == EMPTY) {
-                display->drawPixel(mx, my, GxEPD_BLACK);
-                display->drawPixel(mx - 1, my, GxEPD_BLACK);
-                display->drawPixel(mx + 1, my, GxEPD_BLACK);
-                display->drawPixel(mx, my - 1, GxEPD_BLACK);
-                display->drawPixel(mx, my + 1, GxEPD_BLACK);
+                display->drawPixel(mx, my, themeFg());
+                display->drawPixel(mx - 1, my, themeFg());
+                display->drawPixel(mx + 1, my, themeFg());
+                display->drawPixel(mx, my - 1, themeFg());
+                display->drawPixel(mx, my + 1, themeFg());
             } else if (v == HUMAN) {
-                display->fillCircle(mx, my, 10, GxEPD_BLACK);
+                display->fillCircle(mx, my, 10, themeFg());
             } else {
-                display->drawCircle(mx, my, 10, GxEPD_BLACK);
-                display->drawCircle(mx, my, 9, GxEPD_BLACK);
-                display->fillCircle(mx, my, 3, GxEPD_BLACK);
+                display->drawCircle(mx, my, 10, themeFg());
+                display->drawCircle(mx, my, 9, themeFg());
+                display->fillCircle(mx, my, 3, themeFg());
             }
         }
     }
@@ -508,14 +508,14 @@ void Connect4Option::drawGame(Adafruit_GFX *display) {
         for (int i = 0; i < 4; i++) {
             const int16_t cx = static_cast<int16_t>(BOARD_X + win[i][1] * CELL);
             const int16_t cy = static_cast<int16_t>(BOARD_Y + win[i][0] * CELL);
-            display->drawRect(cx + 1, cy + 1, CELL - 2, CELL - 2, GxEPD_BLACK);
+            display->drawRect(cx + 1, cy + 1, CELL - 2, CELL - 2, themeFg());
         }
     }
 
     // --- Game-over dialog, centered on the screen (drawn last, on top) ---
     if (_state != ST_PLAYING) {
-        display->fillRect(DIALOG_X, DIALOG_Y, DIALOG_W, DIALOG_H, GxEPD_WHITE);
-        display->drawRect(DIALOG_X, DIALOG_Y, DIALOG_W, DIALOG_H, GxEPD_BLACK);
+        display->fillRect(DIALOG_X, DIALOG_Y, DIALOG_W, DIALOG_H, themeBg());
+        display->drawRect(DIALOG_X, DIALOG_Y, DIALOG_W, DIALOG_H, themeFg());
         display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
         const char *msg = (_state == ST_HUMAN_WON) ? "YOU WIN !"
                         : (_state == ST_AI_WON)    ? "YOU LOSE"
