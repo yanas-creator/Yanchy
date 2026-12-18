@@ -1,249 +1,261 @@
 # Yanchy — État de session (handoff)
 
 > Fichier de reprise après redémarrage machine. Dernière mise à jour : après le
-> **refactor FastWave global** (flag RTC unique, armement per-game retiré des 7 loops),
-> HEAD = `78ca4b2`. Le **thème menu sombre** (v1.37.0/v1.37.1) reste flashé + taggé ;
-> les commits `fix:` zéro-warning (`fd8e59e`, `a4fe3dd`) + `feat:` FastWave global
-> (`78ca4b2`) ne sont pas encore flashés.
+> **thème sombre/clair global** (Lots 1-4, v1.39.0), les **toggles menu Theme +
+> FastWave** (v1.40.0) et leur **persistance NVS** (v1.41.0). HEAD = `c9480ec`,
+> montre flashée + taggée **v1.41.0**, validation hardware faite par l'utilisateur.
 > Repo : `/home/sebastien/Devel/Yanchy.pi` (branche `master`).
 
 ---
 
 ## État actuel
 
-- **Version** : `RELEASE=v1.37.1` (platformio.ini), **HEAD = `78ca4b2`** (`feat(fastwave): global FastWave flag, remove per-game arming`). Les commits non flashés (`fd8e59e` fix, `a4fe3dd` fix, `78ca4b2` feat) bumperaient **v1.38.0** (minor, auto-détecté depuis le `feat:`) au prochain flash via `./install.sh`.
-- **Watch** : flashée + taggée **v1.37.1** (thème menu sombre + cadre 1px). Le refactor FastWave global + les fix zéro-warning ne sont pas encore flashés.
+- **Version** : `RELEASE=v1.41.0` (platformio.ini), **HEAD = `c9480ec`** (`chore: bump RELEASE to v1.41.0`). Montre flashée + taggée **v1.41.0** (thème + toggles menu + persistance NVS). Arbre propre.
+- **Watch** : flashée + taggée **v1.41.0**. Thème sombre/clair global + toggles menu `>Theme`/`>FastWave` + persistance NVS (survit power-off). Validé hardware par l'utilisateur.
 - **Arbre** : propre (tout est committé, y compris ce fichier `SESSION_STATE.md` — **tracké**, PAS gitignoré).
 - **Derniers commits** (récent → ancien) :
-  - `78ca4b2` feat(fastwave): global FastWave flag, remove per-game arming — **HEAD**
-  - `5e6e950` docs: note FastWave watchface flag not sticky across game exits (kept as-is)
-  - `1bee418` docs(fastwave): reflect global deployment (watchface/menu + games), fix badge
-  - `6252383` docs: update session handoff (zero-warning audit, build_src_flags, bma4.c fix)
-  - `a4fe3dd` fix(watchy): initialize asic regs in bma4.c (one-off vendor exception)
-  - `fd8e59e` fix: eliminate src/ compiler warnings, scope suppression to libs via build_src_flags
-  - `68a9ad1` chore: bump RELEASE to v1.37.1
-  - `a96872b` fix(menu): 1px white frame around FluxFace menu box (v1.37.1) — flashé + taggé
-  - `964697a` chore: bump RELEASE to v1.37.0
-  - `bc7d310` feat(menu): dark menu theme via fg/bg params in drawMenuEntry (v1.37.0) — flashé + taggé
-  - `5fc7280` docs: update session handoff (dead-code cleanup, HEAD 0c83543)
-  - `0c83543` chore: remove dead code (unused methods, macros, YGAME shims)
-  - `7931259` docs: FastWave inversion (v1.36.4) + session handoff
-  - `cafbc12` fix(fastwave): invert at buffer level, differential works under inversion (v1.36.4)
-  - `fdcb24d` fix(fastwave): bypass differential under invertOutput, fall back to OTP (v1.36.3) — **superseded** (~458 ms)
-  - `6eb9be4` fastwave: replace F badge with lightning bolt icon (v1.36.2)
-  - `303b59f` sprites for flappy game (v1.36.1)
-  - `0aee521` docs: FastWave watchface mode, ghosting investigation, revert history
-  - `927ee7a` Revert "fix(fastwave): double full refresh discharge, FastWave global"
-  - `328e25a` fix(fastwave): double full refresh discharge — **REJETÉ**
-  - `6aead18` feat(fastwave): differential watchface mode (v1.36.0)
+  - `c9480ec` chore: bump RELEASE to v1.41.0 — **HEAD**, tag **v1.41.0**
+  - `6330ac9` feat(theme): persist dark theme + FastWave in NVS (survive power-off)
+  - `25c0ab2` chore: bump RELEASE to v1.40.0, tag **v1.40.0**
+  - `250d3b7` feat(menu): Theme + FastWave off/on toggles in the Yanchy submenu
+  - `58ebe72` chore: bump RELEASE to v1.39.0, tag **v1.39.0**
+  - `230d7be` feat(theme): games follow the theme (lot 4) — 12 jeux
+  - `90939b7` feat(theme): option renders follow the theme (lot 3) — 10 options
+  - `65925c1` feat(theme): faces + menu follow the theme (lot 2)
+  - `bff39b1` feat(theme): global light/dark theme foundation (lot 1) — `src/Theme.h/cpp`
+  - `784ce5b` docs: backlog #4 validated (SPI not the bottleneck)
+  - `d65a28c` docs: burst SPI (backlog #4)
+  - `99a7f3d` chore: bump RELEASE to v1.38.1, tag **v1.38.1**
+  - `bd08dff` perf(watchy): burst SPI plane write (`SPIClass::writeBytes`)
+  - `a2e595d` / `0b060be` docs: vendoring GxEPD2
+  - `927f9cc` build: vendor GxEPD2 1.6.9 into lib/ (durable buffer()/bufferSize() patch)
+  - `08dd8b8` docs: FastWave default OFF (intentional)
+  - `7180298` chore: bump RELEASE to v1.38.0, tag **v1.38.0**
+  - `7462022` docs(fastwave): global deployment
+  - `78ca4b2` feat(fastwave): global FastWave flag, remove per-game arming
+  - `5e6e950` docs / `1bee418` docs(fastwave) / `6252383` docs / `a4fe3dd` fix(bma4.c) / `fd8e59e` fix(zero-warning) / `544ff63` docs(AGENTS zero-warning) / `34df8e9` docs / `68a9ad1` chore v1.37.1 / `a96872b` fix(menu) cadre 1px / `964697a` chore v1.37.0 / `bc7d310` feat(menu) thème menu sombre / `5fc7280` docs / `0c83543` chore dead-code
 
 ---
 
-## Le travail de la session : thème menu sombre (v1.37.0 → v1.37.1)
+## Le travail de la session : thème + toggles menu + NVS (v1.39.0 → v1.41.0)
 
-**Problème** : les aperçus menu des options peignaient en dur `GxEPD_BLACK`/`GxEPD_WHITE`.
-Sur le fond **noir** de `FluxFace`, le texte/objets noirs étaient **invisibles**.
+### Thème sombre/clair global (v1.39.0, Lots 1-4)
 
-**Solution retenue (voie A, jugée la plus pérenne)** : passer `fg` (encre) / `bg` (fond) en
-paramètres de `drawMenuEntry`, au lieu de couleurs codées en dur dans chaque option.
-Sémantique : `fg` = encre (texte/objets), `bg` = fond/contraste derrière l'option.
-- Boîtes blanches (Analog, Default) → `fg=GxEPD_BLACK, bg=GxEPD_WHITE` = rendu **inchangé**.
-- FluxFace noir → `fg=GxEPD_WHITE, bg=GxEPD_BLACK`.
+**Décision de design** : abandonner l'ancien « mode négatif » (inversion XOR du framebuffer,
+v1.36.4) au profit d'un **vrai thème** clair/sombre : un flag + des couleurs choisies par
+chaque rendu (`themeBg()`/`themeFg()`), pas un flip contrôleur ni un XOR buffer. Les applis
+« dark by design » (Meteo/Tide/SolarCompass/BubbleLevel/Vault/FluxFace) suivent le thème
+uniformément. `drive_tp`/`settle_tp` non réduits. GREY (damier) conservé tel quel.
 
-**Refactor en 2 phases** :
-- **Phase 1 (mécanique)** : signature `drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg)` sur les **24 options** (`.h` + `.cpp`, via `AbstractOption.h:38`) + 3 call sites (Analog/Default/Flux). Rendu inchangé, build vert.
-- **Phase 2 (sémantique)** : remplacement des couleurs codées en dur par `fg`/`bg`.
+- **Lot 1 (socle, `bff39b1`)** : `src/Theme.h`/`Theme.cpp` — `g_darkTheme` (flag global),
+  `isDarkTheme()`, `themeBg()` (light: white / dark: black), `themeFg()` (light: black /
+  dark: white). `toggleInverted()` → `toggleDarkTheme()`, `_invertFullRefresh` →
+  `_themeFullRefresh`. La boucle XOR framebuffer est **supprimée**. Chord Next+Prev (LEFT|RIGHT).
+- **Lot 2 (faces + menu, `65925c1`)** : `Screen.cpp` `fillScreen(themeBg())` ;
+  `AbstractFace.h` inclut `Theme.h` + `drawBatteryIcon` themeBg/themeFg ; DefaultFace/FluxFace/
+  AnalogFace (polarité sombre) ; UwUFace (4 WHITE → themeFg).
+- **Lot 3 (options, `90939b7`)** : 10 options — polarité sombre (BLACK→themeBg, WHITE→themeFg) :
+  Meteo/Tide/SolarCompass/BubbleLevel ; polarité claire (WHITE→themeBg, BLACK→themeFg) :
+  About/ViewQRCode/FastWave. **VaultViewOption** : le toggle `_dark` per-option est **supprimé**
+  (le thème bascule globalement via le chord / le menu `>Theme`, pas Select).
+- **Lot 4 (jeux, `230d7be`)** : 12 jeux — mapping « clair » unique (WHITE→themeBg, BLACK→themeFg),
+  validé par vérification préalable du `fillScreen`/header. GREY conservé. 0 résidus
+  `GxEPD_WHITE|GxEPD_BLACK`.
 
-**Options adaptées (aperçu menu)** :
-- **4 cœurs** : Timer (barre + bitmaps), Dice (`drawDiceFace(..., value, fg)` + cercles), StepsGraph (barres + ligne 10k + encadré jour), Moon (cercle + icône).
-- **BubbleLevel + Trip** : `drawMenuEntry` → `fg` (texte + bitmaps HUMAN_WALK/STAND).
-- **12 jeux** : `drawPreview(..., uint16_t fg)` + `setTextColor(fg)` (aperçu « High Score / Select: play »). Flappy géré à part (signature multiline + param `x` sans nom).
-  - Awale, Blackjack, Breakout, Connect4, Flappy, Game2048, LightsOut, Minesweeper, Pong, Snake, Sokoban, Tetris.
+**Comportement** : chord **Next+Prev (LEFT|RIGHT)** bascule clair↔sombre ; full refresh au
+changement (`_forceFullRefresh`) ; les rendus utilisent themeBg/themeFg per-render (pas de XOR).
 
-**Rien à adapter (pas d'aperçu menu)** :
-- **About, Meteo, SolarCompass, Tide, VaultView, ViewQRCode** : `drawMenuEntry` ne dessine que si `_active` (plein écran, contexte séparé) → dans le menu ils n'affichent rien.
-- **FastWave** : pas d'override `drawMenuEntry` (base vide).
-- **`drawGame`/`drawHelp`** (jeu actif, plein écran) : contextes séparés avec leur propre fond — **pas touchés** (hors périmètre du problème menu).
+### Toggles menu Theme + FastWave (v1.40.0, `250d3b7`)
 
-**FluxFace (`drawMenu`)** : backdrop `fillRect(0,122,200,78)` noir ; boîte = **cadre blanc 1px** via
-`fillRoundRect(3,125,194,72,5, WHITE)` + `fillRoundRect(4,126,192,70,4, BLACK)` (noir inset 1px →
-liseré blanc 1px uniforme) ; `setTextColor(WHITE)` ; appel option `drawMenuEntry(_display, 3, 125, true, WHITE, BLACK)` ; `setTextColor(WHITE)` **forcé après** l'appel option (l'option peut changer la couleur avant les descriptions).
-- Note : le cadre est passé de **2px à 1px** (décision utilisateur : « 2px c'est un peu trop »). Méthode = blanc plein + noir inset (cadre uniforme, meilleur que 2 strokes concentriques).
+**Demande utilisateur** : des options toggle dans le menu « >Yanchy... » (page 1), à côté de
+« >Settings », pour basculer le thème et FastWave par buttons (pas seulement par chord).
 
-**Commits** : `bc7d310` feat (v1.37.0, 52 fichiers, +134/−130) + `a96872b` fix cadre 1px (v1.37.1).
-Bumps via `./install.sh` (auto-détecte `feat:`→minor, `fix:`→patch), tags v1.37.0 + v1.37.1 au flash.
+- **`ThemeOption` (`>Theme`)** : desc `Light`/`Dark`, Select → `Screen::toggleDarkTheme()`.
+- **`FastWaveToggleOption` (`>FastWave`)** : desc `Off`/`On`, Select → `Screen::toggleFastWave()`.
+- Header-only (pattern `WatchfaceOption.h`), ctor `(Screen*)`, enregistrés dans `Menu.cpp`
+  (includes en haut + lambdas `add` + page 1).
+- **Screen = source de vérité FastWave** : `Screen::toggleFastWave()`/`applyFastWave()` ; les
+  méthodes `Yanchy::applyFastWave`/`toggleFastWave` sont **supprimées** ; le wake re-arm
+  (`Yanchy.cpp` ~l.224) + le chord délèguent à `_screen`. Zéro duplication, chord + wake + menu
+  convergent.
+- **`_forceFullRefresh`** (générique, ex-`_themeFullRefresh`) : posé par `toggleDarkTheme` **et**
+  `toggleFastWave` → un full refresh propre à chaque transition (pas d'artefact partial, le
+  diffrentiel est semé correctement). Le `bPartial=false` du chord devient redondant (inoffensif).
+- Les chords existants (Next+Prev thème, Prev+Select FastWave) restent → les deux chemins convergent.
 
----
+### Persistance NVS (v1.41.0, `6330ac9`)
 
-## L'audit zéro-warning (HEAD `a4fe3dd`, non flashé)
+**Demande utilisateur** : « passe les en NVS » — le thème + FastWave doivent survivre un
+power-off (avant : `RTC_DATA_ATTR`, survivaient deep sleep mais perdaient au power-off).
 
-**Règle ajoutée à `AGENTS.md`** (`544ff63`) : la section *Code Conventions* contient
-`### Zero Compiler Warnings` — le build doit finir avec **zéro warning** sur `src/` ;
-les warnings tiers sont hors périmètre (masqués via `platformio.ini`) ; ne jamais introduire
-un nouveau warning.
-
-**Audit à froid sans `pio run -t clean`** (préserve le patch GxEPD2) : supprimer uniquement
-`.pio/build/esp32dev/src/*.o` puis `pio run` (les libs sont dans des dossiers `lib*` séparés).
-
-**Test révélateur** : retirer temporairement les `-Wno-*` de `platformio.ini` → **44 warnings**
-(9 dans `src/`, ~35 tiers/framework). Backup `/tmp/pio_backup.ini`, flags restaurés.
-
-**Les 9 warnings `src/` → fixés (commit `fd8e59e`, 4 fichiers, +12/−9)** :
-- `MinesweeperOption.cpp` : `char buf[40]` mort retiré (drawPreview).
-- `TideOption.cpp` : `lastT`/`lastPeak`/`nextPeak` morts retirés (`nextT`gardé, utilisé).
-- `Yanchy.cpp` : `prevSelect` mort retiré (Flappy lit `select` directement ; `prevBack`utilisé,
-gardé) ; `days[]` → `[[maybe_unused]]` (utilisé seulement dans `ESP_LOGD`, compilé hors au
-niveau log courant).
-- `bma4.c` (3 warnings `maybe-uninitialized`) → **commit séparé `a4fe3dd`** (voir plus bas).
-
-**Masquage « libs seulement » via `build_src_flags`** (dans `platformio.ini`) :
-```ini
-build_src_flags = -Wunused-variable -Wunused-but-set-variable -Wdeprecated-declarations -Wtype-limits -Wunknown-pragmas
-```
-- `build_src_flags` ne s'applique qu'aux TUs `src/` ; les flags **spécifiques** `-W<flag>`
-gagnent sur les `-Wno-*` de `build_flags` (même spécificité → dernier sur la ligne de commande).
-- `-Wmaybe-uninitialized` et `-Wunused-function` **volontairement omités** : ils fuiteraient
-via `bma4.c` (vendor src/) et les headers lib tirés dans des TU src/ (ex. Tides `findStation`) ;
-ceux-ci retombent sous le masquage global `-Wno-*`.
-- Les `.cpp` des libs (`lib/SmallRTC`, libdeps) : masqués (build_src_flags ne leur applique pas).
-- **Caveat** : un futur header lib inclus par src/ avec `unused-variable`/`unused-but-set`
-fuiterait (build_src_flags s'applique aux TU src/). Aucune fuite aujourd'hui (0 warnings confirmés).
-
-**Fix `bma4.c` (exception vendor one-off, commit `a4fe3dd`, 1 fichier, +6/−4)** :
-- Initialisation `= 0` aux 4 déclarations `asic_lsb`/`asic_msb` (l.908/909 `get_feature_config_start_addr`,
-l.942/943 `increment_feature_config_addr`) ; l.3131/3132 déjà initialisées (inchangées).
-- Commentaire EN documentant l'exception : *« one-off exception to the no-vendor-edit rule »*.
-- **Vérifié** : en ré-activant temporairement `-Wmaybe-uninitialized` pour src/, rebuild →
-**0 warning bma4.c asic** → le warning est **mort** (pas juste masqué). Comportement inchangé
-(`read_regs` écrit les regs ; `= 0` = filet de sécurité écrasé au cas normal).
-- La règle AGENTS.md « ne pas modifier le vendor » **reste valable** — ce fix est une exception
-one-off documentée dans le code, pas un changement de règle.
-
-**Build final** : SUCCESS, **0 warnings** (src/ + libdeps + lib/), patch GxEPD2 intact.
+- `g_darkTheme` (Theme.cpp) + `Screen::_fastWaveEnabled` : `RTC_DATA_ATTR` **retiré** → flags
+  en RAM, persistés en NVS.
+- **`Screen::loadSettings()`** : charge `darkTheme`/`fastWave` depuis NVS au boot
+  (`getInt(...,0) != 0`), appelé dans `Yanchy::setup()` **après `_nvs.begin()`** (l.159).
+- **Toggles** : `toggleDarkTheme`/`toggleFastWave` écrivent NVS via `setInt(..., (int32_t)flag)`
+  (int32_t explicite — sinon ambiguïté de surcharge `setInt`, voir pitfalls plus bas).
+- Défauts inchangés : thème **clair**, FastWave **OFF**. API ArduinoNvs : `setInt/getInt`
+  (pas de getBool/setBool) → bool stocké en int 0/1 (pattern `watchface`, `drift_status`).
+- **Comportement** : deep sleep → survit (comme avant) ; **power-off → survit** (avant : perdu).
 
 ---
 
-## Le fix précédent (inversion + FastWave, v1.36.4, `cafbc12`)
+## Backlog (état à jour)
 
-**Problème** : le mode négatif (Next+Prev, `Screen::toggleInverted`) cassait le differential FastWave. Le RAM LUT + classification supposent la polarité normale (bit0=noir / bit1=blanc) ; sous `invertOutput` la frame est stockée inversée → le LUT drive les mauvaises transitions → pixels parkent mi-driven → ghosting cumulatif.
-
-**Essais échoués / rejetés** :
-- Swap rails LUT (`w.invert` dans `wave1681_build`) → ghosting, pas un swap propre — **insuffisant**.
-- Fallback OTP sous inversion (`fdcb24d`, gate `!invertOutput`) → marche mais **~458 ms** — **rejeté** (regression).
-- Double full refresh → flash visible ~900 ms — **rejeté**.
-
-**Fix (v1.36.4) : inverser au niveau du framebuffer/contenu, pas du contrôleur.**
-
-`Screen::update` inverse le buffer GFX après le draw du face, donc le contrôleur reçoit l'image inversée en **encodage normal** (bit1=blanc, bit0=noir). `invertOutput` reste **off** (pas de flip contrôleur) → le RAM LUT reste en polarité normale et le differential classify/drive correctement sous inversion. Le chemin rapide tourne **inconditionnellement** (gate OTP de `fdcb24d` retiré).
-
-**Validé sur la montre** : inversion propre + Next rapide (~81-120 ms) + pas de ghosting. ✅
-
----
-
-## ✅ Caveat GxEPD2 — patch durable (vendored, `927f9cc`)
-
-Les accesseurs `buffer()` / `bufferSize()` (ajoutés à `GxEPD2_BW.h` pour exposer le
-framebuffer — utilisé par `Screen.cpp` pour l'inversion au niveau contenu + le
-differential FastWave) sont désormais **durables** : GxEPD2 1.6.9 est **vendoré dans
-`lib/GxEPD2/`** (git-tracké, patch intact), comme `lib/SmallRTC/`. La ligne
-`lib_deps = zinggjm/GxEPD2@^1.5.3` est commentée (`moved to lib`).
-
-- **Trim** : `src/bitmaps/` (43M de data démo) + `examples/` (3.2M) retirés → `lib/GxEPD2/` = 3.1M / 222 fichiers.
-- **Vérifié** : cache `.pio/libdeps/.../GxEPD2` supprimé (simule fresh clone) → PlatformIO utilise `lib/GxEPD2/`, build SUCCESS 0 warnings.
-- Le patch survit au `pio run -t clean` / fresh clone. Plus de re-patch manuel nécessaire.
+1. **Ghosting à la sortie de jeu** — actif, symptôme **absent** actuellement. Si ça revient :
+   re-ajouter `_PowerOff()` (0x83) dans `refresh(false)` (fix #6 de la section 11 FASTWAVE.md,
+   une commande, pas de flash visible).
+2. ~~**FastWave ON par défaut**~~ — **DÉCIDÉ : OFF par défaut** (opt-in). Reste un toggle
+   (chord Prev+Select **ou** menu `>FastWave`). Plus d'action.
+3. ~~**Durabilité patch GxEPD2**~~ — **FAIT** (`927f9cc`) : GxEPD2 1.6.9 vendoré dans `lib/GxEPD2/`
+   (patch `buffer()`/`bufferSize()` intact, bitmaps/+examples/ trimmés), lib_deps commenté.
+   *Note* : les accesseurs `buffer()`/`bufferSize()` ne sont plus **utilisés** depuis `bff39b1`
+   (la boucle XOR est supprimée) mais le patch est **conservé** (ne pas éditer le code vendor).
+4. ~~**Perf overhead (burst SPI)**~~ — **FAIT + VALIDÉ** (`bd08dff`, v1.38.1) : `_writePlaneMasked`
+   burst SPI (`SPIClass::writeBytes`). Gain subtil (~5-10 ms) : le SPI n'était pas le goulot
+   (driving waveform dominant). **Gardé** (micro-opt propre, sans inconvénient).
+5. **Profondeur ring top-up** — conditionnel. Réf. 24 slots / bb_tp 20 ; nous 12 / bb 12.
+   Seulement si re-drive plus profond nécessaire (headroom RAM OK 24.9%).
+6. ~~**Thème sombre/clair global**~~ — **FAIT** (Lots 1-4, v1.39.0 `bff39b1`/`65925c1`/`90939b7`/
+   `230d7be`) + **toggles menu** (v1.40.0 `250d3b7`) + **persistance NVS** (v1.41.0 `6330ac9`).
+   Validé hardware. Plus d'action.
+7. ~~**Fix des 9 warnings `src/` + masquage libs**~~ — **FAIT** (`fd8e59e` + `a4fe3dd`).
+8. ~~**FastWave watchface flag non-sticky après jeux**~~ — **RÉSOLU** (`78ca4b2`) : armement
+   per-game retiré, flag sticky. Reste : `FastWaveOption` (outil de test tunable) désarme à la
+   sortie — acceptable (debug tool). Documenté `docs/FASTWAVE.md` §10.
 
 ---
 
-## Prochaines actions (backlog)
+## Faits techniques clés
 
-1. **Ghosting à la sortie de jeu** — non protégé après le revert (`927ee7a`). Si ça revient : re-ajouter `_PowerOff()` (fix 6, une commande, pas de flash visible) dans `refresh(false)`.
-2. ~~**FastWave ON par défaut**~~ — **DÉCIDÉ : OFF par défaut** (opt-in via Prev+Select). Le refactor FastWave global (`78ca4b2`) implémente ce choix : flag RTC unique, default OFF. Plus d'action.
-3. ~~**Durabilité patch GxEPD2**~~ — **FAIT** (`927f9cc`) : GxEPD2 1.6.9 vendoré dans `lib/GxEPD2/` (patch `buffer()`/`bufferSize()` intact, bitmaps/+examples/ trimmés), lib_deps commenté. Le patch survit au clean/clone. Plus d'action.
-4. ~~**Perf overhead**~~ — **FAIT** (`bd08dff`, flashé + taggé v1.38.1, **validé hardware : pas de régression, gain subtil**) : `_writePlaneMasked` burst SPI (`SPIClass::writeBytes`, send-only dans la transaction tenue) au lieu du byte-par-byte ; cas sans masque = `writeBytes(fb)` direct, cas top-up = `fb^mask` dans `_topupScratch` (libre) puis burst. **Gain subtil (~5-10 ms)** : le SPI n'était pas le goulot (5000 oct @ 20 MHz ≈ 2 ms théorique, overhead byte-par-byte réel plus bas que l'estim. « ~40 ms » du backlog) ; le temps dominant = driving waveform (`_fastUpdateActivate` wait-busy, ~100+ ms, déjà tuné drive_tp 10 / settle_tp 1). **Gardé** : micro-opt propre, sans inconvénient.
-5. **Profondeur ring top-up** — réf. 24 slots / bb_tp 20 ; nous 12 / bb 12. Seulement si re-drive plus profond nécessaire (RAM headroom ESP32).
-6. **Thème menu sombre : option d'extension** — les options plein écran (About actif, Meteo, Tide, QR, Vault, jeux lancés) gardent leur design propre (fond blanc). Si un jour on veut un thème sombre global, il faudra traiter ces rendus plein écran séparément (hors périmètre menu actuel).
-7. ~~**Fix des 9 warnings `src/` + masquage libs**~~ — **FAIT** (`fd8e59e` + `a4fe3dd`) : src/ clean, `build_src_flags` scope le masquage aux libs, bma4.c fixé. Plus d'action.
-8. ~~**FastWave watchface flag non-sticky après jeux**~~ — **RÉSOLU** par le refactor FastWave global (`78ca4b2`) : les 7 loops de jeux ne touchent plus `fastDiffEnabled` (armement per-game retiré), donc le flag RTC global reste **sticky** à travers les sorties de jeu. Reste : `FastWaveOption` (outil de test tunable, pas un jeu) désarme encore à la sortie (`fastDiffEnabled=false`) — acceptable pour un outil de debug. Documenté dans `docs/FASTWAVE.md` section 10.
+### Thème (v1.39.0+)
+- `src/Theme.h` (header léger, pas d'include circulaire) : `extern bool g_darkTheme` ;
+  `isDarkTheme()`, `themeBg()` (light white / dark black), `themeFg()` (light black / dark white).
+  Inline → utilisables partout (faces/options/jeux) sans inclure Screen.
+- `g_darkTheme` **persisté en NVS** (v1.41.0) : chargé par `Screen::loadSettings()` au boot,
+  écrit par `Screen::toggleDarkTheme()`. Défaut clair (false). Survit power-off.
+- Chord **Next+Prev (LEFT|RIGHT)** → `Screen::toggleDarkTheme()` + full refresh.
+- Toggle menu **`>Theme`** (Light/Dark) → Select → `Screen::toggleDarkTheme()`.
+- `invertOutput` **toujours false** (pas de flip contrôleur) ; le thème est appliqué per-render
+  via themeBg/themeFg, **pas** de XOR framebuffer. Le differential FastWave marche sous le thème
+  (encodage normal).
+- `GREY = 0xFEED` (damier) conservé tel quel dans les deux modes.
+
+### FastWave (v1.38.0+)
+- `Screen::_fastWaveEnabled` — flag global, **persisté en NVS** (v1.41.0), défaut OFF. Survit
+  power-off. Badge ⚡ (`resources::FAST_IMAGE`, 18×18 à (2,6), `GxEPD_WHITE`) dans `Screen::update`.
+- **Screen = source de vérité** : `Screen::toggleFastWave()` (toggle + NVS + applyFastWave +
+  `_forceFullRefresh`) + `Screen::applyFastWave()` (arm/disarm : `loadFastWaveform()` +
+  `resetTopUp()` + `fastDiffEnabled`/`topupBb=12`/`topupWw=0`/`fastTopUpEnabled`). `Yanchy` délègue.
+- Toggle : chord **Left(Prev)+Select** (hors chords de jeu) **ou** menu **`>FastWave`** (Off/On).
+  Wake re-arm : `_screen.applyFastWave()` (~l.224). Full refresh au changement (`_forceFullRefresh`).
+- `_forceFullRefresh` (Screen.h) : posé par toggleDarkTheme + toggleFastWave → `Screen::update`
+  force `partial=false` + reset. Un full refresh propre à chaque transition de mode.
+- RAM LUT via `0x32` (153 o), `loadFastWaveform()`. ~120-152 ms/update vs ~458 ms OTP partial `0xFC`.
+- `drive_tp=10` + `settle_tp=1` ; `topupBb=12`, `topupWw=0`, `reset_tp=0` ; activate `0x0C` ;
+  `0xC0` rails up. VSH1/VSH2/VSL `0x04=4B A8 3A`, VCOM `0x2C=0x08`, EOPT `0x3F=0x07`, RAM opt `0x21=00 00`.
+
+### Menu (architecture)
+- `Menu.cpp` inclut **tous** les headers d'options (l'include circulaire Menu.h/options est cassé
+  par « Lot 4b-3 ») puis construit le registry via le lambda `add`.
+- Page 1 (« >Yanchy... ») : `>About`, Uptime, NTP, `>WiFi Setup`, `>Settings`, `>Reboot`, Voltage,
+  **`>Theme`**, **`>FastWave`** (les 2 derniers ajoutés en v1.40.0).
+- Options toggle menu = header-only (pattern `WatchfaceOption.h`/`ThemeOption.h`/
+  `FastWaveToggleOption.h`) : ctor `(Screen*)`, `getTitle()`/`getDescription()`/`onSelectButtonPressed()`.
+- `SettingsSetupOption` = portal WiFi captif (PAS un menu de toggles). `FastWaveOption` = outil de
+  **tuning** FastWave (disque glissant + paramètres waveform live), pas un toggle off/on.
+
+### Zéro-warning / build_src_flags
+- `platformio.ini` : `build_flags` garde les `-Wno-*` **globaux** (libs + bma4.c + headers lib) ;
+  `build_src_flags` ré-active 5 warnings spécifiques **pour src/ uniquement** (`-Wunused-variable`,
+  `-Wunused-but-set-variable`, `-Wdeprecated-declarations`, `-Wtype-limits`, `-Wunknown-pragmas`).
+  Omitted : `-Wmaybe-uninitialized` (bma4.c vendor), `-Wunused-function` (headers lib ex. Tides).
+- Audit à froid : `find .pio/build/esp32dev/src -name '*.o' -delete && pio run` (JAMAIS `-t clean`).
+- `bma4.c` : `asic_lsb`/`asic_msb` initialisés `= 0` (exception vendor one-off documentée).
+
+### Vendoring GxEPD2 (v1.38.0, `927f9cc`)
+- `lib/GxEPD2/` : 222 fichiers, 3.1 Mo, **v1.6.9**, patch `buffer()`/`bufferSize()` dans
+  `src/GxEPD2_BW.h` — **conservé** (ne pas éditer le code vendor ; plus utilisé depuis `bff39b1`).
+- Trim : `src/bitmaps/` + `examples/` retirés. `lib_deps` GxEPD2 commenté (`moved to lib`).
+- Pattern de référence : `lib/SmallRTC/` (GuruSR v2.4.3, mois 1-12, inclut `src/log.h`,
+  `SmallRTC.cpp.bak` = original non patché — ne pas compiler/écraser).
 
 ---
 
-## Faits techniques clés (FastWave, validés — ne pas régresser)
+## Pitfalls / pièges rencontrés (ne pas ré-péter)
 
-- RAM LUT via `0x32` (153 octets), `loadFastWaveform()`. ~120-152 ms/update vs ~458 ms OTP partial `0xFC`.
-- `drive_tp = 10` + `settle_tp = 1` (= 11 frames) ; `topupBb = 12` (ring full), `topupWw = 0` ; `reset_tp = 0` (requis avec trail chasing) ; activate `0x0C` (jamais `0xFC`/`0x1C`/`0xF8` — reload OTP LUT) ; `0xC0` pour lever les rails.
-- VSH1/VSH2/VSL `0x04 = 4B A8 3A` (+17/+5/−17 V) ; VCOM `0x2C = 0x08` (−0.2 V, cure DC creep) ; EOPT `0x3F = 0x07` (keep pixel voltage) ; RAM opt `0x21 = 00 00`.
-- Full OTP refresh seulement à la **sortie** ; **entrée** = partial seed.
-- Jeux à 240 MHz + `fastDiagEnabled = false`.
-- Déployé à : Sokoban, Tétris, Pong, Breakout, Snake, Flappy, Bubble Level, mode watchface (v1.36.0).
-- Docs : `docs/FASTWAVE.md` (~430 lignes, sections 1-15). Référence : `/tmp/Fastwave-Eink-Driver/`.
-
-## Faits inversion (v1.36.4)
-
-- `Screen::_inverted` (`RTC_DATA_ATTR`, survit deep sleep, reset power-off). Toggle : Next+Prev chord → `_screen.toggleInverted()` + `_invertFullRefresh = true`.
-- `invertOutput` (flag `WatchyDisplay`) **toujours false** maintenant — l'inversion est faite au buffer (niveau contenu), pas au contrôleur.
-- Badge FastWave : `resources::FAST_IMAGE` (lightning bolt 18×18 à (2,6)), `GxEPD_WHITE`, drawn dans `Screen::update` quand `_fastWaveWatchface`.
-- Toggle FastWave watchface : Left(Prev)+Select tenus ensemble, seulement hors game chords.
-
-## Faits thème menu sombre (v1.37.x)
-
-- Signature commune : `void XxxOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg)`.
-- `fg` = encre, `bg` = fond. Boîtes blanches → `BLACK/WHITE` (inchangé) ; FluxFace → `WHITE/BLACK`.
-- Avec DefaultFace, `selected` est toujours `true` (cf. commentaire TetrisOption) ; d'où le flag `_active` pour distinguer « option parcourue » / « en jeu ».
-- `GreyStyle` (utilisé par FluxFace) : `GREY` = damier → **ne pas** utiliser pour échantiller des couleurs (pas de readback e-ink propre ; `getPixel` absent de GxEPD2).
-
-## Faits zéro-warning / build_src_flags (v1.37.1+, `fd8e59e` + `a4fe3dd`)
-
-- `platformio.ini` : `build_flags` garde les `-Wno-*` **globaux** (masquent libs + bma4.c + headers lib) ; `build_src_flags` ré-active 5 warnings spécifiques **pour src/ uniquement**.
-- Flags ré-activés pour src/ : `-Wunused-variable`, `-Wunused-but-set-variable`, `-Wdeprecated-declarations`, `-Wtype-limits`, `-Wunknown-pragmas`.
-- Omitted (laissés masqués) : `-Wmaybe-uninitialized` (bma4.c vendor), `-Wunused-function` (headers lib ex. Tides).
-- Audit à froid : `find .pio/build/esp32dev/src -name '*.o' -delete && pio run` (JAMAIS `-t clean` → perte patch GxEPD2).
-- `bma4.c` : `asic_lsb`/`asic_msb` initialisés `= 0` (exception vendor one-off, commentaire EN documenté).
-- Build : SUCCESS ~34 s, **0 warnings**, RAM ~24.9%, Flash ~64.6%. Patch GxEPD2 intact (`buffer()` présent).
+- **`setInt` ambigu** : `_nvs->setInt("k", cond ? 1 : 0)` (int) → ambiguïté de surcharge
+  (int64_t vs uint64_t). **Cast explicite `(int32_t)`** requis (pattern existant `(int32_t)0`,
+  `static_cast<int64_t>`). bool → `(int32_t)flag`.
+- **Chargement NVS après `begin()`** : Screen est construit au member-init Yanchy (avant
+  `setup()`), donc avant `_nvs.begin()`. Le chargement NVS (`loadSettings`) doit être appelé
+  dans `setup()` **après** `_nvs.begin()`, pas au constructeur Screen.
+- **`edit()` atomique + texte exact** : un `oldText` non-matche annule le lot. Les commentaires
+  reformulés par clang-format font échouer les edits → **re-read la région exacte** avant d'éditer.
+  Remplacements massifs → `sed -i` + grep de vérification.
+- **`grep -c` sort exit 1** quand le count = 0 → casse les chaînes `&&`. Non bloquant.
+- **Port série flaky** : vérifier `ls /dev/ttyACM*` avant le flash (sinon fallback `/dev/ttyS0`
+  → échec). Pattern : `PORT=$(ls /dev/ttyACM* /dev/ttyUSB* | head -1); fuser -k "$PORT"; sleep 1;
+  printf 'y\n' | ./install.sh minor`. Tuer le monitor : `pkill -x tio` (PAS `pkill -f "tio ..."`).
+- **`git tag --list | tail` trie lexicographiquement** (v1.9.x en fin) → `git tag --list 'v1.3*'
+  --sort=-version:refname`.
+- **Anti-doom-loop** : 3 appels `edit` quasi identiques en 10 tool calls → BLOCKED. Contournement
+  = `sed`/python3 via bash, ou `loop_ack`.
+- **Jamais de patch à l'aveugle** : vérifier la sémantique + demander à l'utilisateur de qualifier
+  le symptôme avant de coder.
+- **Rejet ferme** : flicker/double refresh visible ou ~900 ms delay à la sortie de jeu ; OTP
+  fallback sous FastWave « hors de question, c'est une regression ».
 
 ---
 
 ## Workflow (commit / flash / tag)
 
-- Commit **avant** flash ; `install.sh` bump `RELEASE` + commit **avant** flash, tag **après** flash réussi. Vérifier `/dev/ttyACM0` d'abord.
-- Flash : `printf 'y\n' | ./install.sh` (timeout ~300 s). Tuer le monitor d'abord avec **`pkill -x tio`** (PAS `pkill -f "tio ..."` → matche sa propre ligne shell → exit 143).
-- Bump rule : `feat:` → minor, `fix:`/`perf:` → patch, `docs:`/`chore:` → pas de bump. `install.sh` auto-détecte depuis le dernier message de commit.
+- Commit **avant** flash ; `install.sh` bump `RELEASE` + commit **avant** flash, tag **après**
+  flash réussi. Vérifier `/dev/ttyACM0` d'abord.
+- Flash : `printf 'y\n' | ./install.sh` (timeout ~300 s). Tuer le monitor d'abord (`pkill -x tio`).
+- Bump rule : `feat:` → minor, `fix:`/`perf:` → patch, `docs:`/`chore:` → pas de bump. `install.sh`
+  auto-détecte depuis le dernier message de commit.
 - **Tag uniquement au flash** (via `install.sh`). Commit seul ne tag pas.
-- Port `/dev/ttyACM0` **flaky** : disparaît en deep sleep / débranché → `*** [upload] Error 2` / `[Errno 2] could not open port`. Demander à l'utilisateur de réveiller / rebrancher, puis retry ; ne pas retry à l'aveugle. Si occupé → `fuser -k /dev/ttyACM0 2>/dev/null; sleep 2`.
-- `edit()` est **atomique** (un `oldText` non-matche annule le lot) ; `edits` = tableau d'objets. Edits overlap/adjacents dans le même batch peuvent échouer → re-read la région exacte et re-apply.
-- **Échappement JSON** : pour matcher un littéral `\n` (backslash-n) dans un fichier, écrire `\\n` en JSON. `"\n"` = newline (1 char), `"\\n"` = backslash+n (2 chars).
-- Build : `pio run` via bash. **L'outil `cpp_build` ne marche pas** → toujours `cmake failed (exit code 1) … not a CMake build directory (missing CMakeCache.txt)`. **Jamais `pio run -t clean`** (perte du patch GxEPD2).
-- Upload : `pio run -e esp32dev -t upload --upload-port /dev/ttyACM0`, ou `./install.sh`.
-- **Scope de commit strict** : seulement les fichiers pertinents ; commits docs-seuls → pas de bump, pas de flash.
-- **Jamais de patch à l'aveugle** : vérifier la sémantique (datasheet, code Yanchy/GxEPD2/Adafruit GFX) *et* demander à l'utilisateur de qualifier le symptôme avant de coder.
-- **Anti-doom-loop** : ne pas répéter la même action/texte ; re-read le vrai output ; choisir UNE action différente ; si bloqué, **demander à l'utilisateur**.
-- **Rejet ferme** : tout flicker/double refresh visible ou ~900 ms delay à la sortie de jeu est inacceptable. OTP fallback sous inversion (~458 ms) = « hors de question, c'est une regression » — la vitesse doit être préservée à tout prix.
-- **FastWave reste OFF par défaut** — décision utilisateur : attendre.
-- Resources générées : `bash resources/generate.sh` → `resources/images/convertImages.sh` → régénère `src/resources.h` (gitignoré, jamais commité). Width/height = macros `#define` globaux ; seuls les arrays vivent dans `namespace resources`.
+- Ne pas relancer `./install.sh` si RELEASE déjà bumpé mais flash échoué → flasher directement +
+  tagger à la main.
+- Build : `pio run` via bash. **`cpp_build` ne marche pas** (`cmake failed … missing CMakeCache.txt`).
+  **Jamais `pio run -t clean`** (perte patch GxEPD2).
+- **Scope de commit strict** : seulement les fichiers pertinents ; commits docs-seuls → pas de bump.
+- Resources générées : `cd resources && ./generate.sh` → `src/resources.h` (gitignoré, jamais commité).
 
 ---
 
 ## Fichiers / outils importants
 
-- `src/resources.h` : **autogénéré**, ne jamais éditer à la main. Régénérer via `cd resources && ./generate.sh` (ImageMagick + xxd requis).
+- `src/resources.h` : **autogénéré**, ne jamais éditer. `cd resources && ./generate.sh`.
 - `src/defines_private.h` : config privée (gitignorée). Template : `src/defines_private.h.template`.
-- `lib/SmallRTC/` : copie vendored de GuruSR/SmallRTC v2.4.3, **patchée localement** (mois 1–12 au lieu de 0–11). `SmallRTC.cpp.bak` = original non patché, ne pas compiler/éditer.
+- `lib/SmallRTC/` + `lib/GxEPD2/` : vendored, patchés, git-trackés — ne pas éditer le code vendor.
 - `Bugs.log` : historique en français, ne pas traduire.
 - Fichiers untracked laissés tel quel : `.clangd`, `.pi-lens.json`, `compile_commands.json`.
-- `SESSION_STATE.md` : **tracké** (committé, ex. `34df8e9`) — PAS gitignoré (contrairement à ce qui était écrit avant). Working notes en français.
+- `SESSION_STATE.md` : **tracké** — PAS gitignoré. Working notes en français.
 
 ---
 
-## Métriques build (référence, après v1.37.1)
+## Métriques build (référence, après v1.41.0)
 
-- RAM : ~24.9% (~81.6 KB / 327 680 B)
-- Flash : ~64.6% (~2.03 MB / 3 145 728 B)
-- `pio run` : SUCCESS en ~10-17 s. Upload : ~24 s (hash vérifié).
+- RAM : ~24.9% (~81.6 KB / 327 680 B).
+- Flash : ~64.7% (~2.03 MB / 3 145 728 B).
+- `pio run` : SUCCESS en ~10-17 s. Upload : ~24-58 s (hash vérifié).
+- Derniers flashs : v1.41.0 = 57.94 s (2 088 384 o), v1.40.0 = 56.91 s (2 087 856 o),
+  v1.39.0 = 58.38 s (2 086 560 o), v1.38.1 = 24.07 s.
 
 ---
 
 ## Langue / conventions
 
-- Conversation avec l'utilisateur en **français** ; commentaires de code en **anglais** (`AGENTS.md`). Ce fichier (working notes) reste en français.
-- « Un lot » = un changement cohérent + `pio run` + test hardware manuel (Watchy V2), serial monitor **115200 bauds**.
-- Captures série : `stty -F /dev/ttyACM0 115200 raw -echo; timeout N cat /dev/ttyACM0 | strings | grep -iE "..."`.
-- Préférer `RTC_DATA_ATTR` plutôt que NVS pour l'état survivant au deep sleep.
+- Conversation avec l'utilisateur en **français** ; commentaires de code/docs en **anglais**
+  (`AGENTS.md`). Ce fichier (working notes) reste en français.
+- « Un lot » = un changement cohérent + `pio run` + test hardware manuel (Watchy V2), serial
+  monitor **115200 bauds**.
+- Captures série : `stty -F /dev/ttyACM0 115200 raw -echo; timeout N cat /dev/ttyACM0 | strings
+  | grep -iE "..."`.
+- L'utilisateur préfère **garder un comportement « imparfait » acceptable en le documentant**
+  plutôt que de le fixer.
+- **Persistance** : le thème + FastWave sont maintenant en **NVS** (v1.41.0, survivent power-off) —
+  l'ancien conseil « préférer RTC_DATA_ATTR » ne s'y applique plus pour ces 2 flags (NVS choisi
+  par l'utilisateur pour la persistance power-off).

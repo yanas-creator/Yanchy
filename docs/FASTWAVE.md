@@ -314,26 +314,30 @@ Notes:
 
 ---
 
-## 10. Global FastWave flag (v1.36.0, globalized in v1.38.0)
+## 10. Global FastWave flag (v1.36.0, globalized in v1.38.0, menu toggle + NVS in v1.40–41)
 
-A single RTC flag arms the fast differential for **every partial update** — games,
+A single flag arms the fast differential for **every partial update** — games,
 watchface and menu — so the whole UI runs on the fast path when enabled.
-`Yanchy::applyFastWave()` re-arms on every wake, so the flag stays effective across
+`Screen::applyFastWave()` re-arms on every wake, so the flag stays effective across
 deep sleeps. As of v1.38.0 the game loops no longer arm FastWave themselves; they
 rely on this global flag (section 9), so it is **sticky across game exits**.
 
-- **Flag**: `Screen::_fastWaveEnabled` — `RTC_DATA_ATTR`, default OFF, survives deep
-  sleep, resets on power-off (no NVS write).
+- **Flag**: `Screen::_fastWaveEnabled` — **persisted in NVS** (v1.41.0), default OFF.
+  Survives deep sleep **and power-off** (loaded by `Screen::loadSettings()` at boot, written
+  by `Screen::toggleFastWave()`; previously `RTC_DATA_ATTR`, power-off reset it).
 - **Toggle**: Left(Prev)+Select held together, only outside the game chords
-  (`!selectChordGame`). Re-checked on any wake carrying Select (SELECT can wake alone).
-  The toggle forces a full refresh (`bPartial = false`) for a clean transition.
+  (`!selectChordGame`) — **or** the menu **`>FastWave`** option (Off/On, v1.40.0).
+  Both go through `Screen::toggleFastWave()`. The toggle forces a full refresh
+  (`_forceFullRefresh`) for a clean transition (seeds the differential).
 - **Badge**: a lightning-bolt icon (`resources::FAST_IMAGE`, 18×18 at (2,6)) drawn by
   `Screen::update()` in `GxEPD_WHITE` while armed (replaced the earlier "F" box in
   v1.36.2, `6eb9be4`).
-- **Apply**: `Yanchy::applyFastWave()` runs on every wake (single arm/disarm point):
+- **Apply**: `Screen::applyFastWave()` runs on every wake (single arm/disarm point):
   if the flag is ON it calls `loadFastWaveform()` + `resetTopUp()` + sets
   `fastDiffEnabled`/`topupBb`/`topupWw`/`fastTopUpEnabled`; if OFF it sets
-  `fastDiffEnabled = false`. The game loops rely on this (no per-loop arming).
+  `fastDiffEnabled = false`. **Screen is the source of truth** (v1.40.0): the old
+  `Yanchy::applyFastWave`/`toggleFastWave` are gone; Yanchy delegates to `_screen`.
+  The game loops rely on this (no per-loop arming).
 - **Default OFF behavior (intentional)**: with the flag OFF, games run on the OTP
   partial waveform (~458 ms/move); toggling ON switches every update to FastWave
   (~120–152 ms). The OFF default is deliberate — it lets you toggle to **demonstrate
@@ -393,54 +397,44 @@ used by the differential); `0x00` = POR normal (discharge scan on every update).
 
 ---
 
-## 12. Inversion + FastWave (v1.36.4)
+## 12. Inversion → light/dark theme (v1.36.4 inverted at buffer, superseded by the theme in v1.39.0)
 
-The negative mode (Prev+Next chord, `Screen::toggleInverted`) broke the FastWave
-differential. The RAM LUT and shadow classification assume **normal polarity**
-(bit 0 = black, bit 1 = white). Under `invertOutput` the frame is stored inverted,
-so the controller drives the wrong transitions and pixels park mid-driven →
-ghosting that accumulates over successive partials.
+The old negative mode (Prev+Next chord, `Screen::toggleInverted`, v1.36.4) broke the
+FastWave differential: the RAM LUT and shadow classification assume **normal polarity**
+(bit 0 = black, bit 1 = white). Under `invertOutput` the frame is stored inverted, so
+the controller drives the wrong transitions and pixels park mid-driven → ghosting.
 
-Attempts that failed or were rejected:
+Early attempts that failed or were rejected:
 
 | Approach | Result |
 |---|---|
-| LUT rail swap (`w.invert` in `wave1681_build`) | ghosting, not a clean swap — **insufficient** (rail swap inverts colours but the differential still mis-drives) |
+| LUT rail swap (`w.invert` in `wave1681_build`) | ghosting, not a clean swap — **insufficient** |
 | OTP fallback under inversion (`fdcb24d`, gate `!invertOutput`) | works but **~458 ms** — rejected as a regression |
 | Double full refresh | visible flash ~900 ms — rejected |
 
-**Fix: invert at the framebuffer/content level, not the controller.**
+**v1.36.4 fix: invert at the framebuffer/content level, not the controller.** `Screen::update`
+inverted the GFX buffer after the watchface drew, so the controller received the inverted
+image in normal encoding and the differential worked. This was a brute-force negative
+flip, not a real theme: it inverted every pixel, turning the already-dark full-screen
+renders (Meteo, Tide, Vault, …) light and mangling GREY dither and the game headers.
 
-`Screen::update` inverts the GFX buffer after the watchface draws, so the controller
-receives the inverted image in **normal encoding** (bit 1 = white, bit 0 = black).
-`invertOutput` stays **off** (no controller-side bit flip) → the RAM LUT stays in
-normal polarity and the differential classifies and drives correctly under
-inversion. The fast path runs unconditionally (the `fdcb24d` OTP-fallback gate is
-dropped).
+**Superseded (v1.39.0, `bff39b1`): a real light/dark theme replaced the XOR flip.**
+The framebuffer XOR loop is **gone**. The theme is a flag (`g_darkTheme`, persisted in
+NVS) plus per-render colours chosen by each draw via `themeBg()`/`themeFg()`
+(`src/Theme.h`). `invertOutput` stays **off** (no controller bit flip), the RAM LUT stays
+in normal polarity, and the differential classifies and drives correctly under the theme.
+Dark-by-design apps (Meteo, Tide, SolarCompass, BubbleLevel, Vault, FluxFace) now follow
+the theme uniformly. GREY dither is preserved as-is in both modes.
 
-Implementation:
-- `GxEPD2_BW` exposes `buffer()` / `bufferSize()` (a patch in the vendored lib; see
-  the durability note below).
-- `Screen::update` sets `epd2.invertOutput = false` always, then after the face draws
-  (and the FastWave badge) inverts the buffer byte-per-byte when `_inverted`:
-  ```cpp
-  if (_inverted) {
-      uint8_t *b = _display->buffer();
-      const uint32_t n = _display->bufferSize();
-      for (uint32_t i = 0; i < n; i++) b[i] = uint8_t(~b[i]);
-  }
-  ```
-- The toggle still forces a full refresh (`_invertFullRefresh`) so the polarity change
-  is clean; the differential shadows re-sync on that full refresh.
+- Toggle: Prev+Next chord → `Screen::toggleDarkTheme()` — **or** the menu **`>Theme`**
+  option (Light/Dark, v1.40.0). Both force one full refresh (`_forceFullRefresh`) so the
+  transition is clean and the differential shadows re-sync.
+- Persistence: `g_darkTheme` is stored in NVS (v1.41.0), so the theme survives a power-off.
+- The vendored `buffer()`/`bufferSize()` accessors are **no longer used** (the XOR loop is
+  gone) but the patch is **kept** (do not edit vendored code).
 
-Validated on the watch: inversion clean + Next fast (~81-120 ms) + no ghosting.
-
-> **Durability — solved (v1.38.0, `927f9cc`).** The `buffer()`/`bufferSize()` accessors
-> now live in the **vendored** `lib/GxEPD2/` (git-tracked, like `lib/SmallRTC/`), so the
-> patch survives `pio run -t clean` and a fresh clone. GxEPD2 1.6.9 is vendored with
-> `src/bitmaps/` (demo data) and `examples/` trimmed; the `lib_deps` entry is commented
-> (`moved to lib`). Without the accessors the build fails at `Screen.cpp`
-> (`_display->buffer()` not a member of `GxEPD2_BW`).
+Validated on the watch (v1.41.0): light/dark renders clean, differential FastWave works
+under the theme, no ghosting.
 
 ---
 
@@ -457,7 +451,7 @@ Validated on the watch: inversion clean + Next fast (~81-120 ms) + no ghosting.
 | `setFastDrive(uint8_t)` | sweep drive_tp (rebuilds LUT) |
 | `setFastBlockOrder(bool)`, `fastBlockSwapped()` | diagnostic: swap LUT blocks 2/3 |
 | `fastDoubleDrive` | diagnostic: run the differential twice |
-| `invertOutput` | negative output — **now always false**; inversion is done at the buffer level in `Screen::update` (v1.36.4, section 12), not as a controller bit flip |
+| `invertOutput` | negative output — **always false**; the dark theme is applied per-render via `themeBg()`/`themeFg()` (`src/Theme.h`, v1.39.0), not as a controller bit flip or a buffer XOR |
 
 Private: `TOPUP_RING = 12`, `PLANE_BYTES = 5000`, `_topupRing/_topupMask/_topupScratch`,
 `_topupPos`, `_topupAllocated`, `_fastDriveTp`, `_fastBlockSwap`, `_fastLut[153]`,
@@ -466,10 +460,11 @@ Private: `TOPUP_RING = 12`, `PLANE_BYTES = 5000`, `_topupRing/_topupMask/_topupS
 `_fastDifferential`, `_fastUpdateActivate`.
 
 ### Debug chords
-- **Left+Select**: differential watchface mode toggle (v1.36.0, section 10); outside the
-  game chords it sets the watchface FastWave flag, not a probe.
+- **Left+Select**: FastWave toggle — sets `Screen::_fastWaveEnabled` via
+  `Screen::toggleFastWave()` (v1.36.0, section 10); outside the game chords. The menu
+  `>FastWave` option (v1.40.0) does the same.
 - **Triple chord**: `setFastBlockOrder(!…)` (swap LUT blocks 2/3).
-- **Prev+Next**: `invertOutput` toggle (negative display).
+- **Prev+Next**: dark-theme toggle — `Screen::toggleDarkTheme()` (v1.39.0, section 12).
 
 ---
 
@@ -496,7 +491,11 @@ Private: `TOPUP_RING = 12`, `PLANE_BYTES = 5000`, `_topupRing/_topupMask/_topupS
 | v1.36.2 (`6eb9be4`) | F badge replaced by lightning-bolt icon (`resources::FAST_IMAGE`) |
 | v1.36.3 (`fdcb24d`) | OTP fallback under inversion — works but slow (~458 ms), superseded |
 | **v1.36.4** (`cafbc12`) | Invert at buffer level — differential works under inversion, fast path unconditional |
-| **v1.38.0** (`78ca4b2`) | FastWave **global**: single RTC flag (default OFF) for every partial update; per-game arming removed from the 7 loops; flag sticky across game exits |
+| **v1.38.0** (`78ca4b2`) | FastWave **global**: single flag (default OFF) for every partial update; per-game arming removed from the 7 loops; flag sticky across game exits |
+| **v1.38.1** (`bd08dff`) | Burst SPI plane write (`SPIClass::writeBytes`) — subtle gain, kept |
+| **v1.39.0** (`bff39b1`…`230d7be`) | **Light/dark theme** replaces the buffer XOR flip: `g_darkTheme` flag + `themeBg()`/`themeFg()` per-render; faces/options/12 games follow the theme |
+| **v1.40.0** (`250d3b7`) | Menu toggles **`>Theme`** (Light/Dark) + **`>FastWave`** (Off/On) in the ">Yanchy…" page; Screen becomes the FastWave source of truth |
+| **v1.41.0** (`6330ac9`) | Theme + FastWave **persisted in NVS** (survive power-off); `Screen::loadSettings()` at boot, `setInt` on toggle |
 
 ---
 
@@ -506,9 +505,10 @@ Private: `TOPUP_RING = 12`, `PLANE_BYTES = 5000`, `_topupRing/_topupMask/_topupS
   if it returns, re-add `_PowerOff()` (fix #6) alone — one command, no visible flash.
 - **FastWave ON by default** — on hold (user decision: wait).
 - **`whiteDriveIsolation`** — only useful if a grey trail reappears.
-- **Burst SPI write** — `_writeData(const uint8_t*, uint16_t)` exists (single
-  transaction) but the plane write is still byte-par-byte (`_transfer`); a burst
-  would cut SPI time (the 0x26/0x24 plane writes are the bulk of the non-busy cost).
+- ~~**Burst SPI write**~~ — **DONE (v1.38.1, `bd08dff`)**: `_writePlaneMasked` now uses
+  `SPIClass::writeBytes` (single transaction) for the plane write; top-up case XORs into
+  `_topupScratch` then bursts. Subtle gain (~5-10 ms) — SPI was not the bottleneck (the
+  driving waveform dominates); kept as a clean micro-optimisation.
 - **Skip-if-unchanged** — Tetris/Level redraw every iteration, so ~111 ms of
   waveform runs even on a static screen (CPU/battery, no visual impact). A
   "no change → skip activate" guard would save power on static frames.
