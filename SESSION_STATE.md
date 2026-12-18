@@ -140,23 +140,17 @@ one-off documentée dans le code, pas un changement de règle.
 
 ---
 
-## ⚠️ Caveat CRITIQUE — patch GxEPD2 non durable
+## ✅ Caveat GxEPD2 — patch durable (vendored, `927f9cc`)
 
-Les accesseurs `buffer()` / `bufferSize()` ont été ajoutés à
-`.pio/libdeps/esp32dev/GxEPD2/src/GxEPD2_BW.h` — **gitignoré, régénéré au `pio run -t clean`
-ou fresh clone**. **Le patch est PERDU au clean.** Sans lui, le build échoue dans
-`Screen.cpp` (`_display->buffer()` pas membre de `GxEPD2_BW`).
+Les accesseurs `buffer()` / `bufferSize()` (ajoutés à `GxEPD2_BW.h` pour exposer le
+framebuffer — utilisé par `Screen.cpp` pour l'inversion au niveau contenu + le
+differential FastWave) sont désormais **durables** : GxEPD2 1.6.9 est **vendoré dans
+`lib/GxEPD2/`** (git-tracké, patch intact), comme `lib/SmallRTC/`. La ligne
+`lib_deps = zinggjm/GxEPD2@^1.5.3` est commentée (`moved to lib`).
 
-**Pour rebuild après redémarrage / clean** : re-patcher `.pio/libdeps/esp32dev/GxEPD2/src/GxEPD2_BW.h` — ajouter après `pageHeight()` :
-```cpp
-// Patch (Yanchy): expose the framebuffer so the application can invert it
-// at the content level (negative mode) without a controller-side bit flip.
-uint8_t* buffer() { return _buffer; }
-uint32_t bufferSize() { return sizeof(_buffer); }
-```
-(`_buffer` est `private` à la l.815, `uint8_t _buffer[(WIDTH/8)*page_height];`.)
-
-**Pour durable** : vendor GxEPD2 dans `lib/GxEPD2/` (comme `lib/SmallRTC/`) et patcher là. Pas fait encore — backlog.
+- **Trim** : `src/bitmaps/` (43M de data démo) + `examples/` (3.2M) retirés → `lib/GxEPD2/` = 3.1M / 222 fichiers.
+- **Vérifié** : cache `.pio/libdeps/.../GxEPD2` supprimé (simule fresh clone) → PlatformIO utilise `lib/GxEPD2/`, build SUCCESS 0 warnings.
+- Le patch survit au `pio run -t clean` / fresh clone. Plus de re-patch manuel nécessaire.
 
 ---
 
@@ -164,7 +158,7 @@ uint32_t bufferSize() { return sizeof(_buffer); }
 
 1. **Ghosting à la sortie de jeu** — non protégé après le revert (`927ee7a`). Si ça revient : re-ajouter `_PowerOff()` (fix 6, une commande, pas de flash visible) dans `refresh(false)`.
 2. ~~**FastWave ON par défaut**~~ — **DÉCIDÉ : OFF par défaut** (opt-in via Prev+Select). Le refactor FastWave global (`78ca4b2`) implémente ce choix : flag RTC unique, default OFF. Plus d'action.
-3. **Durabilité patch GxEPD2** — vendor GxEPD2 dans `lib/` ou re-patcher après clean.
+3. ~~**Durabilité patch GxEPD2**~~ — **FAIT** (`927f9cc`) : GxEPD2 1.6.9 vendoré dans `lib/GxEPD2/` (patch `buffer()`/`bufferSize()` intact, bitmaps/+examples/ trimmés), lib_deps commenté. Le patch survit au clean/clone. Plus d'action.
 4. **Perf overhead** — burst SPI au lieu de byte-par-byte (~40 ms overhead non-waveform ; déjà 240 MHz dans les boucles de jeu).
 5. **Profondeur ring top-up** — réf. 24 slots / bb_tp 20 ; nous 12 / bb 12. Seulement si re-drive plus profond nécessaire (RAM headroom ESP32).
 6. **Thème menu sombre : option d'extension** — les options plein écran (About actif, Meteo, Tide, QR, Vault, jeux lancés) gardent leur design propre (fond blanc). Si un jour on veut un thème sombre global, il faudra traiter ces rendus plein écran séparément (hors périmètre menu actuel).
