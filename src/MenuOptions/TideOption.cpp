@@ -153,8 +153,7 @@ void TideOption::computeTideState() {
     }
 
     // Last and next extremum (all types)
-    float lastT = -1e9f, nextT = 1e9f;
-    bool lastPeak = false, nextPeak = false;
+    float nextT = 1e9f;
     float lastHigh = -1e9f, nextHigh = 1e9f;
     float lastLow  = -1e9f, nextLow  = 1e9f;
 
@@ -162,11 +161,10 @@ void TideOption::computeTideState() {
         float t = evs[i].t;
         bool peak = evs[i].peak;
         if (t <= nowH) {
-            lastT = t; lastPeak = peak;
             if (peak) { if (t > lastHigh) lastHigh = t; }
             else      { if (t > lastLow)  lastLow  = t; }
         } else {
-            if (t < nextT) { nextT = t; nextPeak = peak; }
+            if (t < nextT) { nextT = t; }
             if (peak) { if (t < nextHigh) nextHigh = t; }
             else      { if (t < nextLow)  nextLow  = t; }
         }

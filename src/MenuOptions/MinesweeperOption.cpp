@@ -374,7 +374,6 @@ void MinesweeperOption::drawHelp(Adafruit_GFX *display) {
 
 void MinesweeperOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg) {
     loadStats();
-    char buf[40];
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
     display->setTextColor(fg);
     display->setTextWrap(false);

@@ -847,7 +847,7 @@ void Yanchy::runFlappyLoop() {
     pinMode(LEFT_BTN_PIN, INPUT);
     pinMode(SELECT_BTN_PIN, INPUT);
     pinMode(BACK_BTN_PIN, INPUT);
-    bool prevSelect=false, prevBack=false;
+    bool prevBack=false;
     uint32_t lastFlapMs=0;
     ESP_LOGE("Yanchy", "Flappy loop start (no deep-sleep)");
     waitButtonsReleased();
@@ -886,7 +886,7 @@ void Yanchy::runFlappyLoop() {
             lastFlapMs=now;
         }
         if(back&&!prevBack) bits|=BACK_BTN_MASK;
-        prevBack=back; prevSelect=select;
+        prevBack=back;
         if(bits) _menu.handleButtonPress(bits);
         _menu.tick();
         updateMenu();
@@ -1305,7 +1305,7 @@ void Yanchy::updateBatteryVoltage() {
 }
 
 void Yanchy::updateData() {
-    const char* days[] ={"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
+    [[maybe_unused]] const char* days[] ={"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
 
     tmElements_t rtcTime;
     _smallRTC.read(rtcTime);
