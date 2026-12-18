@@ -1,18 +1,21 @@
 # Yanchy — État de session (handoff)
 
-> Fichier de reprise après redémarrage machine. Dernière mise à jour : après le fix
-> **inversion + FastWave** (v1.36.4, commit `cafbc12`, flashé + validé, arbre propre).
+> Fichier de reprise après redémarrage machine. Dernière mise à jour : après le cleanup
+> **code mort** (commit `0c83543`, non flashé). Le fix **inversion + FastWave** (v1.36.4,
+> `cafbc12`) reste flashé + validé sur la montre.
 > Repo : `/home/sebastien/Devel/Yanchy.pi` (branche `master`).
 
 ---
 
 ## État actuel
 
-- **Version** : `RELEASE=v1.36.4` (platformio.ini), **HEAD = `cafbc12`**, arbre propre.
-- **Watch** : flashé avec `cafbc12` (hash vérifié), **validé** (inversion propre + Next rapide + pas de ghosting).
-- **Pas de tag** créé (flashé via `pio run -t upload`, pas `install.sh`). Tag via `./install.sh` la prochaine fois.
+- **Version** : `RELEASE=v1.36.4` (platformio.ini), **HEAD = `0c83543`** (cleanup code mort, `chore:`, pas de bump).
+- **Arbre** : propre **sauf** `src/Faces/FluxFace.cpp` = WIP visuel non commité (boîte menu `GREY`→`GxEPD_WHITE`, `setTextColor` commenté) — expérimentation utilisateur, à commiter/revert/discarder à part.
+- **Watch** : toujours flashée avec `cafbc12` (le cleanup `0c83543` n'est PAS flashé). Validé : inversion propre + Next rapide + pas de ghosting.
+- **Pas de tag** créé. Tag via `./install.sh` au prochain flash (auto-détecte `chore:` → patch).
 - **Derniers commits** (récent → ancien) :
-  - `cafbc12` fix(fastwave): invert at buffer level, differential works under inversion (v1.36.4) — **HEAD**
+  - `0c83543` chore: remove dead code (unused methods, macros, YGAME shims) — **HEAD**, non flashé
+  - `cafbc12` fix(fastwave): invert at buffer level, differential works under inversion (v1.36.4) — flashé + validé
   - `fdcb24d` fix(fastwave): bypass differential under invertOutput, fall back to OTP (v1.36.3) — **superseded** (lent, ~458 ms)
   - `6eb9be4` fastwave: replace F badge with lightning bolt icon (v1.36.2)
   - `303b59f` sprites for flappy game (v1.36.1, amended)
@@ -131,8 +134,8 @@ uint32_t bufferSize() { return sizeof(_buffer); }
 ## Métriques build (référence)
 
 - RAM : 24.9% (81 628 B / 327 680 B)
-- Flash : 64.6% (2 033 207 B / 3 145 728 B)
-- `pio run` : SUCCESS en ~17-36 s. Upload : ~24 s (hash vérifié).
+- Flash : 64.6% (2 033 151 B / 3 145 728 B)  ← après cleanup `0c83543` (−44 B vs `cafbc12`)
+- `pio run` : SUCCESS en ~16 s. Upload : ~24 s (hash vérifié).
 
 ---
 
