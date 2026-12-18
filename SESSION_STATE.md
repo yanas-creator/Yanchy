@@ -2,7 +2,8 @@
 
 > Fichier de reprise après redémarrage machine. Dernière mise à jour : après le
 > **thème sombre/clair global** (Lots 1-4, v1.39.0), les **toggles menu Theme +
-> FastWave** (v1.40.0) et leur **persistance NVS** (v1.41.0). HEAD = `c9480ec`,
+> FastWave** (v1.40.0) et leur **persistance NVS** (v1.41.0), plus les docs
+> (SESSION_STATE / FASTWAVE / Features / Code_structure). HEAD = `ce2fefb`,
 > montre flashée + taggée **v1.41.0**, validation hardware faite par l'utilisateur.
 > Repo : `/home/sebastien/Devel/Yanchy.pi` (branche `master`).
 
@@ -10,11 +11,13 @@
 
 ## État actuel
 
-- **Version** : `RELEASE=v1.41.0` (platformio.ini), **HEAD = `c9480ec`** (`chore: bump RELEASE to v1.41.0`). Montre flashée + taggée **v1.41.0** (thème + toggles menu + persistance NVS). Arbre propre.
+- **Version** : `RELEASE=v1.41.0` (platformio.ini), **HEAD = `ce2fefb`** (`docs: Features + Code_structure — dark/light theme, FastWave, menu toggles`). Montre flashée + taggée **v1.41.0** (thème + toggles menu + persistance NVS). Docs complétés : SESSION_STATE + FASTWAVE (`63428b8`) + Features/Code_structure (`ce2fefb`). Arbre propre.
 - **Watch** : flashée + taggée **v1.41.0**. Thème sombre/clair global + toggles menu `>Theme`/`>FastWave` + persistance NVS (survit power-off). Validé hardware par l'utilisateur.
 - **Arbre** : propre (tout est committé, y compris ce fichier `SESSION_STATE.md` — **tracké**, PAS gitignoré).
 - **Derniers commits** (récent → ancien) :
-  - `c9480ec` chore: bump RELEASE to v1.41.0 — **HEAD**, tag **v1.41.0**
+  - `ce2fefb` docs: Features + Code_structure — dark/light theme, FastWave, menu toggles — **HEAD**
+  - `63428b8` docs: session handoff v1.41.0 (theme + menu toggles + NVS) + FASTWAVE theme/toggle/NVS
+  - `c9480ec` chore: bump RELEASE to v1.41.0, tag **v1.41.0**
   - `6330ac9` feat(theme): persist dark theme + FastWave in NVS (survive power-off)
   - `25c0ab2` chore: bump RELEASE to v1.40.0, tag **v1.40.0**
   - `250d3b7` feat(menu): Theme + FastWave off/on toggles in the Yanchy submenu
