@@ -35,7 +35,7 @@ static const char *TAG = "Screen";
 // lives on the declaration in Screen.h only (repeating it here would trigger
 // a -Wattributes section conflict).
 bool Screen::_inverted = false;
-bool Screen::_fastWaveWatchface = false;
+bool Screen::_fastWaveEnabled = false;
 
 Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const ScreenInfo &screenInfo, ArduinoNvs *nvs) :
         _display(display), _screenInfo(screenInfo), _nvs(nvs) {
@@ -84,12 +84,12 @@ void Screen::update(bool partial) {
     }
     _faces.at(watchface)->draw(_screenInfo);
 
-    // FastWave watchface badge: the lightning-bolt icon (resources::FAST_IMAGE)
+    // FastWave badge: the lightning-bolt icon (resources::FAST_IMAGE)
     // at the top-left, drawn while the fast differential is armed (RTC flag,
     // toggled by the Prev+Select chord). The watchface background is dark, so the
     // icon is drawn in GxEPD_WHITE (light disc, dark bolt showing the background),
     // matching the other watchface icons.
-    if (_fastWaveWatchface) {
+    if (_fastWaveEnabled) {
         _display->drawBitmap(2, 6, resources::FAST_IMAGE,
                              FAST_IMAGE_WIDTH, FAST_IMAGE_HEIGHT,
                              GxEPD_WHITE);

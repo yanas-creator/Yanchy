@@ -39,11 +39,12 @@ public:
     // powers off between two wakes), no NVS write needed.
     void toggleInverted();
 
-    // FastWave watchface test: run the watchface through the fast differential
-    // waveform instead of the OTP partial. Kept in RTC memory (survives deep
-    // sleep, no NVS write, resets on power-off); toggled by the Prev+Select chord.
-    bool isFastWaveWatchface() const { return _fastWaveWatchface; }
-    void setFastWaveWatchface(bool on) { _fastWaveWatchface = on; }
+    // FastWave global: run every partial update (watchface, menu, games) through
+    // the fast differential waveform instead of the OTP partial. Kept in RTC
+    // memory (survives deep sleep, no NVS write, resets on power-off); toggled by
+    // the Prev+Select chord. Default OFF (opt-in).
+    bool isFastWaveEnabled() const { return _fastWaveEnabled; }
+    void setFastWaveEnabled(bool on) { _fastWaveEnabled = on; }
 
 private:
     GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *_display;
@@ -51,7 +52,7 @@ private:
     const ScreenInfo &_screenInfo;
     ArduinoNvs *_nvs;
     static RTC_DATA_ATTR bool _inverted; // negative-mode state, kept across deep sleep
-    static RTC_DATA_ATTR bool _fastWaveWatchface; // FastWave watchface test, kept across deep sleep
+    static RTC_DATA_ATTR bool _fastWaveEnabled; // FastWave global flag, kept across deep sleep (default OFF)
     bool _invertFullRefresh = false; // a toggle just happened: force one full refresh
 };
 

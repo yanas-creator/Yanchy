@@ -100,8 +100,8 @@ private:
     // RTC_DATA_ATTR (survives deep sleep, no NVS write) and is re-armed on every
     // wake so minute updates stay on FastWave. Toggled by the Prev(Left)+Select
     // chord; an "F" badge marks it on-screen.
-    void applyFastWaveWatchface();
-    void toggleFastWaveWatchface();
+    void applyFastWave();
+    void toggleFastWave();
 
     void updateData();
     void updateStepHistory();
