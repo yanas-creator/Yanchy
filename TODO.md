@@ -64,6 +64,31 @@ survives deep sleep, resets on power-off) arms the fast differential for the wat
 - Bug "first press does nothing" fixed: the EXT1 status register is read-to-clear, so it
   is latched once early in `setup()` (`_ext1StatusEarly`) and reused in `handleWakeUp`.
 
+### Inversion + FastWave (v1.36.4, `cafbc12`) — DONE
+
+The negative mode (Prev+Next chord) broke the FastWave differential: the RAM LUT and
+shadow classification assume normal polarity (bit0=black/bit1=white); under
+`invertOutput` the frame is stored inverted, so the LUT drives wrong transitions and
+pixels park mid-driven (ghosting). Attempts that failed or were rejected:
+
+| Approach | Result |
+|---|---|
+| LUT rail swap (`w.invert` in `wave1681_build`) | ghosting, not a clean swap — **insufficient** |
+| OTP fallback under inversion (`fdcb24d`) | works but **~458 ms** (rejected: regression) |
+| Double full refresh | visible flash ~900 ms (rejected) |
+
+**Fix (v1.36.4): invert at the framebuffer/content level, not the controller.**
+`Screen::update` inverts the GFX buffer after the face draws (`_display->buffer()`,
+exposed by a GxEPD2 patch), so the controller receives the inverted image in **normal
+encoding**. `invertOutput` stays off (no controller-side bit flip) → the RAM LUT stays
+in normal polarity and the differential classifies/drives correctly under inversion.
+Fast path runs unconditionally (OTP-fallback gate of `fdcb24d` dropped). Validated on
+the watch: inversion clean + Next fast (~81-120 ms) + no ghosting.
+
+> ⚠️ **GxEPD2 patch is not durable.** `buffer()`/`bufferSize()` were added to
+> `.pio/libdeps/esp32dev/GxEPD2/src/GxEPD2_BW.h` (gitignored, regenerated on clean).
+> Re-apply after `pio run -t clean`, or vendor GxEPD2 into `lib/` for durability.
+
 ### Ghosting on game exit (v1.36.1 attempt `328e25a` — REVERTED by `927ee7a`)
 
 The fast differential leaves the controller in a fast-waveform state (RAM LUT +
@@ -97,9 +122,11 @@ OTP), `0xFC`/`0x1C` partial (reload OTP), `0x0C` FastWave activate (RAM LUT, no 
 1. **Watch ghosting** on game exit now that the discharge fixes are reverted. If it
    returns, re-add `_PowerOff()` (fix 6) alone — one command, no visible flash.
 2. **FastWave ON by default** — on hold (user decision: wait).
-3. **Perf overhead** — burst SPI plane write instead of byte-par-byte could cut the
+3. **GxEPD2 patch durability** — the `buffer()`/`bufferSize()` patch lives in
+   `.pio/libdeps` (gitignored). Vendor GxEPD2 into `lib/` or re-apply after clean.
+4. **Perf overhead** — burst SPI plane write instead of byte-par-byte could cut the
    ~40 ms non-waveform overhead (already at 240 MHz in game loops).
-4. **Top-up ring depth** — reference uses 24 slots / bb_tp 20; ours is 12 / bb 12.
+5. **Top-up ring depth** — reference uses 24 slots / bb_tp 20; ours is 12 / bb 12.
    Only matters if a deeper re-drive is needed (ESP32 has RAM headroom).
 
 ### Reference facts (still valid)
@@ -141,11 +168,16 @@ drive 8 / 9 frames / 72 ms / 121. Custom beats OTP on speed AND contrast.
 
 ### Git state
 
-- v1.22.21 `d687108` — FastWave display validated (drive 10, BB top-up)
 - v1.36.0 `6aead18` feat(fastwave): differential watchface mode, Left+Select toggle, F badge
-- v1.36.1 `328e25a` fix(fastwave): double full refresh discharge, FastWave global — **REJECTED**
-- `927ee7a` Revert "fix(fastwave): double full refresh discharge, FastWave global" — **HEAD**
-- `RELEASE=v1.36.0`; watch flashed with `927ee7a` code, validated (single refresh on game exit).
+- `328e25a` fix(fastwave): double full refresh discharge, FastWave global — **REJECTED**, reverted by `927ee7a`
+- `303b59f` sprites for flappy game (v1.36.1)
+- `6eb9be4` fastwave: replace F badge with lightning bolt icon (v1.36.2)
+- `fdcb24d` fix(fastwave): bypass differential under invertOutput, fall back to OTP (v1.36.3) — works but slow (OTP ~458 ms), superseded
+- `cafbc12` fix(fastwave): invert at buffer level, differential works under inversion (v1.36.4) — **HEAD**
+- `RELEASE=v1.36.4`; watch flashed with `cafbc12` code, validated (inversion + FastWave fast + clean).
+- ⚠️ The inversion fix needs a GxEPD2 patch (`buffer()`/`bufferSize()` in
+  `.pio/libdeps/.../GxEPD2_BW.h`, gitignored, **lost on clean**). Re-apply after
+  `pio run -t clean`, or vendor GxEPD2 into `lib/` for durability.
 - Commit convention: separate feat/docs/chore; `install.sh` bumps RELEASE in its own
   `chore:` commit, flashes, tags only on successful flash. Verify `/dev/ttyACM0` before
   flashing; flash via `printf 'Y\n' | ./install.sh` (timeout 300); finish with ONE

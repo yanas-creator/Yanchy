@@ -374,7 +374,57 @@ used by the differential); `0x00` = POR normal (discharge scan on every update).
 
 ---
 
-## 12. API reference (`WatchyDisplay`, `Display.h`)
+## 12. Inversion + FastWave (v1.36.4)
+
+The negative mode (Prev+Next chord, `Screen::toggleInverted`) broke the FastWave
+differential. The RAM LUT and shadow classification assume **normal polarity**
+(bit 0 = black, bit 1 = white). Under `invertOutput` the frame is stored inverted,
+so the controller drives the wrong transitions and pixels park mid-driven →
+ghosting that accumulates over successive partials.
+
+Attempts that failed or were rejected:
+
+| Approach | Result |
+|---|---|
+| LUT rail swap (`w.invert` in `wave1681_build`) | ghosting, not a clean swap — **insufficient** (rail swap inverts colours but the differential still mis-drives) |
+| OTP fallback under inversion (`fdcb24d`, gate `!invertOutput`) | works but **~458 ms** — rejected as a regression |
+| Double full refresh | visible flash ~900 ms — rejected |
+
+**Fix: invert at the framebuffer/content level, not the controller.**
+
+`Screen::update` inverts the GFX buffer after the watchface draws, so the controller
+receives the inverted image in **normal encoding** (bit 1 = white, bit 0 = black).
+`invertOutput` stays **off** (no controller-side bit flip) → the RAM LUT stays in
+normal polarity and the differential classifies and drives correctly under
+inversion. The fast path runs unconditionally (the `fdcb24d` OTP-fallback gate is
+dropped).
+
+Implementation:
+- `GxEPD2_BW` exposes `buffer()` / `bufferSize()` (a patch in the vendored lib; see
+  the durability note below).
+- `Screen::update` sets `epd2.invertOutput = false` always, then after the face draws
+  (and the FastWave badge) inverts the buffer byte-per-byte when `_inverted`:
+  ```cpp
+  if (_inverted) {
+      uint8_t *b = _display->buffer();
+      const uint32_t n = _display->bufferSize();
+      for (uint32_t i = 0; i < n; i++) b[i] = uint8_t(~b[i]);
+  }
+  ```
+- The toggle still forces a full refresh (`_invertFullRefresh`) so the polarity change
+  is clean; the differential shadows re-sync on that full refresh.
+
+Validated on the watch: inversion clean + Next fast (~81-120 ms) + no ghosting.
+
+> **Durability caveat.** The `buffer()`/`bufferSize()` accessors were added to
+> `.pio/libdeps/esp32dev/GxEPD2/src/GxEPD2_BW.h` (gitignored, regenerated on
+> `pio run -t clean` or a fresh clone). **Re-apply after a clean**, or vendor GxEPD2
+> into `lib/` (like `lib/SmallRTC/`) for a durable patch. Without the accessors the
+> build fails at `Screen.cpp` (`_display->buffer()` not a member of `GxEPD2_BW`).
+
+---
+
+## 13. API reference (`WatchyDisplay`, `Display.h`)
 
 | Member | Role |
 |---|---|
@@ -388,7 +438,7 @@ used by the differential); `0x00` = POR normal (discharge scan on every update).
 | `setFastDrive(uint8_t)`, `fastDrive()` | sweep drive_tp (rebuilds LUT) |
 | `setFastBlockOrder(bool)`, `fastBlockSwapped()` | diagnostic: swap LUT blocks 2/3 |
 | `fastDoubleDrive` | diagnostic: run the differential twice |
-| `invertOutput` | negative output (Prev+Next chord), persisted NVS |
+| `invertOutput` | negative output — **now always false**; inversion is done at the buffer level in `Screen::update` (v1.36.4, section 12), not as a controller bit flip |
 
 Private: `TOPUP_RING = 12`, `PLANE_BYTES = 5000`, `_topupRing/_topupMask/_topupScratch`,
 `_topupPos`, `_topupAllocated`, `_fastDriveTp`, `_fastBlockSwap`, `_fastLut[153]`,
@@ -404,7 +454,7 @@ Private: `TOPUP_RING = 12`, `PLANE_BYTES = 5000`, `_topupRing/_topupMask/_topupS
 
 ---
 
-## 13. Version history (FastWave)
+## 14. Version history (FastWave)
 
 | Version | Change |
 |---|---|
@@ -424,10 +474,12 @@ Private: `TOPUP_RING = 12`, `PLANE_BYTES = 5000`, `_topupRing/_topupMask/_topupS
 | v1.27.1 | Bubble Level accel axes swap |
 | **v1.36.0** | Differential watchface mode, Left+Select toggle, F badge, EXT1 latch fix |
 | v1.36.1 (attempt) | Double full refresh discharge + FastWave global — **REJECTED** (double flash on game exit), reverted by `927ee7a` |
+| v1.36.3 (`fdcb24d`) | OTP fallback under inversion — works but slow (~458 ms), superseded |
+| **v1.36.4** (`cafbc12`) | Invert at buffer level — differential works under inversion, fast path unconditional |
 
 ---
 
-## 14. Open work / levers not yet used
+## 15. Open work / levers not yet used
 
 - **Ghosting on game exit** — unprotected after the revert (section 11). Watch for it;
   if it returns, re-add `_PowerOff()` (fix #6) alone — one command, no visible flash.
