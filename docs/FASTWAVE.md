@@ -435,11 +435,12 @@ Implementation:
 
 Validated on the watch: inversion clean + Next fast (~81-120 ms) + no ghosting.
 
-> **Durability caveat.** The `buffer()`/`bufferSize()` accessors were added to
-> `.pio/libdeps/esp32dev/GxEPD2/src/GxEPD2_BW.h` (gitignored, regenerated on
-> `pio run -t clean` or a fresh clone). **Re-apply after a clean**, or vendor GxEPD2
-> into `lib/` (like `lib/SmallRTC/`) for a durable patch. Without the accessors the
-> build fails at `Screen.cpp` (`_display->buffer()` not a member of `GxEPD2_BW`).
+> **Durability — solved (v1.38.0, `927f9cc`).** The `buffer()`/`bufferSize()` accessors
+> now live in the **vendored** `lib/GxEPD2/` (git-tracked, like `lib/SmallRTC/`), so the
+> patch survives `pio run -t clean` and a fresh clone. GxEPD2 1.6.9 is vendored with
+> `src/bitmaps/` (demo data) and `examples/` trimmed; the `lib_deps` entry is commented
+> (`moved to lib`). Without the accessors the build fails at `Screen.cpp`
+> (`_display->buffer()` not a member of `GxEPD2_BW`).
 
 ---
 

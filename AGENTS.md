@@ -155,11 +155,13 @@ right page in `_pages`. Dependency injection happens at the `make_unique` call.
 ## Dependencies
 
 Libraries managed by PlatformIO (see `platformio.ini`):
-- ArduinoJson, Adafruit GFX, GxEPD2 (e-ink display)
+- ArduinoJson, Adafruit GFX, Adafruit BusIO
 - SmallNTP (time sync), Rtc_Pcf8563 (RTC driver)
 - ArduinoNvs (non-volatile storage)
 
 Local library: `lib/SmallRTC/` — vendored copy of GuruSR/SmallRTC v2.4.3 (git-tracked, `platformio.ini` notes "moved to lib"). **It is patched locally**: months are 1–12 everywhere instead of upstream's 0–11 timelib convention, and it includes `../../../src/log.h`. `SmallRTC.cpp.bak` holds the unpatched original — do not compile or overwrite either file casually; keep the month convention consistent with `rtc_pcf.setDate/getMonth` (see the date bug in `Bugs.log`).
+
+Local library: `lib/GxEPD2/` — vendored copy of zinggjm/GxEPD2 1.6.9 (git-tracked, `platformio.ini` notes "moved to lib"), **patched locally**: `GxEPD2_BW.h` exposes `buffer()`/`bufferSize()` so the app can invert the framebuffer at the content level (negative mode) and run the FastWave differential. `src/bitmaps/` (demo data) and `examples/` are trimmed out. Do not edit the vendored source casually; the patch must stay intact or the build fails at `Screen.cpp` (`_display->buffer()` not a member of `GxEPD2_BW`).
 
 ## Testing Notes
 
