@@ -111,14 +111,14 @@ void FastWaveOption::runLoop(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT>& di
     // Draw the whole screen: status line + disc on top, parameter list below.
     auto drawScreen = [&]() {
         display.setFullWindow();
-        display.fillScreen(GxEPD_WHITE);
-        display.fillCircle(discX, DISC_Y, DISC_R, GxEPD_BLACK);
+        display.fillScreen(themeBg());
+        display.fillCircle(discX, DISC_Y, DISC_R, themeFg());
         // Status line (bold, top): refresh FPS + busy time + LUT frames.
         display.setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
         char buf[40];
         snprintf(buf, sizeof(buf), "%u fps  %ums  F%u", (unsigned)fps,
                  (unsigned)(lastBusyUs / 1000), (unsigned)display.epd2.fastFrames());
-        display.setTextColor(GxEPD_BLACK);
+        display.setTextColor(themeFg());
         display.setCursor(2, 15);
         display.print(buf);
         const int y0 = 96;
@@ -132,15 +132,15 @@ void FastWaveOption::runLoop(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT>& di
             const int textY = rowTop + (rowH - (int)th) / 2 - (int)y1;
             if (i == sel) {
                 // Selection bar: row height + 3 px toward the bottom.
-                display.fillRect(0, rowTop, 200, rowH - 2 + 3, GxEPD_BLACK);
-                display.setTextColor(GxEPD_WHITE);
+                display.fillRect(0, rowTop, 200, rowH - 2 + 3, themeFg());
+                display.setTextColor(themeBg());
             } else {
-                display.setTextColor(GxEPD_BLACK);
+                display.setTextColor(themeFg());
             }
             display.setCursor(6, textY);
             display.print(buf);
         }
-        display.setTextColor(GxEPD_BLACK);
+        display.setTextColor(themeFg());
     };
 
     if (fastReady) {

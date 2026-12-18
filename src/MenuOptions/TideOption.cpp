@@ -212,8 +212,8 @@ void TideOption::computeTideState() {
 // Classic clock drawing (full screen 200×200 — black background style)
 // ---------------------------------------------------------------------------
 void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
-    display->fillScreen(GxEPD_BLACK);
-    display->setTextColor(GxEPD_WHITE);
+    display->fillScreen(themeBg());
+    display->setTextColor(themeFg());
     display->setTextWrap(false);
 
     const int cx = 100;
@@ -278,28 +278,28 @@ void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
         float rad = ang * DEG_TO_RAD;
         int px = cx + (int)(arrowRadius * cosf(rad));
         int py = cy + (int)(arrowRadius * sinf(rad));
-        display->drawPixel(px, py, GxEPD_WHITE);
-        display->drawPixel(px + 1, py, GxEPD_WHITE);
-        display->drawPixel(px, py + 1, GxEPD_WHITE);
-        display->drawPixel(px + 2, py, GxEPD_WHITE);
-        display->drawPixel(px, py + 2, GxEPD_WHITE);
+        display->drawPixel(px, py, themeFg());
+        display->drawPixel(px + 1, py, themeFg());
+        display->drawPixel(px, py + 1, themeFg());
+        display->drawPixel(px + 2, py, themeFg());
+        display->drawPixel(px, py + 2, themeFg());
     }
     // Large arrowhead at the bottom (tip on 06:00)
-    display->fillTriangle(cx, cy + arrowRadius, cx + 7, cy + arrowRadius - 7, cx + 9, cy + arrowRadius + 4, GxEPD_WHITE);
+    display->fillTriangle(cx, cy + arrowRadius, cx + 7, cy + arrowRadius - 7, cx + 9, cy + arrowRadius + 4, themeFg());
 
     // Left arc (ascending, stops before 12:00)
     for (float ang = 100.0f; ang <= 265.0f; ang += 1.0f) {
         float rad = ang * DEG_TO_RAD;
         int px = cx + (int)(arrowRadius * cosf(rad));
         int py = cy + (int)(arrowRadius * sinf(rad));
-        display->drawPixel(px, py, GxEPD_WHITE);
-        display->drawPixel(px + 1, py, GxEPD_WHITE);
-        display->drawPixel(px, py + 1, GxEPD_WHITE);
-        display->drawPixel(px + 2, py, GxEPD_WHITE);
-        display->drawPixel(px, py + 2, GxEPD_WHITE);
+        display->drawPixel(px, py, themeFg());
+        display->drawPixel(px + 1, py, themeFg());
+        display->drawPixel(px, py + 1, themeFg());
+        display->drawPixel(px + 2, py, themeFg());
+        display->drawPixel(px, py + 2, themeFg());
     }
     // Large arrowhead at the top (tip on 12:00)
-    display->fillTriangle(cx, cy - arrowRadius, cx - 7, cy - arrowRadius + 7, cx - 9, cy - arrowRadius - 4, GxEPD_WHITE);
+    display->fillTriangle(cx, cy - arrowRadius, cx - 7, cy - arrowRadius + 7, cx - 9, cy - arrowRadius - 4, themeFg());
 
     // Markers (12 positions)
     for (int i = 0; i < 12; i++) {
@@ -311,7 +311,7 @@ void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
         int py1 = cy + (int)(dy * (radius - 3));
         int px2 = cx + (int)(dx * (radius + 1));
         int py2 = cy + (int)(dy * (radius + 1));
-        display->drawLine(px1, py1, px2, py2, GxEPD_WHITE);
+        display->drawLine(px1, py1, px2, py2, themeFg());
     }
 
     // --- Needle ---
@@ -329,9 +329,9 @@ void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
     float br_x = cx + (width / 2.0f) * cosf(a - PI / 2);
     float br_y = cy + (width / 2.0f) * sinf(a - PI / 2);
 
-    display->fillTriangle(tip_x, tip_y, bl_x, bl_y, br_x, br_y, GxEPD_WHITE);
-    display->fillTriangle(rear_x, rear_y, bl_x, bl_y, br_x, br_y, GxEPD_WHITE);
-    display->fillCircle(cx, cy, 3, GxEPD_WHITE);
+    display->fillTriangle(tip_x, tip_y, bl_x, bl_y, br_x, br_y, themeFg());
+    display->fillTriangle(rear_x, rear_y, bl_x, bl_y, br_x, br_y, themeFg());
+    display->fillCircle(cx, cy, 3, themeFg());
 }
 
 // ---------------------------------------------------------------------------

@@ -168,13 +168,13 @@ static void drawSectionHeader(Adafruit_GFX* d, const char* label, int16_t baseli
     const int16_t ry = y1 - padY;
     const int16_t rw = (int16_t)w + 2 * padX;
     const int16_t rh = (int16_t)h + 2 * padY;
-    d->fillRect(rx, ry, rw, rh, GxEPD_WHITE);
-    d->setTextColor(GxEPD_BLACK);
+    d->fillRect(rx, ry, rw, rh, themeFg());
+    d->setTextColor(themeBg());
     d->setCursor(rx + padX - x1, baseline);
     d->print(label);
-    d->setTextColor(GxEPD_WHITE);
+    d->setTextColor(themeFg());
     const int16_t lx = rx + rw + 3;
-    d->drawFastHLine(lx, ry + rh / 2, 198 - lx, GxEPD_WHITE);
+    d->drawFastHLine(lx, ry + rh / 2, 198 - lx, themeFg());
 }
 
 // Print s with the largest font that fits in maxW, otherwise truncate.
@@ -210,8 +210,8 @@ static void printFitted(Adafruit_GFX* d, const char* src, int16_t x, int16_t bas
 }
 
 void MeteoOption::drawFullScreen(Adafruit_GFX* display) {
-    display->fillScreen(GxEPD_BLACK);
-    display->setTextColor(GxEPD_WHITE);
+    display->fillScreen(themeBg());
+    display->setTextColor(themeFg());
     display->setTextWrap(false);
 
     char buf[34];
@@ -239,7 +239,7 @@ void MeteoOption::drawFullScreen(Adafruit_GFX* display) {
 
     // Current icon
     drawMeteoIcon(display, 60, 2, iconForWeatherId(currentId, isNightHour(currentHour)),
-                  32, 32, GxEPD_WHITE);
+                  32, 32, themeFg());
 
     // City (top) + update time (bottom), to the right of the icon
     const int16_t rightX = 98;
@@ -275,7 +275,7 @@ void MeteoOption::drawFullScreen(Adafruit_GFX* display) {
         int hour = 12, hm = 0;
         sscanf(s.timeStr, "%d:%d", &hour, &hm);
         drawMeteoIcon(display, ix, yIcon, iconForWeatherId(s.weatherId, isNightHour(hour)),
-                      iconW, iconH, GxEPD_WHITE);
+                      iconW, iconH, themeFg());
 
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
         printCentered(display, s.timeStr, cx, yTime);
@@ -301,7 +301,7 @@ void MeteoOption::drawFullScreen(Adafruit_GFX* display) {
         int ix = cx - iconW2 / 2;
 
         drawMeteoIcon(display, ix, yDayIcon, iconForWeatherId(d.weatherId, false),
-                      iconW2, iconH2, GxEPD_WHITE);
+                      iconW2, iconH2, themeFg());
 
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
         printCentered(display, d.dayName, cx, yDayDate);

@@ -25,6 +25,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <string>
 #include <vector>
 #include "StackPage.h"
+#include "Theme.h"
 
 class Adafruit_GFX;
 

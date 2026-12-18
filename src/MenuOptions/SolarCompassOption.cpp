@@ -216,7 +216,7 @@ void SolarCompassOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t
 }
 
 void SolarCompassOption::drawFullScreen(Adafruit_GFX* display) {
-    display->fillScreen(GxEPD_BLACK);
+    display->fillScreen(themeBg());
     display->setTextWrap(false);
 
     const SunPosition sun = computeSunPosition();
@@ -224,11 +224,11 @@ void SolarCompassOption::drawFullScreen(Adafruit_GFX* display) {
     const float alt = sun.altitudeDeg;
 
     // === Instructions ===
-    display->fillTriangle(73, 20, 100, 0, 127, 20, GxEPD_WHITE);
-    display->fillRoundRect(70, 20, 60, 20, 5, GxEPD_WHITE);
+    display->fillTriangle(73, 20, 100, 0, 127, 20, themeFg());
+    display->fillRoundRect(70, 20, 60, 20, 5, themeFg());
 
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(themeBg());
     printCentered(display, "Sun", 100, 34);
 
     // === Compass rose ===
@@ -271,23 +271,23 @@ void SolarCompassOption::drawFullScreen(Adafruit_GFX* display) {
         getPoint(dir + 75.0f, baseDist, rx, ry);
 
         if (i == 0) {
-            display->fillTriangle(ax, ay, lx, ly, rx, ry, GxEPD_WHITE);
+            display->fillTriangle(ax, ay, lx, ly, rx, ry, themeFg());
         } else {
-            display->fillTriangle(ax, ay, lx, ly, rx, ry, GxEPD_BLACK);
+            display->fillTriangle(ax, ay, lx, ly, rx, ry, themeBg());
 
-            display->drawLine(ax, ay, lx, ly, GxEPD_WHITE);
-            display->drawLine(ax, ay, rx, ry, GxEPD_WHITE);
-            display->drawLine(lx, ly, rx, ry, GxEPD_WHITE);
+            display->drawLine(ax, ay, lx, ly, themeFg());
+            display->drawLine(ax, ay, rx, ry, themeFg());
+            display->drawLine(lx, ly, rx, ry, themeFg());
         }
     }
 
     // --- Central circle ---
-    display->fillCircle(cx, cy, 6, GxEPD_BLACK);
-    display->drawCircle(cx, cy, 6, GxEPD_WHITE);
+    display->fillCircle(cx, cy, 6, themeBg());
+    display->drawCircle(cx, cy, 6, themeFg());
 
     // --- Labels ---
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
-    display->setTextColor(GxEPD_WHITE);
+    display->setTextColor(themeFg());
 
     auto drawLabel = [&](float angleDeg, const char* text) {
         int lx, ly;
@@ -318,7 +318,7 @@ void SolarCompassOption::drawFullScreen(Adafruit_GFX* display) {
 
     // === Information ===
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
-    display->setTextColor(GxEPD_WHITE);
+    display->setTextColor(themeFg());
 
     display->setCursor(8, 195);
     display->printf("Sun Az: %.0f deg", sunAz);

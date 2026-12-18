@@ -31,7 +31,7 @@ static void drawCenteredText(Adafruit_GFX *display, const GFXfont *font, const c
     int16_t x1, y1;
     uint16_t w, h;
     display->setFont(font);
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(themeFg());
     display->setTextWrap(false);
     display->getTextBounds(text, 0, 0, &x1, &y1, &w, &h);
     display->setCursor(static_cast<int16_t>(100 - (w / 2) - x1), baselineY);
@@ -64,13 +64,13 @@ void AboutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, boo
     if (!_active) return;
 
     // Full screen: erase everything (including the time and the menu frame)
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
 
     // 1. 48x48 logo centered at the top
     display->drawBitmap((200 - YANCHY80_IMAGE_WIDTH) / 2 + 10, 0,
                         resources::YANCHY80_IMAGE,
                         YANCHY80_IMAGE_WIDTH, YANCHY80_IMAGE_HEIGHT,
-                        GxEPD_BLACK);
+                        themeFg());
 
     // 2. "Yanchy" centered under the logo
     drawCenteredText(display, &resources::BLOGGERSANS_MEDIUM_18, "Yanchy", 100);
@@ -84,6 +84,6 @@ void AboutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, boo
     display->drawBitmap((200 - YANAS_IMAGE_WIDTH) / 2, 203 - YANAS_IMAGE_HEIGHT,
                         resources::YANAS_IMAGE,
                         YANAS_IMAGE_WIDTH, YANAS_IMAGE_HEIGHT,
-                        GxEPD_BLACK);
+                        themeFg());
 
 }

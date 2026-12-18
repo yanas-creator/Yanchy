@@ -85,12 +85,12 @@ static uint8_t versionForLength(size_t len) {
 }
 
 void ViewQRCodeOption::drawQRCode(Adafruit_GFX *display) {
-    display->fillScreen(GxEPD_WHITE);
+    display->fillScreen(themeBg());
     String text = _nvs->getString("qrcode");
     ESP_LOGI("QR-View", "text len=%d", text.length());
     
     if (text.isEmpty()) {
-        display->setTextColor(GxEPD_BLACK);
+        display->setTextColor(themeFg());
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
         display->setCursor(30, 100);
         display->print("No QR code in NVS");
@@ -99,7 +99,7 @@ void ViewQRCodeOption::drawQRCode(Adafruit_GFX *display) {
     
     uint8_t version = versionForLength(text.length());
     if (version == 0) {
-        display->setTextColor(GxEPD_BLACK);
+        display->setTextColor(themeFg());
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
         display->setCursor(15, 100);
         display->print("QR-Code too dense");
@@ -126,7 +126,7 @@ void ViewQRCodeOption::drawQRCode(Adafruit_GFX *display) {
     }
     
     if (err != 0) {
-        display->setTextColor(GxEPD_BLACK);
+        display->setTextColor(themeFg());
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
         display->setCursor(15, 100);
         display->print("QR-Code generation failed");
@@ -139,7 +139,7 @@ void ViewQRCodeOption::drawQRCode(Adafruit_GFX *display) {
     const int quiet = 2;
     const int scale = 200 / (qrcode.size + 2 * quiet);
     if (scale < 2) {   // modules < 2 px : QR non scannable
-        display->setTextColor(GxEPD_BLACK);
+        display->setTextColor(themeFg());
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
         display->setCursor(15, 100);
         display->print("QR-Code too dense");
@@ -153,7 +153,7 @@ void ViewQRCodeOption::drawQRCode(Adafruit_GFX *display) {
                 display->fillRect(offset + x * scale,
                                   offset + y * scale,
                                   scale, scale,
-                                  GxEPD_BLACK);
+                                  themeFg());
             }
         }
         // Let the watchdog breathe on large versions

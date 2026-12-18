@@ -47,7 +47,6 @@ static const int16_t FOOTER_BASELINE = 197;
 
 bool VaultViewOption::_active = false;
 bool VaultViewOption::_unlocked = false;
-bool VaultViewOption::_dark = true;
 int  VaultViewOption::_seqPos = 0;
 bool VaultViewOption::_seqBad = false;
 bool VaultViewOption::_wrong = false;
@@ -125,7 +124,8 @@ bool VaultViewOption::onSelectButtonPressed(const StackPage &stackPage) {
         return true;
     }
     if (_active && _unlocked) {
-        _dark = !_dark;     // Select: inverts the text colors
+        // Per-option dark toggle removed: the global light/dark theme is
+        // toggled via the Prev+Next chord (see Yanchy), not per-option.
     } else {
         pressKey('S');
     }
@@ -350,8 +350,8 @@ static void mdAddWrapped(MdRow &row, std::string text, const GFXfont *font,
 }
 
 void VaultViewOption::drawVault(Adafruit_GFX *display) {
-    display->fillScreen(_dark ? GxEPD_BLACK : GxEPD_WHITE);
-    display->setTextColor(_dark ? GxEPD_WHITE : GxEPD_BLACK);
+    display->fillScreen(themeBg());
+    display->setTextColor(themeFg());
     display->setTextWrap(false);
 
     String raw = _nvs->getString(NVS_KEY);
@@ -483,7 +483,7 @@ void VaultViewOption::drawVault(Adafruit_GFX *display) {
             int yy = y - 4; // center around the normal text line (cursor is baseline)
             const int16_t lineWidth = TEXT_MAX_W * 3 / 4; // centered, visually lighter than full-width
             const int16_t lineX = (200 - lineWidth) / 2;
-            display->drawFastHLine(lineX, yy, lineWidth, _dark ? GxEPD_WHITE : GxEPD_BLACK);
+            display->drawFastHLine(lineX, yy, lineWidth, themeFg());
             y += r.height;
             continue;
         }

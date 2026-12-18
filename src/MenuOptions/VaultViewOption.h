@@ -61,7 +61,6 @@ private:
     // the object is rebuilt on wake-up but the screen must stay active / on the right page.
     RTC_DATA_ATTR static bool _active;
     RTC_DATA_ATTR static bool _unlocked;
-    RTC_DATA_ATTR static bool _dark;     // text shown white on black (Select inverts)
     RTC_DATA_ATTR static int  _seqPos;   // number of keys entered
     RTC_DATA_ATTR static bool _seqBad;   // one entered key is wrong
     RTC_DATA_ATTR static bool _wrong;    // last complete attempt was wrong

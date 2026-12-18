@@ -69,13 +69,13 @@ void BubbleLevelOption::drawPlayIcon(Adafruit_GFX *display, int16_t cx, int16_t 
         cx - s / 2, cy - s,
         cx - s / 2, cy + s,
         cx + s,     cy,
-        GxEPD_WHITE);
+        themeFg());
 }
 
 void BubbleLevelOption::drawStopIcon(Adafruit_GFX *display, int16_t cx, int16_t cy) {
     // Stop square
     const int16_t s = 12;
-    display->fillRect(cx - s / 2, cy - s / 2, s, s, GxEPD_WHITE);
+    display->fillRect(cx - s / 2, cy - s / 2, s, s, themeFg());
 }
 
 void BubbleLevelOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
@@ -91,8 +91,8 @@ void BubbleLevelOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t 
 }
 
 void BubbleLevelOption::drawLevel(Adafruit_GFX *display) {
-    display->fillScreen(GxEPD_BLACK);
-    display->setTextColor(GxEPD_WHITE);
+    display->fillScreen(themeBg());
+    display->setTextColor(themeFg());
     display->setTextWrap(false);
 
     const int centerX = 100;
@@ -123,14 +123,14 @@ void BubbleLevelOption::drawLevel(Adafruit_GFX *display) {
             _bubbleY = static_cast<int16_t>(by);
         }
 
-        display->drawCircle(centerX, centerY, targetRadius, GxEPD_WHITE);
-        display->drawCircle(centerX, centerY, 5, GxEPD_WHITE);
-        display->drawCircle(centerX, centerY, maxRadius, GxEPD_WHITE);
+        display->drawCircle(centerX, centerY, targetRadius, themeFg());
+        display->drawCircle(centerX, centerY, 5, themeFg());
+        display->drawCircle(centerX, centerY, maxRadius, themeFg());
 
-        display->drawLine(centerX - 15, centerY, centerX + 15, centerY, GxEPD_WHITE);
-        display->drawLine(centerX, centerY - 15, centerX, centerY + 15, GxEPD_WHITE);
+        display->drawLine(centerX - 15, centerY, centerX + 15, centerY, themeFg());
+        display->drawLine(centerX, centerY - 15, centerX, centerY + 15, themeFg());
 
-        display->fillCircle(_bubbleX, _bubbleY, 7, GxEPD_WHITE);
+        display->fillCircle(_bubbleX, _bubbleY, 7, themeFg());
 
         if (_running &&
             abs(_bubbleX - centerX) < 3 && abs(_bubbleY - centerY) < 3) {
