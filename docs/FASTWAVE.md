@@ -2,15 +2,20 @@
 
 FastWave replaces the controller's factory (OTP) partial-update waveform with a
 **custom waveform loaded into controller RAM** (register `0x32`). On the Watchy
-V2 glass this cuts a move from **~458 ms (OTP partial) to ~120–152 ms**, which is
-what makes the games and the bubble level feel responsive.
+V2 glass this cuts a move from **~458 ms (OTP partial) to ~120–152 ms**. It is no
+longer a games-only feature: it powers **every partial update** — the games and
+bubble level always (while armed), and the watchface/menu through the RTC flag
+(section 10) — so minute ticks, menu navigation and watchface redraws all run on
+the fast path.
 
 It is a port of [bootdsc/Fastwave-Eink-Driver](https://github.com/bootdsc/Fastwave-Eink-Driver)
 (`ports/ssd1681-154/firmware/`), adapted to the Yanchy `WatchyDisplay` driver.
 
 - **Status**: validated on glass (v1.22.21 test loop), deployed to Sokoban,
   Tetris, Pong, Breakout, Snake, Flappy and the Bubble Level (v1.23.x → v1.27.x),
-  and to the differential watchface mode (v1.36.0).
+  and to **all watchface/menu updates** via the differential watchface mode
+  (v1.36.0, RTC flag — opt-in, default OFF). FastWave is now a global fast-update
+  path, not a games-only feature.
 - **Code**: `src/Watchy/wave1681.{h,cpp}` (LUT builder), `src/Watchy/Display.{h,cpp}`
   (arming, differential, top-up). Entry points in `src/Yanchy.cpp` per game loop and
   `src/MenuOptions/FastWaveOption.cpp` (test loop + watchface flag).
@@ -317,14 +322,18 @@ Notes:
 
 ## 10. Differential watchface mode (v1.36.0)
 
-The fast differential is no longer limited to games: a single flag arms it for the
-watchface too.
+The fast differential is no longer limited to games: a single RTC flag arms it for
+**every watchface/menu update** (minute ticks, menu navigation, watchface redraws),
+so the whole UI runs on the fast path when enabled. `applyFastWaveWatchface()`
+re-arms on every wake, so the flag stays effective across deep sleeps.
 
 - **Flag**: `Screen::_fastWaveWatchface` — `RTC_DATA_ATTR`, default OFF, survives deep
   sleep, resets on power-off (no NVS write).
 - **Toggle**: Left(Prev)+Select held together, only outside the game chords
   (`!selectChordGame`). Re-checked on any wake carrying Select (SELECT can wake alone).
-- **Badge**: a filled "F" box top-left drawn by `Screen::update()` while armed.
+- **Badge**: a lightning-bolt icon (`resources::FAST_IMAGE`, 18×18 at (2,6)) drawn by
+  `Screen::update()` in `GxEPD_WHITE` while armed (replaced the earlier "F" box in
+  v1.36.2, `6eb9be4`).
 - **Apply**: `Yanchy::applyFastWaveWatchface()` runs on every wake (single arm/disarm
   point); the per-game loops re-arm their own config afterwards, so they are unaffected.
 - **EXT1 latch fix**: the EXT1 status register is read-to-clear, so the wake bits are
@@ -473,6 +482,7 @@ Private: `TOPUP_RING = 12`, `PLANE_BYTES = 5000`, `_topupRing/_topupMask/_topupS
 | v1.27.1 | Bubble Level accel axes swap |
 | **v1.36.0** | Differential watchface mode, Left+Select toggle, F badge, EXT1 latch fix |
 | v1.36.1 (attempt) | Double full refresh discharge + FastWave global — **REJECTED** (double flash on game exit), reverted by `927ee7a` |
+| v1.36.2 (`6eb9be4`) | F badge replaced by lightning-bolt icon (`resources::FAST_IMAGE`) |
 | v1.36.3 (`fdcb24d`) | OTP fallback under inversion — works but slow (~458 ms), superseded |
 | **v1.36.4** (`cafbc12`) | Invert at buffer level — differential works under inversion, fast path unconditional |
 
