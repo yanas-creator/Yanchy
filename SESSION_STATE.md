@@ -166,6 +166,7 @@ uint32_t bufferSize() { return sizeof(_buffer); }
 5. **Profondeur ring top-up** — réf. 24 slots / bb_tp 20 ; nous 12 / bb 12. Seulement si re-drive plus profond nécessaire (RAM headroom ESP32).
 6. **Thème menu sombre : option d'extension** — les options plein écran (About actif, Meteo, Tide, QR, Vault, jeux lancés) gardent leur design propre (fond blanc). Si un jour on veut un thème sombre global, il faudra traiter ces rendus plein écran séparément (hors périmètre menu actuel).
 7. ~~**Fix des 9 warnings `src/` + masquage libs**~~ — **FAIT** (`fd8e59e` + `a4fe3dd`) : src/ clean, `build_src_flags` scope le masquage aux libs, bma4.c fixé. Plus d'action.
+8. **FastWave watchface flag non-sticky après jeux** — toggle Prev+Select arme FastWave au wake (global, fastDiffEnabled=true), mais chaque loop de jeu met `fastDiffEnabled=false` à la sortie ("back to OTP outside X", `Yanchy.cpp` l.624/754/833/897/961/1059/1183) → après un jeu, watchface/menu retombent en OTP **même si le flag RTC est ON**, jusqu'au prochain wake (`applyFastWaveWatchface` only call at wake, Yanchy.cpp:224). **Gardé tel quel** (décision utilisateur : « bon comme ça pour l'instant »). Fix candidat : sortie de jeu → `applyFastWaveWatchface()` au lieu de `fastDiffEnabled=false` en dur. Documenté dans `docs/FASTWAVE.md` section 10.
 
 ---
 

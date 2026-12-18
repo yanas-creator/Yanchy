@@ -340,6 +340,15 @@ re-arms on every wake, so the flag stays effective across deep sleeps.
   latched once early in `setup()` (`_ext1StatusEarly`) and reused in `handleWakeUp` —
   this fixes the "first press does nothing" bug on the chord.
 
+**Known limitation — game exits override the flag (kept as-is for now).** Each game loop
+sets `fastDiffEnabled = false` on exit ("back to OTP outside X", `Yanchy.cpp`
+l.624/754/833/897/961/1059/1183). `applyFastWaveWatchface()` only re-runs on wake
+(`Yanchy.cpp:224`), **not** after a game exit. So within an awake session, leaving a game
+drops the watchface back to OTP **even when the RTC flag is ON** — the toggle is not
+sticky across game exits until the next wake re-arms it. User decision: keep current
+behaviour. Candidate fix if it ever matters: call `applyFastWaveWatchface()` at game exit
+instead of hard-setting `fastDiffEnabled = false`, so the flag stays sticky.
+
 ---
 
 ## 11. Ghosting on game exit — investigation and rejected fixes (v1.36.1, reverted)
