@@ -1,7 +1,8 @@
 # Yanchy — État de session (handoff)
 
-> Fichier de reprise après redémarrage machine. Dernière mise à jour : après le cleanup
-> **code mort** (commit `0c83543`, non flashé). Le fix **inversion + FastWave** (v1.36.4,
+> Fichier de reprise après redémarrage machine. Dernière mise à jour : après le
+> **thème menu sombre** (refactor `fg`/`bg` de `drawMenuEntry` + boîte FluxFace noire +
+> cadre blanc 1px), flashé + taggé **v1.37.1**. Le fix **inversion + FastWave** (v1.36.4,
 > `cafbc12`) reste flashé + validé sur la montre.
 > Repo : `/home/sebastien/Devel/Yanchy.pi` (branche `master`).
 
@@ -9,24 +10,65 @@
 
 ## État actuel
 
-- **Version** : `RELEASE=v1.36.4` (platformio.ini), **HEAD = `0c83543`** (cleanup code mort, `chore:`, pas de bump).
-- **Arbre** : propre **sauf** `src/Faces/FluxFace.cpp` = WIP visuel non commité (boîte menu `GREY`→`GxEPD_WHITE`, `setTextColor` commenté) — expérimentation utilisateur, à commiter/revert/discarder à part.
-- **Watch** : toujours flashée avec `cafbc12` (le cleanup `0c83543` n'est PAS flashé). Validé : inversion propre + Next rapide + pas de ghosting.
-- **Pas de tag** créé. Tag via `./install.sh` au prochain flash (auto-détecte `chore:` → patch).
+- **Version** : `RELEASE=v1.37.1` (platformio.ini), **HEAD = `68a9ad1`** (`chore: bump RELEASE to v1.37.1`).
+- **Watch** : flashée + taggée **v1.37.1** (thème menu sombre + cadre 1px). Validé visuellement : boîte menu noire, liseré blanc 1px, options lisibles en blanc.
+- **Arbre** : propre **sauf** ce fichier `SESSION_STATE.md` (working notes, gitignoré).
 - **Derniers commits** (récent → ancien) :
-  - `0c83543` chore: remove dead code (unused methods, macros, YGAME shims) — **HEAD**, non flashé
-  - `cafbc12` fix(fastwave): invert at buffer level, differential works under inversion (v1.36.4) — flashé + validé
-  - `fdcb24d` fix(fastwave): bypass differential under invertOutput, fall back to OTP (v1.36.3) — **superseded** (lent, ~458 ms)
+  - `68a9ad1` chore: bump RELEASE to v1.37.1 — **HEAD**
+  - `a96872b` fix(menu): 1px white frame around FluxFace menu box (v1.37.1) — flashé + taggé
+  - `964697a` chore: bump RELEASE to v1.37.0
+  - `bc7d310` feat(menu): dark menu theme via fg/bg params in drawMenuEntry (v1.37.0) — flashé + taggé
+  - `5fc7280` docs: update session handoff (dead-code cleanup, HEAD 0c83543)
+  - `0c83543` chore: remove dead code (unused methods, macros, YGAME shims)
+  - `7931259` docs: FastWave inversion (v1.36.4) + session handoff
+  - `cafbc12` fix(fastwave): invert at buffer level, differential works under inversion (v1.36.4)
+  - `fdcb24d` fix(fastwave): bypass differential under invertOutput, fall back to OTP (v1.36.3) — **superseded** (~458 ms)
   - `6eb9be4` fastwave: replace F badge with lightning bolt icon (v1.36.2)
-  - `303b59f` sprites for flappy game (v1.36.1, amended)
+  - `303b59f` sprites for flappy game (v1.36.1)
   - `0aee521` docs: FastWave watchface mode, ghosting investigation, revert history
   - `927ee7a` Revert "fix(fastwave): double full refresh discharge, FastWave global"
-  - `328e25a` fix(fastwave): double full refresh discharge, FastWave global — **REJETÉ**
-  - `6aead18` feat(fastwave): differential watchface mode, Left+Select toggle, F badge (v1.36.0)
+  - `328e25a` fix(fastwave): double full refresh discharge — **REJETÉ**
+  - `6aead18` feat(fastwave): differential watchface mode (v1.36.0)
 
 ---
 
-## Le fix de la session (inversion + FastWave, v1.36.4)
+## Le travail de la session : thème menu sombre (v1.37.0 → v1.37.1)
+
+**Problème** : les aperçus menu des options peignaient en dur `GxEPD_BLACK`/`GxEPD_WHITE`.
+Sur le fond **noir** de `FluxFace`, le texte/objets noirs étaient **invisibles**.
+
+**Solution retenue (voie A, jugée la plus pérenne)** : passer `fg` (encre) / `bg` (fond) en
+paramètres de `drawMenuEntry`, au lieu de couleurs codées en dur dans chaque option.
+Sémantique : `fg` = encre (texte/objets), `bg` = fond/contraste derrière l'option.
+- Boîtes blanches (Analog, Default) → `fg=GxEPD_BLACK, bg=GxEPD_WHITE` = rendu **inchangé**.
+- FluxFace noir → `fg=GxEPD_WHITE, bg=GxEPD_BLACK`.
+
+**Refactor en 2 phases** :
+- **Phase 1 (mécanique)** : signature `drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg)` sur les **24 options** (`.h` + `.cpp`, via `AbstractOption.h:38`) + 3 call sites (Analog/Default/Flux). Rendu inchangé, build vert.
+- **Phase 2 (sémantique)** : remplacement des couleurs codées en dur par `fg`/`bg`.
+
+**Options adaptées (aperçu menu)** :
+- **4 cœurs** : Timer (barre + bitmaps), Dice (`drawDiceFace(..., value, fg)` + cercles), StepsGraph (barres + ligne 10k + encadré jour), Moon (cercle + icône).
+- **BubbleLevel + Trip** : `drawMenuEntry` → `fg` (texte + bitmaps HUMAN_WALK/STAND).
+- **12 jeux** : `drawPreview(..., uint16_t fg)` + `setTextColor(fg)` (aperçu « High Score / Select: play »). Flappy géré à part (signature multiline + param `x` sans nom).
+  - Awale, Blackjack, Breakout, Connect4, Flappy, Game2048, LightsOut, Minesweeper, Pong, Snake, Sokoban, Tetris.
+
+**Rien à adapter (pas d'aperçu menu)** :
+- **About, Meteo, SolarCompass, Tide, VaultView, ViewQRCode** : `drawMenuEntry` ne dessine que si `_active` (plein écran, contexte séparé) → dans le menu ils n'affichent rien.
+- **FastWave** : pas d'override `drawMenuEntry` (base vide).
+- **`drawGame`/`drawHelp`** (jeu actif, plein écran) : contextes séparés avec leur propre fond — **pas touchés** (hors périmètre du problème menu).
+
+**FluxFace (`drawMenu`)** : backdrop `fillRect(0,122,200,78)` noir ; boîte = **cadre blanc 1px** via
+`fillRoundRect(3,125,194,72,5, WHITE)` + `fillRoundRect(4,126,192,70,4, BLACK)` (noir inset 1px →
+liseré blanc 1px uniforme) ; `setTextColor(WHITE)` ; appel option `drawMenuEntry(_display, 3, 125, true, WHITE, BLACK)` ; `setTextColor(WHITE)` **forcé après** l'appel option (l'option peut changer la couleur avant les descriptions).
+- Note : le cadre est passé de **2px à 1px** (décision utilisateur : « 2px c'est un peu trop »). Méthode = blanc plein + noir inset (cadre uniforme, meilleur que 2 strokes concentriques).
+
+**Commits** : `bc7d310` feat (v1.37.0, 52 fichiers, +134/−130) + `a96872b` fix cadre 1px (v1.37.1).
+Bumps via `./install.sh` (auto-détecte `feat:`→minor, `fix:`→patch), tags v1.37.0 + v1.37.1 au flash.
+
+---
+
+## Le fix précédent (inversion + FastWave, v1.36.4, `cafbc12`)
 
 **Problème** : le mode négatif (Next+Prev, `Screen::toggleInverted`) cassait le differential FastWave. Le RAM LUT + classification supposent la polarité normale (bit0=noir / bit1=blanc) ; sous `invertOutput` la frame est stockée inversée → le LUT drive les mauvaises transitions → pixels parkent mi-driven → ghosting cumulatif.
 
@@ -38,14 +80,6 @@
 **Fix (v1.36.4) : inverser au niveau du framebuffer/contenu, pas du contrôleur.**
 
 `Screen::update` inverse le buffer GFX après le draw du face, donc le contrôleur reçoit l'image inversée en **encodage normal** (bit1=blanc, bit0=noir). `invertOutput` reste **off** (pas de flip contrôleur) → le RAM LUT reste en polarité normale et le differential classify/drive correctement sous inversion. Le chemin rapide tourne **inconditionnellement** (gate OTP de `fdcb24d` retiré).
-
-**Implémentation** :
-- `GxEPD2_BW` expose `buffer()` / `bufferSize()` (patch dans la lib vendored — voir caveat durable ci-dessous).
-- `Screen::update` : `epd2.invertOutput = false` toujours, puis après le draw (+ badge FastWave) inverse le buffer octet par octet si `_inverted`.
-- Le toggle force toujours un full refresh (`_invertFullRefresh`) → changement de polarité propre ; les shadows differential se resynchronisent sur ce full refresh.
-- Code mort LUT-invert (`_fastLutInvert`, `w.invert = invertOutput`, rebuild check) **nettoyé** (Display.cpp/h revenus à l'état avant l'essai).
-
-**Fichiers du commit `cafbc12`** (3 fichiers, +19/−12) : `platformio.ini` (bump v1.36.4), `src/Screen.cpp` (inversion buffer + invertOutput=false), `src/Watchy/Display.cpp` (gate OTP retiré). `src/Watchy/Display.h` revenu au HEAD (pas de diff).
 
 **Validé sur la montre** : inversion propre + Next rapide (~81-120 ms) + pas de ghosting. ✅
 
@@ -78,6 +112,7 @@ uint32_t bufferSize() { return sizeof(_buffer); }
 3. **Durabilité patch GxEPD2** — vendor GxEPD2 dans `lib/` ou re-patcher après clean.
 4. **Perf overhead** — burst SPI au lieu de byte-par-byte (~40 ms overhead non-waveform ; déjà 240 MHz dans les boucles de jeu).
 5. **Profondeur ring top-up** — réf. 24 slots / bb_tp 20 ; nous 12 / bb 12. Seulement si re-drive plus profond nécessaire (RAM headroom ESP32).
+6. **Thème menu sombre : option d'extension** — les options plein écran (About actif, Meteo, Tide, QR, Vault, jeux lancés) gardent leur design propre (fond blanc). Si un jour on veut un thème sombre global, il faudra traiter ces rendus plein écran séparément (hors périmètre menu actuel).
 
 ---
 
@@ -98,18 +133,25 @@ uint32_t bufferSize() { return sizeof(_buffer); }
 - Badge FastWave : `resources::FAST_IMAGE` (lightning bolt 18×18 à (2,6)), `GxEPD_WHITE`, drawn dans `Screen::update` quand `_fastWaveWatchface`.
 - Toggle FastWave watchface : Left(Prev)+Select tenus ensemble, seulement hors game chords.
 
+## Faits thème menu sombre (v1.37.x)
+
+- Signature commune : `void XxxOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg)`.
+- `fg` = encre, `bg` = fond. Boîtes blanches → `BLACK/WHITE` (inchangé) ; FluxFace → `WHITE/BLACK`.
+- Avec DefaultFace, `selected` est toujours `true` (cf. commentaire TetrisOption) ; d'où le flag `_active` pour distinguer « option parcourue » / « en jeu ».
+- `GreyStyle` (utilisé par FluxFace) : `GREY` = damier → **ne pas** utiliser pour échantiller des couleurs (pas de readback e-ink propre ; `getPixel` absent de GxEPD2).
+
 ---
 
 ## Workflow (commit / flash / tag)
 
 - Commit **avant** flash ; `install.sh` bump `RELEASE` + commit **avant** flash, tag **après** flash réussi. Vérifier `/dev/ttyACM0` d'abord.
-- Flash : `printf 'Y\n' | ./install.sh` (timeout ~300 s). Tuer le monitor d'abord avec **`pkill -x tio`** (PAS `pkill -f "tio ..."` → matche sa propre ligne shell → exit 143).
+- Flash : `printf 'y\n' | ./install.sh` (timeout ~300 s). Tuer le monitor d'abord avec **`pkill -x tio`** (PAS `pkill -f "tio ..."` → matche sa propre ligne shell → exit 143).
 - Bump rule : `feat:` → minor, `fix:`/`perf:` → patch, `docs:`/`chore:` → pas de bump. `install.sh` auto-détecte depuis le dernier message de commit.
 - **Tag uniquement au flash** (via `install.sh`). Commit seul ne tag pas.
 - Port `/dev/ttyACM0` **flaky** : disparaît en deep sleep / débranché → `*** [upload] Error 2` / `[Errno 2] could not open port`. Demander à l'utilisateur de réveiller / rebrancher, puis retry ; ne pas retry à l'aveugle. Si occupé → `fuser -k /dev/ttyACM0 2>/dev/null; sleep 2`.
 - `edit()` est **atomique** (un `oldText` non-matche annule le lot) ; `edits` = tableau d'objets. Edits overlap/adjacents dans le même batch peuvent échouer → re-read la région exacte et re-apply.
 - **Échappement JSON** : pour matcher un littéral `\n` (backslash-n) dans un fichier, écrire `\\n` en JSON. `"\n"` = newline (1 char), `"\\n"` = backslash+n (2 chars).
-- Build : `pio run` via bash. **L'outil `cpp_build` ne marche pas** → toujours `cmake failed (exit code 1) … not a CMake build directory (missing CMakeCache.txt)`.
+- Build : `pio run` via bash. **L'outil `cpp_build` ne marche pas** → toujours `cmake failed (exit code 1) … not a CMake build directory (missing CMakeCache.txt)`. **Jamais `pio run -t clean`** (perte du patch GxEPD2).
 - Upload : `pio run -e esp32dev -t upload --upload-port /dev/ttyACM0`, ou `./install.sh`.
 - **Scope de commit strict** : seulement les fichiers pertinents ; commits docs-seuls → pas de bump, pas de flash.
 - **Jamais de patch à l'aveugle** : vérifier la sémantique (datasheet, code Yanchy/GxEPD2/Adafruit GFX) *et* demander à l'utilisateur de qualifier le symptôme avant de coder.
@@ -131,17 +173,17 @@ uint32_t bufferSize() { return sizeof(_buffer); }
 
 ---
 
-## Métriques build (référence)
+## Métriques build (référence, après v1.37.1)
 
-- RAM : 24.9% (81 628 B / 327 680 B)
-- Flash : 64.6% (2 033 151 B / 3 145 728 B)  ← après cleanup `0c83543` (−44 B vs `cafbc12`)
-- `pio run` : SUCCESS en ~16 s. Upload : ~24 s (hash vérifié).
+- RAM : ~24.9% (~81.6 KB / 327 680 B)
+- Flash : ~64.6% (~2.03 MB / 3 145 728 B)
+- `pio run` : SUCCESS en ~10-17 s. Upload : ~24 s (hash vérifié).
 
 ---
 
 ## Langue / conventions
 
-- Conversation avec l'utilisateur en **français** ; commentaires de code en **anglais** (`AGENTS.md`).
+- Conversation avec l'utilisateur en **français** ; commentaires de code en **anglais** (`AGENTS.md`). Ce fichier (working notes) reste en français.
 - « Un lot » = un changement cohérent + `pio run` + test hardware manuel (Watchy V2), serial monitor **115200 bauds**.
 - Captures série : `stty -F /dev/ttyACM0 115200 raw -echo; timeout N cat /dev/ttyACM0 | strings | grep -iE "..."`.
 - Préférer `RTC_DATA_ATTR` plutôt que NVS pour l'état survivant au deep sleep.
