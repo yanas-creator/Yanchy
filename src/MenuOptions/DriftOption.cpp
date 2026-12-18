@@ -63,10 +63,14 @@ std::string DriftOption::getDescriptionLine2(const StackPage& stackPage) {
     bool correctionInProgress = (bool) _nvs->getInt("drift_status", 0);
     if (!correctionInProgress) return "";
 
-    // Correction in progress: show the remaining measurement time
+    // Correction in progress: show the remaining measurement time.
+    // Distinguish "no start recorded" (drift_start == 0) from "duration
+    // reached or passed" (remaining <= 0): the latter must show
+    // "Select to save drift" instead of vanishing.
+    int64_t start = _nvs->getInt("drift_start", 0);
+    if (start == 0) return "";             // genuinely no start recorded
     int64_t remaining = remainingSeconds();
-    if (remaining < 0) return "";          // no start recorded
-    if (remaining <= 0) return "End correction ready";
+    if (remaining <= 0) return "Select to save drift";
 
     char buffer[32];
     if (remaining < 3600) {
