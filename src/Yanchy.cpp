@@ -155,6 +155,8 @@ void Yanchy::setup() {
 
     Wire.begin(SDA, SCL);
     _nvs.begin();
+    // Load persisted theme + FastWave flags from NVS (survive power-off).
+    _screen.loadSettings();
     WiFiHelper::setNvs(&_nvs);
     SettingsHelper::setNvs(&_nvs);
 #if YANCHY_FEATURE_WEATHER

@@ -35,18 +35,20 @@ public:
     const std::vector<std::unique_ptr<AbstractFace>>& getFaces() const;
     void updateWithMessage(const std::string& title, const std::string& description, bool partial); 
 
-    // Global light/dark theme, toggled by the Prev+Next chord. Kept in RTC
-    // memory (g_darkTheme, see Theme.h): survives deep sleep, no NVS write.
+    // Global light/dark theme, toggled by the Prev+Next chord or the >Theme menu
+    // option. Persisted in NVS (g_darkTheme, see Theme.h): survives a power-off.
     // Replaces the old brute-force negative mode (a framebuffer XOR flip that
     // could not act as a theme — it inverted the already-dark full-screen
     // renders and mangled GREY/game headers). The theme is applied per-render
     // via themeBg()/themeFg().
     void toggleDarkTheme();
+    // Load theme + FastWave from NVS (call once after ArduinoNvs.begin()).
+    void loadSettings();
 
     // FastWave global: run every partial update (watchface, menu, games) through
-    // the fast differential waveform instead of the OTP partial. Kept in RTC
-    // memory (survives deep sleep, no NVS write, resets on power-off); toggled by
-    // the Prev+Select chord. Default OFF (opt-in).
+    // the fast differential waveform instead of the OTP partial. Persisted in NVS
+    // (survives a power-off); toggled by the Prev+Select chord or the >FastWave
+    // menu option. Default OFF (opt-in).
     bool isFastWaveEnabled() const { return _fastWaveEnabled; }
     void setFastWaveEnabled(bool on) { _fastWaveEnabled = on; }
     // Toggle + (re-)arm the fast differential. Screen is the source of truth for
@@ -60,7 +62,7 @@ private:
     std::vector<std::unique_ptr<AbstractFace>> _faces;
     const ScreenInfo &_screenInfo;
     ArduinoNvs *_nvs;
-    static RTC_DATA_ATTR bool _fastWaveEnabled; // FastWave global flag, kept across deep sleep (default OFF)
+    static bool _fastWaveEnabled; // FastWave global flag, persisted in NVS (default OFF)
     bool _forceFullRefresh = false; // force one full refresh (theme or FastWave toggle)
 };
 

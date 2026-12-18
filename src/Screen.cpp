@@ -31,9 +31,8 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 static const char *TAG = "Screen";
 
-// Negative-mode state, kept in RTC memory across deep sleep. The attribute
-// lives on the declaration in Screen.h only (repeating it here would trigger
-// a -Wattributes section conflict).
+// FastWave flag, persisted in NVS (loaded by Screen::loadSettings, written by
+// Screen::toggleFastWave). Default OFF.
 bool Screen::_fastWaveEnabled = false;
 
 Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const ScreenInfo &screenInfo, ArduinoNvs *nvs) :
@@ -104,8 +103,16 @@ void Screen::update(bool partial) {
     _display->display(partial);
 }
 
+void Screen::loadSettings() {
+    // Theme + FastWave persist across power-off via NVS. Load once at boot,
+    // after ArduinoNvs.begin(). Defaults: light theme, FastWave off.
+    g_darkTheme = (_nvs->getInt("darkTheme", 0) != 0);
+    _fastWaveEnabled = (_nvs->getInt("fastWave", 0) != 0);
+}
+
 void Screen::toggleDarkTheme() {
     g_darkTheme = !g_darkTheme;
+    _nvs->setInt("darkTheme", (int32_t)g_darkTheme);
     _forceFullRefresh = true; // clean full refresh on the theme change
     ESP_LOGI(TAG, "Theme toggled: %s", isDarkTheme() ? "dark" : "light");
 }
@@ -126,6 +133,7 @@ void Screen::applyFastWave() {
 void Screen::toggleFastWave() {
     const bool next = !_fastWaveEnabled;
     _fastWaveEnabled = next;
+    _nvs->setInt("fastWave", (int32_t)_fastWaveEnabled);
     applyFastWave();
     _forceFullRefresh = true; // clean full refresh to seed the differential
     ESP_LOGI(TAG, "FastWave %s", next ? "ON" : "OFF");

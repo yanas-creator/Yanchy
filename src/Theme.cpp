@@ -20,6 +20,7 @@ along with Yanchy.  If not, see <https://www.gnu.org/licenses/>.
 
 #include "Theme.h"
 
-// Definition of the global dark-theme flag. RTC_DATA_ATTR keeps it across deep
-// sleep (same pattern as the old Screen::_inverted and Screen::_fastWaveEnabled).
-RTC_DATA_ATTR bool g_darkTheme = false;
+// Definition of the global dark-theme flag. Persisted in NVS (loaded by
+// Screen::loadSettings at boot, written by Screen::toggleDarkTheme), so it
+// survives a power-off; default light.
+bool g_darkTheme = false;

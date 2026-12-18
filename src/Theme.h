@@ -23,9 +23,9 @@ along with Yanchy.  If not, see <https://www.gnu.org/licenses/>.
 
 #include <GxEPD2_BW.h>  // GxEPD_BLACK / GxEPD_WHITE
 
-// Global dark-theme flag. Kept in RTC memory: it survives deep sleep (the watch
-// never really powers off between two wakes), no NVS write needed. Toggled by
-// the Prev+Next chord (see Yanchy.cpp). Default is light (false).
+// Global dark-theme flag. Persisted in NVS (loaded at boot by Screen::
+// loadSettings, written by Screen::toggleDarkTheme), so it survives a power-off.
+// Toggled by the Prev+Next chord or the >Theme menu option. Default is light.
 //
 // This replaces the old brute-force "negative mode" (a framebuffer XOR flip),
 // which could not act as a light/dark theme: it inverted every pixel, turning
