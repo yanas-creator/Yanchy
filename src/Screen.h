@@ -26,6 +26,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "ArduinoNvs.h"
 #include <GxEPD2_BW.h>
 #include <memory>
+#include "Theme.h"
 
 class Screen {
 public:
@@ -34,10 +35,13 @@ public:
     const std::vector<std::unique_ptr<AbstractFace>>& getFaces() const;
     void updateWithMessage(const std::string& title, const std::string& description, bool partial); 
 
-    // Global color inversion (negative mode), toggled by the Prev+Next chord.
-    // Kept in RTC memory: it survives deep sleep (the watch never really
-    // powers off between two wakes), no NVS write needed.
-    void toggleInverted();
+    // Global light/dark theme, toggled by the Prev+Next chord. Kept in RTC
+    // memory (g_darkTheme, see Theme.h): survives deep sleep, no NVS write.
+    // Replaces the old brute-force negative mode (a framebuffer XOR flip that
+    // could not act as a theme — it inverted the already-dark full-screen
+    // renders and mangled GREY/game headers). The theme is applied per-render
+    // via themeBg()/themeFg().
+    void toggleDarkTheme();
 
     // FastWave global: run every partial update (watchface, menu, games) through
     // the fast differential waveform instead of the OTP partial. Kept in RTC
@@ -51,9 +55,8 @@ private:
     std::vector<std::unique_ptr<AbstractFace>> _faces;
     const ScreenInfo &_screenInfo;
     ArduinoNvs *_nvs;
-    static RTC_DATA_ATTR bool _inverted; // negative-mode state, kept across deep sleep
     static RTC_DATA_ATTR bool _fastWaveEnabled; // FastWave global flag, kept across deep sleep (default OFF)
-    bool _invertFullRefresh = false; // a toggle just happened: force one full refresh
+    bool _themeFullRefresh = false; // theme just toggled: force one full refresh
 };
 
 

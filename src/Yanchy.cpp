@@ -427,8 +427,8 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
 #endif
                 // Confirm a simultaneous press by reading the pins after a short
                 // debounce. This runs for any LEFT/RIGHT press (not only during a
-                // game) so the Prev+Next chord can also toggle the global color
-                // inversion; SELECT joins the mask for the Sokoban / Minesweeper
+                // game) so the Prev+Next chord can also toggle the global light/dark
+                // theme; SELECT joins the mask for the Sokoban / Minesweeper
                 // chords. Outside those games, Left+Select toggles FastWave.
                 uint64_t chordMask = LEFT_BTN_MASK | RIGHT_BTN_MASK;
 #if YANY_GAME
@@ -473,9 +473,9 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
                         updateMenu();
                         _screenInfo.menuVisible = true;
                     } else {
-                        // No option consumed it: toggle the global color inversion.
-                        _screen.toggleInverted();
-                        bPartial = false; // clean full refresh on the polarity change
+                        // No option consumed it: toggle the global light/dark theme.
+                        _screen.toggleDarkTheme();
+                        bPartial = false; // clean full refresh on the theme change
                     }
                 } else if (selectChord != 0) {
                     _menu.onSelectChord(selectChord);

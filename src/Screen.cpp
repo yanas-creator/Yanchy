@@ -34,14 +34,14 @@ static const char *TAG = "Screen";
 // Negative-mode state, kept in RTC memory across deep sleep. The attribute
 // lives on the declaration in Screen.h only (repeating it here would trigger
 // a -Wattributes section conflict).
-bool Screen::_inverted = false;
 bool Screen::_fastWaveEnabled = false;
 
 Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const ScreenInfo &screenInfo, ArduinoNvs *nvs) :
         _display(display), _screenInfo(screenInfo), _nvs(nvs) {
-    // Negative mode is applied at the framebuffer level (see update()), not as
-    // a controller-side bit flip, so invertOutput stays off and the FastWave
-    // differential works under inversion. The retained state lives in _inverted.
+    // The theme is applied per-render (see Theme.h), not as a controller bit
+    // flip or a framebuffer XOR, so invertOutput stays off and the FastWave
+    // differential works under the theme. The retained state lives in
+    // g_darkTheme (Theme.cpp).
 
     _faces.emplace_back(std::make_unique<DefaultFace>(display));
     _faces.emplace_back(std::make_unique<UwUFace>(display));
@@ -57,21 +57,22 @@ Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const S
 
 
 void Screen::update(bool partial) {
-    // Negative mode is done at the framebuffer level (invert the buffer after
-    // the face draws), not as a controller bit flip, so invertOutput stays off.
+    // Theme colours are chosen per-render (see Theme.h), not via a controller
+    // bit flip or a framebuffer XOR, so invertOutput stays off and the FastWave
+    // differential works under the theme.
     _display->epd2.invertOutput = false;
     // Log the retained state once per boot (Serial is up by now; a plain static
     // resets on each deep-sleep reboot, so this fires exactly once per wake).
     static bool loggedState = false;
     if (!loggedState) {
         loggedState = true;
-        ESP_LOGI(TAG, "Display inversion: %s", _inverted ? "ON" : "OFF");
+        ESP_LOGI(TAG, "Theme: %s", isDarkTheme() ? "dark" : "light");
     }
-    // Right after a toggle the panel still shows the previous polarity: a full
+    // Right after a theme toggle the panel still shows the old colours: a full
     // refresh avoids partial-update artifacts on the transition.
-    if (_invertFullRefresh) {
+    if (_themeFullRefresh) {
         partial = false;
-        _invertFullRefresh = false;
+        _themeFullRefresh = false;
     }
 
     _display->setFullWindow();
@@ -95,24 +96,16 @@ void Screen::update(bool partial) {
                              GxEPD_WHITE);
     }
 
-    // Negative mode at the content level: invert the framebuffer after the face
-    // drew. The controller receives the inverted image in normal encoding
-    // (bit 1 = white, bit 0 = black), so no controller-side bit flip is needed
-    // and the FastWave differential classifies and drives correctly under
-    // inversion (the RAM LUT stays in normal polarity).
-    if (_inverted) {
-        uint8_t *b = _display->buffer();
-        const uint32_t n = _display->bufferSize();
-        for (uint32_t i = 0; i < n; i++) b[i] = uint8_t(~b[i]);
-    }
-
+    // The theme is applied per-render (themeBg()/themeFg()), so no framebuffer
+    // XOR is needed here. The controller receives the image in normal encoding
+    // and the FastWave differential classifies and drives correctly.
     _display->display(partial);
 }
 
-void Screen::toggleInverted() {
-    _inverted = !_inverted;
-    _invertFullRefresh = true; // clean full refresh on the polarity change
-    ESP_LOGI(TAG, "Display inversion toggled: %s", _inverted ? "ON" : "OFF");
+void Screen::toggleDarkTheme() {
+    g_darkTheme = !g_darkTheme;
+    _themeFullRefresh = true; // clean full refresh on the theme change
+    ESP_LOGI(TAG, "Theme toggled: %s", isDarkTheme() ? "dark" : "light");
 }
 
 
