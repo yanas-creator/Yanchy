@@ -9,4 +9,7 @@ So far Yanchy consists of following features, with easy way of adding new ones:
 - **NTP Sync**: Yanchy allows for syncing time using NTP over WiFi.
 - **Accelerometer**: Yanchy uses accelerometer for means of waking up the device. Instead of waking up the device every minute to update time, double tap gesture of accelerometer is used to wake up and update time.
 - **Step counter**: Step counter feature of accelerometer is available, it turns off at night to preserve battery but the hours are configurable.
+- **Dark/light theme**: a global light/dark theme. Toggle with the Next+Prev chord or the menu `>Theme` option (Light/Dark); the choice is persisted in NVS so it survives a power-off. Every render — watchfaces, menu options and games — picks its colours via `themeBg()`/`themeFg()` instead of hardcoded black/white, and dark-by-design screens (weather, tide, vault, …) follow the theme too.
+- **FastWave fast refresh**: a custom RAM-LUT waveform that cuts a partial e-ink update from ~458 ms to ~120–152 ms. Toggle with the Prev+Select chord or the menu `>FastWave` option (Off/On); the choice is persisted in NVS. Default **OFF** — opt-in, so you can compare the gain side by side. See [FASTWAVE.md](FASTWAVE.md).
+- **Settings toggles in the menu**: the ">Yanchy…" page exposes `>Theme` and `>FastWave` as on/off switches (Select toggles), alongside WiFi/Settings/Reboot.
 - **More to come**: Standard bs

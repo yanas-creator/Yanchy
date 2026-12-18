@@ -10,7 +10,8 @@ Core components are in Main directory of `src`. These classes are not meant to b
 - `Yanchy.(cpp/h)`: Main class of Yanchy. It's the hub that controls everything. It's purpose is to instantiate all other classes and serve as a interface between hardware and the features.
 - `NTP.(cpp/h)`: NTP management class, used to synchronize with NTP and nothing else.
 - `Menu.(cpp/h)`: Menu class, used to control menu options, position of the menu and button control. Options are owned by an eager registry (`std::vector<std::unique_ptr<AbstractOption>>`) built in `Menu::buildMenu()`; `Menu.h` only forward-declares the option types (see `docs/Adding_option.md`).
-- `Screen.(cpp/h)`: Screen class used to control watchfaces and what is displayed.
+- `Screen.(cpp/h)`: Screen class used to control watchfaces and what is displayed. It is the **source of truth for FastWave** (`toggleFastWave()`/`applyFastWave()`, delegated to by Yanchy on chord and wake) and loads the persisted theme/FastWave flags from NVS at boot (`loadSettings()`, called after `nvs.begin()`).
+- `Theme.(cpp/h)`: Global light/dark theme. `g_darkTheme` flag (persisted in NVS) plus `isDarkTheme()`/`themeBg()`/`themeFg()` so each render picks its colours — used by faces, options and games instead of hardcoded black/white.
 - `ScreenInfo.h`: Struct containing all the information that watchfaces have to display. Updated in `TinyWatchy.cpp`.
 - `WiFiHelper.h`: Helper used to connect to WiFi.
 - `defines.h`: Static watchy defines.
