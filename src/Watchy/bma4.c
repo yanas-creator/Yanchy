@@ -903,10 +903,12 @@ static uint16_t write_regs(uint8_t addr, uint8_t *data, uint8_t len,
 /*!
  *  @brief This API sets the feature config. data start address in the sensor.
  */
+/* Yanchy: local init (=0) to keep the build warning-free (-Wmaybe-uninitialized);
+ * one-off exception to the no-vendor-edit rule, authorized for this fix. */
 static uint16_t get_feature_config_start_addr(struct bma4_dev *dev) {
   uint16_t rslt;
-  uint8_t asic_lsb;
-  uint8_t asic_msb;
+  uint8_t asic_lsb = 0;
+  uint8_t asic_msb = 0;
 
   rslt = read_regs(BMA4_RESERVED_REG_5B_ADDR, &asic_lsb, 1, dev);
   rslt |= read_regs(BMA4_RESERVED_REG_5C_ADDR, &asic_msb, 1, dev);
@@ -939,8 +941,8 @@ static uint16_t set_feature_config_start_addr(struct bma4_dev *dev) {
 static uint16_t increment_feature_config_addr(const struct bma4_dev *dev) {
   uint16_t rslt;
   uint16_t asic_addr;
-  uint8_t asic_lsb;
-  uint8_t asic_msb;
+  uint8_t asic_lsb = 0;
+  uint8_t asic_msb = 0;
 
   /* Read the asic address from the sensor */
   rslt = read_regs(BMA4_RESERVED_REG_5B_ADDR, &asic_lsb, 1, dev);
