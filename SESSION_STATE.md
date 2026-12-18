@@ -1,23 +1,26 @@
 # Yanchy — État de session (handoff)
 
-> Fichier de reprise après redémarrage machine. Dernière mise à jour : après l'
-> **audit zéro-warning** (fix des 9 warnings `src/` + masquage libs via `build_src_flags`
-> + fix `bma4.c`), HEAD = `a4fe3dd`. Le **thème menu sombre** (v1.37.0/v1.37.1) reste
-> flashé + taggé ; le fix **inversion + FastWave** (v1.36.4, `cafbc12`) validé sur la montre.
+> Fichier de reprise après redémarrage machine. Dernière mise à jour : après le
+> **refactor FastWave global** (flag RTC unique, armement per-game retiré des 7 loops),
+> HEAD = `78ca4b2`. Le **thème menu sombre** (v1.37.0/v1.37.1) reste flashé + taggé ;
+> les commits `fix:` zéro-warning (`fd8e59e`, `a4fe3dd`) + `feat:` FastWave global
+> (`78ca4b2`) ne sont pas encore flashés.
 > Repo : `/home/sebastien/Devel/Yanchy.pi` (branche `master`).
 
 ---
 
 ## État actuel
 
-- **Version** : `RELEASE=v1.37.1` (platformio.ini), **HEAD = `a4fe3dd`** (`fix(watchy): initialize asic regs in bma4.c …`). Les 2 commits `fix:` suivants (non flashés) bumperaient **v1.37.2** au prochain flash.
-- **Watch** : flashée + taggée **v1.37.1** (thème menu sombre + cadre 1px). Validé visuellement : boîte menu noire, liseré blanc 1px, options lisibles en blanc.
+- **Version** : `RELEASE=v1.37.1` (platformio.ini), **HEAD = `78ca4b2`** (`feat(fastwave): global FastWave flag, remove per-game arming`). Les commits non flashés (`fd8e59e` fix, `a4fe3dd` fix, `78ca4b2` feat) bumperaient **v1.38.0** (minor, auto-détecté depuis le `feat:`) au prochain flash via `./install.sh`.
+- **Watch** : flashée + taggée **v1.37.1** (thème menu sombre + cadre 1px). Le refactor FastWave global + les fix zéro-warning ne sont pas encore flashés.
 - **Arbre** : propre (tout est committé, y compris ce fichier `SESSION_STATE.md` — **tracké**, PAS gitignoré).
 - **Derniers commits** (récent → ancien) :
-  - `a4fe3dd` fix(watchy): initialize asic regs in bma4.c to silence -Wmaybe-uninitialized (one-off vendor exception) — **HEAD**
+  - `78ca4b2` feat(fastwave): global FastWave flag, remove per-game arming — **HEAD**
+  - `5e6e950` docs: note FastWave watchface flag not sticky across game exits (kept as-is)
+  - `1bee418` docs(fastwave): reflect global deployment (watchface/menu + games), fix badge
+  - `6252383` docs: update session handoff (zero-warning audit, build_src_flags, bma4.c fix)
+  - `a4fe3dd` fix(watchy): initialize asic regs in bma4.c (one-off vendor exception)
   - `fd8e59e` fix: eliminate src/ compiler warnings, scope suppression to libs via build_src_flags
-  - `544ff63` docs: add zero-compiler-warnings rule to AGENTS.md
-  - `34df8e9` docs: update session handoff (dark menu theme v1.37.1, FluxFace 1px frame)
   - `68a9ad1` chore: bump RELEASE to v1.37.1
   - `a96872b` fix(menu): 1px white frame around FluxFace menu box (v1.37.1) — flashé + taggé
   - `964697a` chore: bump RELEASE to v1.37.0
@@ -160,13 +163,13 @@ uint32_t bufferSize() { return sizeof(_buffer); }
 ## Prochaines actions (backlog)
 
 1. **Ghosting à la sortie de jeu** — non protégé après le revert (`927ee7a`). Si ça revient : re-ajouter `_PowerOff()` (fix 6, une commande, pas de flash visible) dans `refresh(false)`.
-2. **FastWave ON par défaut** — en attente (décision utilisateur : attendre).
+2. ~~**FastWave ON par défaut**~~ — **DÉCIDÉ : OFF par défaut** (opt-in via Prev+Select). Le refactor FastWave global (`78ca4b2`) implémente ce choix : flag RTC unique, default OFF. Plus d'action.
 3. **Durabilité patch GxEPD2** — vendor GxEPD2 dans `lib/` ou re-patcher après clean.
 4. **Perf overhead** — burst SPI au lieu de byte-par-byte (~40 ms overhead non-waveform ; déjà 240 MHz dans les boucles de jeu).
 5. **Profondeur ring top-up** — réf. 24 slots / bb_tp 20 ; nous 12 / bb 12. Seulement si re-drive plus profond nécessaire (RAM headroom ESP32).
 6. **Thème menu sombre : option d'extension** — les options plein écran (About actif, Meteo, Tide, QR, Vault, jeux lancés) gardent leur design propre (fond blanc). Si un jour on veut un thème sombre global, il faudra traiter ces rendus plein écran séparément (hors périmètre menu actuel).
 7. ~~**Fix des 9 warnings `src/` + masquage libs**~~ — **FAIT** (`fd8e59e` + `a4fe3dd`) : src/ clean, `build_src_flags` scope le masquage aux libs, bma4.c fixé. Plus d'action.
-8. **FastWave watchface flag non-sticky après jeux** — toggle Prev+Select arme FastWave au wake (global, fastDiffEnabled=true), mais chaque loop de jeu met `fastDiffEnabled=false` à la sortie ("back to OTP outside X", `Yanchy.cpp` l.624/754/833/897/961/1059/1183) → après un jeu, watchface/menu retombent en OTP **même si le flag RTC est ON**, jusqu'au prochain wake (`applyFastWaveWatchface` only call at wake, Yanchy.cpp:224). **Gardé tel quel** (décision utilisateur : « bon comme ça pour l'instant »). Fix candidat : sortie de jeu → `applyFastWaveWatchface()` au lieu de `fastDiffEnabled=false` en dur. Documenté dans `docs/FASTWAVE.md` section 10.
+8. ~~**FastWave watchface flag non-sticky après jeux**~~ — **RÉSOLU** par le refactor FastWave global (`78ca4b2`) : les 7 loops de jeux ne touchent plus `fastDiffEnabled` (armement per-game retiré), donc le flag RTC global reste **sticky** à travers les sorties de jeu. Reste : `FastWaveOption` (outil de test tunable, pas un jeu) désarme encore à la sortie (`fastDiffEnabled=false`) — acceptable pour un outil de debug. Documenté dans `docs/FASTWAVE.md` section 10.
 
 ---
 

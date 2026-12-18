@@ -2,23 +2,24 @@
 
 FastWave replaces the controller's factory (OTP) partial-update waveform with a
 **custom waveform loaded into controller RAM** (register `0x32`). On the Watchy
-V2 glass this cuts a move from **~458 ms (OTP partial) to ~120–152 ms**. It is no
-longer a games-only feature: it powers **every partial update** — the games and
-bubble level always (while armed), and the watchface/menu through the RTC flag
-(section 10) — so minute ticks, menu navigation and watchface redraws all run on
-the fast path.
+V2 glass this cuts a move from **~458 ms (OTP partial) to ~120–152 ms**. It is a
+**global** feature: a single RTC flag (default OFF, opt-in via the Prev+Select
+chord) controls FastWave for **every partial update** — games, watchface and menu
+all run on the fast path when the flag is ON. Games no longer arm FastWave
+individually; they rely on this global flag (sections 9 and 10).
 
 It is a port of [bootdsc/Fastwave-Eink-Driver](https://github.com/bootdsc/Fastwave-Eink-Driver)
 (`ports/ssd1681-154/firmware/`), adapted to the Yanchy `WatchyDisplay` driver.
 
-- **Status**: validated on glass (v1.22.21 test loop), deployed to Sokoban,
-  Tetris, Pong, Breakout, Snake, Flappy and the Bubble Level (v1.23.x → v1.27.x),
-  and to **all watchface/menu updates** via the differential watchface mode
-  (v1.36.0, RTC flag — opt-in, default OFF). FastWave is now a global fast-update
-  path, not a games-only feature.
+- **Status**: validated on glass (v1.22.21 test loop), deployed to the games
+  (Sokoban, Tetris, Pong, Breakout, Snake, Flappy, Bubble Level, v1.23.x → v1.27.x)
+  and to the watchface/menu (v1.36.0). As of v1.38.0 FastWave is **global**: one
+  RTC flag (default OFF, opt-in) arms it for every partial update; the games no
+  longer arm it individually.
 - **Code**: `src/Watchy/wave1681.{h,cpp}` (LUT builder), `src/Watchy/Display.{h,cpp}`
-  (arming, differential, top-up). Entry points in `src/Yanchy.cpp` per game loop and
-  `src/MenuOptions/FastWaveOption.cpp` (test loop + watchface flag).
+  (arming, differential, top-up). Single arm point: `Yanchy::applyFastWave()` (called
+  on every wake + on toggle); `src/MenuOptions/FastWaveOption.cpp` is a separate
+  tunable test loop.
 
 ---
 
@@ -271,9 +272,10 @@ Identical for the test loop, all games and the bubble level:
 
 ## 9. Deployment pattern (games + bubble level)
 
-Every FastWave loop in `src/Yanchy.cpp` follows the same template
+As of v1.38.0 the game loops no longer arm FastWave themselves — they rely on the
+**global flag** (`applyFastWave`, section 10). Each loop in `src/Yanchy.cpp`
 (`runSokobanLoop`, `runTetrisLoop`, `runPongLoop`, `runBreakoutLoop`,
-`runSnakeLoop`, `runFlappyLoop`, `runBubbleLevelLoop`):
+`runSnakeLoop`, `runFlappyLoop`, `runBubbleLevelLoop`) follows this template:
 
 ```cpp
 void Yanchy::runXLoop() {
@@ -281,22 +283,14 @@ void Yanchy::runXLoop() {
     _display.epd2.fastDiagEnabled = false;   // skip per-move UART/popcount
     // ... pinMode, waitButtonsReleased ...
 
-    const bool fastReady = _display.epd2.loadFastWaveform();
     updateMenu();
     _screenInfo.menuVisible = true;
     _screen.update(true);                    // partial seed (seeds the shadow)
-    if (fastReady) {
-        _display.epd2.resetTopUp();          // no stale re-drive history
-        _display.epd2.fastDiffEnabled = true;
-        _display.epd2.topupBb = 12;
-        _display.epd2.topupWw = 0;
-        _display.epd2.fastTopUpEnabled = true;
-    } // else: OTP partial fallback
+    // FastWave armed globally by applyFastWave (no per-loop loadFastWaveform)
 
     while (XOption::isActive()) { /* poll buttons, tick, _screen.update(true) */ }
 
-    _display.epd2.fastDiffEnabled = false;   // back to OTP outside
-    _screen.update(false);                   // full OTP refresh on exit (cleanup)
+    _screen.update(false);                   // full refresh on exit (cleanup)
 }
 ```
 
@@ -320,34 +314,36 @@ Notes:
 
 ---
 
-## 10. Differential watchface mode (v1.36.0)
+## 10. Global FastWave flag (v1.36.0, globalized in v1.38.0)
 
-The fast differential is no longer limited to games: a single RTC flag arms it for
-**every watchface/menu update** (minute ticks, menu navigation, watchface redraws),
-so the whole UI runs on the fast path when enabled. `applyFastWaveWatchface()`
-re-arms on every wake, so the flag stays effective across deep sleeps.
+A single RTC flag arms the fast differential for **every partial update** — games,
+watchface and menu — so the whole UI runs on the fast path when enabled.
+`Yanchy::applyFastWave()` re-arms on every wake, so the flag stays effective across
+deep sleeps. As of v1.38.0 the game loops no longer arm FastWave themselves; they
+rely on this global flag (section 9), so it is **sticky across game exits**.
 
-- **Flag**: `Screen::_fastWaveWatchface` — `RTC_DATA_ATTR`, default OFF, survives deep
+- **Flag**: `Screen::_fastWaveEnabled` — `RTC_DATA_ATTR`, default OFF, survives deep
   sleep, resets on power-off (no NVS write).
 - **Toggle**: Left(Prev)+Select held together, only outside the game chords
   (`!selectChordGame`). Re-checked on any wake carrying Select (SELECT can wake alone).
+  The toggle forces a full refresh (`bPartial = false`) for a clean transition.
 - **Badge**: a lightning-bolt icon (`resources::FAST_IMAGE`, 18×18 at (2,6)) drawn by
   `Screen::update()` in `GxEPD_WHITE` while armed (replaced the earlier "F" box in
   v1.36.2, `6eb9be4`).
-- **Apply**: `Yanchy::applyFastWaveWatchface()` runs on every wake (single arm/disarm
-  point); the per-game loops re-arm their own config afterwards, so they are unaffected.
+- **Apply**: `Yanchy::applyFastWave()` runs on every wake (single arm/disarm point):
+  if the flag is ON it calls `loadFastWaveform()` + `resetTopUp()` + sets
+  `fastDiffEnabled`/`topupBb`/`topupWw`/`fastTopUpEnabled`; if OFF it sets
+  `fastDiffEnabled = false`. The game loops rely on this (no per-loop arming).
 - **EXT1 latch fix**: the EXT1 status register is read-to-clear, so the wake bits are
   latched once early in `setup()` (`_ext1StatusEarly`) and reused in `handleWakeUp` —
   this fixes the "first press does nothing" bug on the chord.
 
-**Known limitation — game exits override the flag (kept as-is for now).** Each game loop
-sets `fastDiffEnabled = false` on exit ("back to OTP outside X", `Yanchy.cpp`
-l.624/754/833/897/961/1059/1183). `applyFastWaveWatchface()` only re-runs on wake
-(`Yanchy.cpp:224`), **not** after a game exit. So within an awake session, leaving a game
-drops the watchface back to OTP **even when the RTC flag is ON** — the toggle is not
-sticky across game exits until the next wake re-arms it. User decision: keep current
-behaviour. Candidate fix if it ever matters: call `applyFastWaveWatchface()` at game exit
-instead of hard-setting `fastDiffEnabled = false`, so the flag stays sticky.
+**Resolved (v1.38.0): game exits no longer override the flag.** Previously each game
+loop set `fastDiffEnabled = false` on exit ("back to OTP outside X"), which dropped
+the watchface back to OTP after a game even when the flag was ON. As of v1.38.0 the
+loops no longer touch `fastDiffEnabled`, so the global flag stays sticky across game
+exits. (The separate tunable test loop `FastWaveOption` still disarms on exit — it is
+a debug tool, not a game.)
 
 ---
 
@@ -494,6 +490,7 @@ Private: `TOPUP_RING = 12`, `PLANE_BYTES = 5000`, `_topupRing/_topupMask/_topupS
 | v1.36.2 (`6eb9be4`) | F badge replaced by lightning-bolt icon (`resources::FAST_IMAGE`) |
 | v1.36.3 (`fdcb24d`) | OTP fallback under inversion — works but slow (~458 ms), superseded |
 | **v1.36.4** (`cafbc12`) | Invert at buffer level — differential works under inversion, fast path unconditional |
+| **v1.38.0** (`78ca4b2`) | FastWave **global**: single RTC flag (default OFF) for every partial update; per-game arming removed from the 7 loops; flag sticky across game exits |
 
 ---
 
