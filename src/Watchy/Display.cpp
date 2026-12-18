@@ -758,8 +758,27 @@ void WatchyDisplay::_writePlaneMasked(uint8_t command, const uint8_t *fb, const 
   _setPartialRamArea(0, 0, WIDTH, HEIGHT);
   _startTransfer();
   _transferCommand(command);
-  for (uint32_t i = 0; i < uint32_t(WIDTH) * uint32_t(HEIGHT) / 8; i++)
-    _transfer(mask ? (fb[i] ^ mask[i]) : fb[i]);
+  if (mask && _topupScratch)
+  {
+    // Top-up: build fb^mask per byte into the scratch (idle here — _topupBuild
+    // ran before this call and left it free), then one bulk send. Reuses the
+    // existing scratch instead of a second PLANE_BYTES allocation.
+    for (uint32_t i = 0; i < PLANE_BYTES; i++) _topupScratch[i] = uint8_t(fb[i] ^ mask[i]);
+    _pSPIx->writeBytes(_topupScratch, PLANE_BYTES);
+  }
+  else if (mask)
+  {
+    // Defensive: masked write with no scratch (masked path is only reached via
+    // top-up, which allocates scratch, so this should never happen).
+    for (uint32_t i = 0; i < PLANE_BYTES; i++) _transfer(uint8_t(fb[i] ^ mask[i]));
+  }
+  else
+  {
+    // No mask: bulk-send the plane directly. writeBytes() is send-only inside
+    // the held transaction (spiWriteNL, CS stays low, no readback) — unlike
+    // transfer(buf,len) which would write received bytes back over fb.
+    _pSPIx->writeBytes(fb, PLANE_BYTES);
+  }
   _endTransfer();
 }
 
