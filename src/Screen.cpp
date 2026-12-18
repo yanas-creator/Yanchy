@@ -68,11 +68,11 @@ void Screen::update(bool partial) {
         loggedState = true;
         ESP_LOGI(TAG, "Theme: %s", isDarkTheme() ? "dark" : "light");
     }
-    // Right after a theme toggle the panel still shows the old colours: a full
-    // refresh avoids partial-update artifacts on the transition.
-    if (_themeFullRefresh) {
+    // Right after a theme or FastWave toggle the panel still shows the old state:
+    // a full refresh avoids partial-update artifacts on the transition.
+    if (_forceFullRefresh) {
         partial = false;
-        _themeFullRefresh = false;
+        _forceFullRefresh = false;
     }
 
     _display->setFullWindow();
@@ -106,8 +106,29 @@ void Screen::update(bool partial) {
 
 void Screen::toggleDarkTheme() {
     g_darkTheme = !g_darkTheme;
-    _themeFullRefresh = true; // clean full refresh on the theme change
+    _forceFullRefresh = true; // clean full refresh on the theme change
     ESP_LOGI(TAG, "Theme toggled: %s", isDarkTheme() ? "dark" : "light");
+}
+
+void Screen::applyFastWave() {
+    if (_fastWaveEnabled) {
+        _display->epd2.loadFastWaveform();
+        _display->epd2.resetTopUp();
+        _display->epd2.fastDiffEnabled = true;
+        _display->epd2.topupBb = 12;
+        _display->epd2.topupWw = 0;
+        _display->epd2.fastTopUpEnabled = true;
+    } else {
+        _display->epd2.fastDiffEnabled = false;
+    }
+}
+
+void Screen::toggleFastWave() {
+    const bool next = !_fastWaveEnabled;
+    _fastWaveEnabled = next;
+    applyFastWave();
+    _forceFullRefresh = true; // clean full refresh to seed the differential
+    ESP_LOGI(TAG, "FastWave %s", next ? "ON" : "OFF");
 }
 
 

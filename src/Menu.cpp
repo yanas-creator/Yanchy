@@ -37,6 +37,8 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "MenuOptions/RebootOption.h"
 #include "MenuOptions/VoltageOption.h"
 #include "MenuOptions/WatchfaceOption.h"
+#include "MenuOptions/ThemeOption.h"
+#include "MenuOptions/FastWaveToggleOption.h"
 #include "MenuOptions/DriftOption.h"
 #include "MenuOptions/DriftMinOption.h"
 #include "MenuOptions/DriftInfoOption.h"
@@ -193,6 +195,8 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
     MenuEntry* voltageOption = add([]{ return std::make_unique<VoltageOption>(); });
     MenuEntry* accelerometerOption = add([accelerometer]{ return std::make_unique<AccelerometerOption>(accelerometer); });
     MenuEntry* watchfaceOption = add([screen, nvs]{ return std::make_unique<WatchfaceOption>(screen, nvs); });
+    MenuEntry* themeOption = add([screen]{ return std::make_unique<ThemeOption>(screen); });
+    MenuEntry* fastWaveToggleOption = add([screen]{ return std::make_unique<FastWaveToggleOption>(screen); });
     MenuEntry* ntpOption = add([ntp]{ return std::make_unique<NTPOption>(ntp); });
     MenuEntry* driftOption = add([ntp, smallRTC, nvs]{ return std::make_unique<DriftOption>(ntp, smallRTC, nvs); });
     MenuEntry* driftMinOption = add([nvs]{ return std::make_unique<DriftMinOption>(nvs); });
@@ -313,7 +317,8 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
         }
     });
     _pages.push_back({ // page 1 - Watchy
-        { aboutOption, uptimeOption, ntpOption, wifiSetupOption, settingsSetupOption, rebootOption }
+        { aboutOption, uptimeOption, ntpOption, wifiSetupOption, settingsSetupOption, rebootOption,
+          themeOption, fastWaveToggleOption }
     });
     _pages.push_back({ // page 2 - Alarm
         { alarmSetOption, alarmClearOption }

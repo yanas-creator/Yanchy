@@ -49,6 +49,11 @@ public:
     // the Prev+Select chord. Default OFF (opt-in).
     bool isFastWaveEnabled() const { return _fastWaveEnabled; }
     void setFastWaveEnabled(bool on) { _fastWaveEnabled = on; }
+    // Toggle + (re-)arm the fast differential. Screen is the source of truth for
+    // the flag and the waveform; the Prev+Select chord, the >FastWave menu option
+    // and the wake re-arm all go through here.
+    void toggleFastWave();
+    void applyFastWave();
 
 private:
     GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *_display;
@@ -56,7 +61,7 @@ private:
     const ScreenInfo &_screenInfo;
     ArduinoNvs *_nvs;
     static RTC_DATA_ATTR bool _fastWaveEnabled; // FastWave global flag, kept across deep sleep (default OFF)
-    bool _themeFullRefresh = false; // theme just toggled: force one full refresh
+    bool _forceFullRefresh = false; // force one full refresh (theme or FastWave toggle)
 };
 
 

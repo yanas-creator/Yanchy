@@ -221,7 +221,7 @@ void Yanchy::setup() {
 
     // Re-arm the FastWave watchface test across wakes (RTC flag on Screen) so
     // the refresh inside handleWakeUp runs through the fast differential when on.
-    applyFastWave();
+    _screen.applyFastWave();
 
     handleWakeUp(wakeupReason);
 
@@ -324,29 +324,9 @@ void Yanchy::setup() {
 }
 
 
-// FastWave global: arm/disarm the fast differential for every partial update
-// (watchface, menu, games). The flag is an RTC_DATA_ATTR on Screen (survives
-// deep sleep, no NVS write, resets on power-off) and is re-applied on every wake.
-// Games no longer arm FastWave themselves; they rely on this global flag.
-void Yanchy::applyFastWave() {
-    if (_screen.isFastWaveEnabled()) {
-        _display.epd2.loadFastWaveform();
-        _display.epd2.resetTopUp();
-        _display.epd2.fastDiffEnabled = true;
-        _display.epd2.topupBb = 12;
-        _display.epd2.topupWw = 0;
-        _display.epd2.fastTopUpEnabled = true;
-    } else {
-        _display.epd2.fastDiffEnabled = false;
-    }
-}
-
-void Yanchy::toggleFastWave() {
-    const bool next = !_screen.isFastWaveEnabled();
-    _screen.setFastWaveEnabled(next);
-    applyFastWave();
-    ESP_LOGE("Yanchy", "FastWave %s", next ? "ON" : "OFF");
-}
+// FastWave arming/toggling lives on Screen now (Screen::applyFastWave /
+// Screen::toggleFastWave): the Prev+Select chord, the >FastWave menu option and
+// the wake re-arm all go through Screen. See Screen.cpp.
 
 void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
     switch (reason) {
@@ -482,7 +462,7 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
                     updateMenu();
                     _screenInfo.menuVisible = true;
                 } else if (fastwaveToggle) {
-                    toggleFastWave();
+                    _screen.toggleFastWave();
                     bPartial = false; // clean full refresh on the mode change
                 } else if (wakeupBit & BACK_BTN_MASK) {
                     if (_menu.isMainOption()) {

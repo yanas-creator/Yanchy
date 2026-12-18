@@ -95,14 +95,6 @@ private:
     bool isNavHeld();
     void runMenuScrollLoop();
 
-    // FastWave watchface test: run the watchface through the fast differential
-    // waveform instead of the OTP partial. The flag lives on Screen as an
-    // RTC_DATA_ATTR (survives deep sleep, no NVS write) and is re-armed on every
-    // wake so minute updates stay on FastWave. Toggled by the Prev(Left)+Select
-    // chord; an "F" badge marks it on-screen.
-    void applyFastWave();
-    void toggleFastWave();
-
     void updateData();
     void updateStepHistory();
     void updateBatteryVoltage();
