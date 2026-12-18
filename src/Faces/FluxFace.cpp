@@ -246,7 +246,9 @@ void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
     // Dark menu: black rounded box on the black backdrop, white title/graphics.
     // The option receives fg/bg so it draws in the contrasting (white) ink.
     _styledDisplay->fillRect(0, 122, WatchyDisplay::WIDTH, 78, GxEPD_BLACK);
-    _styledDisplay->fillRoundRect(3, 125, 194, 72, 5, GxEPD_BLACK);
+    // 1px white frame: white rounded box, then black interior inset by 1px.
+    _styledDisplay->fillRoundRect(3, 125, 194, 72, 5, GxEPD_WHITE);
+    _styledDisplay->fillRoundRect(4, 126, 192, 70, 4, GxEPD_BLACK);
 
     _styledDisplay->setTextColor(GxEPD_WHITE);
 
