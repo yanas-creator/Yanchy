@@ -119,6 +119,12 @@ Files listed in `.gitignore` are private and should not be committed:
 - Do not alter comments in vendored or third-party code (`lib/SmallRTC/`, including `SmallRTC.cpp.bak`).
 - Documentation in docs/ is written in English.
 
+### Zero Compiler Warnings
+
+- **The build must be warning-free.** `pio run` must finish with **zero warnings** on project code (`src/`). A warning is a defect — fix the root cause rather than suppressing it.
+- Third-party library warnings are out of scope (already suppressed via `platformio.ini` build flags); this rule applies to the code we write.
+- Never introduce a new warning: if a change adds one, fix it before considering the change done.
+
 ### Resource Naming
 - **Fonts**: Must use snake_case. Font at `fonts/10/my_font.ttf` → `resources::MY_FONT_10`
 - **Images**: Snake_case preferred. Image at `images/example.png` → `resources::EXAMPLE_IMAGE`, `EXAMPLE_IMAGE_WIDTH`, `EXAMPLE_IMAGE_HEIGHT`
