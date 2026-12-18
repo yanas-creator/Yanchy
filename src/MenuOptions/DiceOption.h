@@ -16,10 +16,10 @@ public:
     bool onSelectButtonPressed(const StackPage &stackPage) override;
     void onBackButtonPressed() override {}
 
-    void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected);
+    void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg);
 
 private:
-    void drawDiceFace(Adafruit_GFX* display, int x, int y, int size, int value);
+    void drawDiceFace(Adafruit_GFX* display, int x, int y, int size, int value, uint16_t fg);
     
     static int _currentRoll;
 

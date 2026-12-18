@@ -142,7 +142,7 @@ void VaultViewOption::onBackButtonPressed() {
     _pageCount = 1;
 }
 
-void VaultViewOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
+void VaultViewOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     if (!_active) return;
     if (_unlocked) {
         drawVault(display);

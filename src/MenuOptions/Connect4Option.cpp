@@ -401,7 +401,7 @@ void Connect4Option::aiMove() {
 
 // ----------------------------------------------------------------- drawing
 
-void Connect4Option::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
+void Connect4Option::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     if (_active) {
         if (_showHelp) {
             drawHelp(display);
@@ -409,7 +409,7 @@ void Connect4Option::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, 
             drawGame(display);
         }
     } else {
-        drawPreview(display, x, y);
+        drawPreview(display, x, y, fg);
     }
 }
 
@@ -425,11 +425,11 @@ void Connect4Option::drawHelp(Adafruit_GFX *display) {
                      static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
 }
 
-void Connect4Option::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
+void Connect4Option::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg) {
     loadSettings();
     char buf[40];
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(fg);
     display->setTextWrap(false);
 
 /*

@@ -39,7 +39,7 @@ public:
     void drawMenuEntry(Adafruit_GFX *display,
                        int16_t x,
                        int16_t y,
-                       bool selected) override;
+                       bool selected, uint16_t fg, uint16_t bg) override;
 
     bool tick(uint32_t elapsedMs = 0) override;
 
@@ -68,7 +68,7 @@ private:
     void flap();
     void updateGame();
 
-    void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y);
+    void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg);
     void drawHelp(Adafruit_GFX *display);
     void drawGame(Adafruit_GFX *display);
     void drawGround(Adafruit_GFX *display);

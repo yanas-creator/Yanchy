@@ -339,7 +339,7 @@ void TideOption::drawFullScreenClock(Adafruit_GFX* display) {
 // ---------------------------------------------------------------------------
 // Preview in the menu box (72 px high)
 // ---------------------------------------------------------------------------
-void TideOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
+void TideOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     if (_active) {
         // Data already computed in onSelectButtonPressed
         if (!_hasData) {

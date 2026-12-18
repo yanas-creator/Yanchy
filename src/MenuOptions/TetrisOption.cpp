@@ -304,7 +304,7 @@ void TetrisOption::saveBest() {
 }
 
 // === Drawing ===
-void TetrisOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
+void TetrisOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     // Note: 'selected' is always true with DefaultFace (see TimerOption),
     // hence the _active flag to distinguish "browsed option" from "in game".
     if (_active) {
@@ -314,7 +314,7 @@ void TetrisOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bo
             drawGame(display);
         }
     } else {
-        drawPreview(display, x, y);
+        drawPreview(display, x, y, fg);
     }
 }
 
@@ -331,11 +331,11 @@ void TetrisOption::drawHelp(Adafruit_GFX *display) {
                      static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
 }
 
-void TetrisOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
+void TetrisOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg) {
     loadBest();
     char buf[24];
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(fg);
     display->setTextWrap(false);
 
     snprintf(buf, sizeof(buf), "High Score: %lu", static_cast<unsigned long>(_best));

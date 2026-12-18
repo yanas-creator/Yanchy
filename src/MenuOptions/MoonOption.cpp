@@ -30,7 +30,7 @@ std::string MoonOption::getDescription(const StackPage& stackPage) {
     return ""; // or "Current moon phase" if you want some text
 }
 
-void MoonOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
+void MoonOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     int moonPhase;
     const char *moonPhaseText[] = {
         "New",
@@ -61,13 +61,13 @@ void MoonOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool
     int16_t iconY = y + (72 - 32) / 2; // Vertically centered in the 72px height
 
     // Background circle for the moon icon
-    display->fillCircle(iconX + 16, iconY + 16, 18, GxEPD_BLACK);
+    display->fillCircle(iconX + 16, iconY + 16, 18, fg);
     // 32x32 moon icon
-    display->drawBitmap(iconX, iconY, icon, 32, 32, GxEPD_WHITE);
+    display->drawBitmap(iconX, iconY, icon, 32, 32, bg);
 
     // Moon phase text neatly positioned to the right of the icon
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(fg);
     display->setCursor(iconX + 50, iconY + 30); // Vertically aligned with the icon's middle
     display->print(moonPhaseText[moonPhase]);
 }

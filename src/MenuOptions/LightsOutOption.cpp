@@ -195,7 +195,7 @@ void LightsOutOption::newLevel() {
 
 // ----------------------------------------------------------------- drawing
 
-void LightsOutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
+void LightsOutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     if (_active) {
         if (_showHelp) {
             drawHelp(display);
@@ -203,7 +203,7 @@ void LightsOutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y,
             drawGame(display);
         }
     } else {
-        drawPreview(display, x, y);
+        drawPreview(display, x, y, fg);
     }
 }
 
@@ -219,11 +219,11 @@ void LightsOutOption::drawHelp(Adafruit_GFX *display) {
                      static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
 }
 
-void LightsOutOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
+void LightsOutOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg) {
     loadProgress();
     char buf[32];
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(fg);
     display->setTextWrap(false);
 
     snprintf(buf, sizeof(buf), "Level %u", static_cast<unsigned>(_level));

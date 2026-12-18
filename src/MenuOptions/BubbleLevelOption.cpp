@@ -78,12 +78,12 @@ void BubbleLevelOption::drawStopIcon(Adafruit_GFX *display, int16_t cx, int16_t 
     display->fillRect(cx - s / 2, cy - s / 2, s, s, GxEPD_WHITE);
 }
 
-void BubbleLevelOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
+void BubbleLevelOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     if (_active) {
         drawLevel(display);
     } else {
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-        display->setTextColor(GxEPD_BLACK);
+        display->setTextColor(fg);
         display->setTextWrap(false);
         display->setCursor(x + 45, y + 50);
         display->print("Press [Select]");

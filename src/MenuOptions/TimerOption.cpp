@@ -153,7 +153,7 @@ bool TimerOption::isRunning() {
 }
 
 // === Drawing ===
-void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
+void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     // Bar centering
     x += BAR_OFFSET_X;
     y += BAR_OFFSET_Y;
@@ -176,17 +176,17 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
         const int filledWidth = (int)(BAR_WIDTH * ratio);
 
         // --- Draw the frame and the bar ---
-        display->drawRect(x-1, y-1, BAR_WIDTH+2, BAR_HEIGHT+2, GxEPD_BLACK);
-        display->fillRect(x, y, BAR_WIDTH, BAR_HEIGHT, GxEPD_BLACK);
+        display->drawRect(x-1, y-1, BAR_WIDTH+2, BAR_HEIGHT+2, fg);
+        display->fillRect(x, y, BAR_WIDTH, BAR_HEIGHT, fg);
         
         // --- Progressive erasing ---
         if (filledWidth > 0) {
-            display->fillRect(x, y, filledWidth, BAR_HEIGHT, GxEPD_WHITE);
+            display->fillRect(x, y, filledWidth, BAR_HEIGHT, bg);
         }
 
         // --- Display the text above ---
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-        display->setTextColor(GxEPD_BLACK);
+        display->setTextColor(fg);
         const int16_t textX = x + BAR_WIDTH / 2 - 12;
         const int16_t textY = y - 10;
         display->setCursor(textX, textY);
@@ -206,13 +206,13 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
         }
 
         if (_running) {
-            display->drawBitmap(x-35, y-50, resources::TIMER_START_IMAGE, 32, 32, GxEPD_BLACK);
+            display->drawBitmap(x-35, y-50, resources::TIMER_START_IMAGE, 32, 32, fg);
         } else {
-            display->drawBitmap(x-35, y-50, resources::TIMER_STOP_IMAGE, 32, 32, GxEPD_BLACK);
+            display->drawBitmap(x-35, y-50, resources::TIMER_STOP_IMAGE, 32, 32, fg);
         }
     } else {
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-        display->setTextColor(GxEPD_BLACK);
+        display->setTextColor(fg);
         display->setCursor(x + BAR_WIDTH / 2 - 33, y - 5);
         display->print("Set timer");
     }

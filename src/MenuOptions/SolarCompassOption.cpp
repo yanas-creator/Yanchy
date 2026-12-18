@@ -209,7 +209,7 @@ float SolarCompassOption::computeSunAltitudeDeg() {
     return computeSunPosition().altitudeDeg;
 }
 
-void SolarCompassOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
+void SolarCompassOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     if (_active) {
         drawFullScreen(display);
     }

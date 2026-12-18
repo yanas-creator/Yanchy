@@ -231,7 +231,7 @@ bool SnakeOption::tick(uint32_t /*elapsedMs*/) {
     return stepOnce();
 }
 
-void SnakeOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
+void SnakeOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     if (_active) {
         if (_showHelp) {
             drawHelp(display);
@@ -239,7 +239,7 @@ void SnakeOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, boo
             drawGame(display);
         }
     } else {
-        drawPreview(display, x, y);
+        drawPreview(display, x, y, fg);
     }
 }
 
@@ -254,10 +254,10 @@ void SnakeOption::drawHelp(Adafruit_GFX *display) {
                      static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
 }
 
-void SnakeOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
+void SnakeOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg) {
     char buf[32];
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(fg);
     display->setTextWrap(false);
 
     if (_started && !_over) {

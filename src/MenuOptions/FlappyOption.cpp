@@ -106,7 +106,7 @@ std::string FlappyOption::getDescription(const StackPage &) {
 void FlappyOption::drawMenuEntry(Adafruit_GFX *display,
                                  int16_t x,
                                  int16_t y,
-                                 bool selected) {
+                                 bool selected, uint16_t fg, uint16_t bg) {
     (void)selected;
 
     if (_active) {
@@ -116,7 +116,7 @@ void FlappyOption::drawMenuEntry(Adafruit_GFX *display,
             drawGame(display);
         }
     } else {
-        drawPreview(display, x, y);
+        drawPreview(display, x, y, fg);
     }
 }
 
@@ -133,8 +133,9 @@ void FlappyOption::drawHelp(Adafruit_GFX *display) {
 
 void FlappyOption::drawPreview(Adafruit_GFX *display,
                                int16_t,
-                               int16_t y) {
-    display->setTextColor(GxEPD_BLACK);
+                               int16_t y,
+                               uint16_t fg) {
+    display->setTextColor(fg);
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
 
     if (_started) {

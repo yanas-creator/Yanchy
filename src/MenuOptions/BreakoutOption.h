@@ -44,7 +44,7 @@ public:
     bool onSelectButtonPressed(const StackPage &stackPage) override;
     void onBackButtonPressed() override;
 
-    void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
+    void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) override;
 
     // One physics step. Returns true if the state changed.
     bool tick(uint32_t elapsedMs = 0) override;
@@ -96,7 +96,7 @@ private:
     bool destroyBrick(int bx, int by);
     bool hitBrickAt(int bx, int by, int b);
     int paddleHalf() const;
-    void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y);
+    void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg);
     void drawHelp(Adafruit_GFX *display);
     void drawGame(Adafruit_GFX *display);
     void drawPickup(Adafruit_GFX *display, int16_t x, int16_t y, PowerUp type);

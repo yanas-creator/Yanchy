@@ -242,7 +242,7 @@ void AnalogFace::drawMenu(const ScreenInfo &screenInfo) {
     // Option-specific graphics (gauge, icons, full screen...)
     if (screenInfo.currentOption != nullptr && !screenInfo.title.empty()) {
         _display->setTextColor(GxEPD_BLACK);
-        screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true);
+        screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true, GxEPD_BLACK, GxEPD_WHITE);
     }
 
     // Description

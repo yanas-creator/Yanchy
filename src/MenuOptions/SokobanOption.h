@@ -47,7 +47,7 @@ public:
     void onPrevButtonPressed() override;
     bool onSelectButtonPressed(const StackPage &stackPage) override;
     void onBackButtonPressed() override;
-    void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
+    void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) override;
 
     // Simultaneous Prev+Next press: move down.
     bool onPrevNextPressed() override;
@@ -92,7 +92,7 @@ private:
     bool checkWon() const;
     bool wallVisible(int r, int c) const;
 
-    void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y);
+    void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg);
     void drawHelp(Adafruit_GFX *display);
     void drawGame(Adafruit_GFX *display);
     void drawPlayer(Adafruit_GFX *display, int16_t mx, int16_t my, int cs);

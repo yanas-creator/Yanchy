@@ -30,7 +30,7 @@ const char* getDayInitialFR(uint8_t wday) {
     return initials[wday];
 }
 
-void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
+void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     const int WIDTH = 100;
     const int HEIGHT = 20;
     const int BAR_WIDTH = WIDTH / 7 - 2; // space between bars
@@ -55,7 +55,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
     if (targetY < y) targetY = y; // avoid going above the top (in case maxSteps < 10000, though we prevented it)
 
     // --- 4. Draw the line ---
-    display->drawFastHLine(x-5, targetY, WIDTH+5, GxEPD_BLACK);
+    display->drawFastHLine(x-5, targetY, WIDTH+5, fg);
     
     // --- Today's weekday (0 = Sun, 1 = Mon, ...) ---
     int todayWday = yanchy.getScreenInfo().time.dayOfTheWeek;
@@ -69,7 +69,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
 
         int barX = x + i * (BAR_WIDTH + 2);
         int barY = y + HEIGHT - barHeight;
-        display->drawRect(barX, barY, BAR_WIDTH, barHeight, GxEPD_BLACK);
+        display->drawRect(barX, barY, BAR_WIDTH, barHeight, fg);
         
         // Weekday computation for "i days ago"
         int wday = (todayWday - daysAgo + 700) % 7; // +700 to avoid negatives
@@ -79,16 +79,16 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
         // Center the initial under the bar
         int textX = barX + BAR_WIDTH / 2 - 3; // -2 to center the character
         if (i == 6) {
-           display->fillRect(x + 6 * (BAR_WIDTH + 2), y + HEIGHT + 2 , BAR_WIDTH, 14, GxEPD_BLACK);
+           display->fillRect(x + 6 * (BAR_WIDTH + 2), y + HEIGHT + 2 , BAR_WIDTH, 14, fg);
            display->setCursor(textX, LABEL_Y);
            display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
-           display->setTextColor(GxEPD_WHITE);
+           display->setTextColor(bg);
            display->print(initial); 
         }
         else {
            display->setCursor(textX, LABEL_Y);
            display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
-           display->setTextColor(GxEPD_BLACK);
+           display->setTextColor(fg);
            display->print(initial);
          }
     }
@@ -96,7 +96,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
     
 
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(fg);
     display->setCursor(x - 20, targetY - 3);
     display->print("10k");
     // Optional: display the title below

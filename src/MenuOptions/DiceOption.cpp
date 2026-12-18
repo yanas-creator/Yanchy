@@ -57,7 +57,7 @@ bool DiceOption::onSelectButtonPressed(const StackPage &stackPage) {
     return false; // Stay on the option
 }
 
-void DiceOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
+void DiceOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     // Flat die in the left part of the menu box, clear of the centred title
     // (y=147) and description (y=170) drawn by the face. Vertically centred
     // in the box (y 125..197, centre 161).
@@ -66,11 +66,11 @@ void DiceOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool
     const int dieY = y + 24;
 
     const int value = _rolling ? _rollFrame : _currentRoll;
-    display->drawRoundRect(dieX, dieY, size, size, 6, GxEPD_BLACK);
-    drawDiceFace(display, dieX, dieY, size, value);
+    display->drawRoundRect(dieX, dieY, size, size, 6, fg);
+    drawDiceFace(display, dieX, dieY, size, value, fg);
 }
 
-void DiceOption::drawDiceFace(Adafruit_GFX* display, int x, int y, int size, int value) {
+void DiceOption::drawDiceFace(Adafruit_GFX* display, int x, int y, int size, int value, uint16_t fg) {
     int cx = x + size / 2;
     int cy = y + size / 2;
     int margin = size / 4;             // dot inset, scales with the die size
@@ -84,7 +84,7 @@ void DiceOption::drawDiceFace(Adafruit_GFX* display, int x, int y, int size, int
     }
 
     auto drawDot = [&](int px, int py) {
-        display->fillCircle(px, py, dotRadius, GxEPD_BLACK);
+        display->fillCircle(px, py, dotRadius, fg);
     };
 
     if (value == 1 || value == 3 || value == 5) {

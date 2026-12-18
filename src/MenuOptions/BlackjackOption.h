@@ -58,7 +58,7 @@ public:
     void onPrevButtonPressed() override;
     bool onSelectButtonPressed(const StackPage &stackPage) override;
     void onBackButtonPressed() override;
-    void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
+    void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) override;
 
     // Simultaneous Prev+Next press: surrender the current hand.
     bool onPrevNextPressed() override;
@@ -122,7 +122,7 @@ private:
     // Build the list of actions available for the current hand.
     int buildActions(uint8_t *out, int maxOut) const;
 
-    void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y);
+    void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg);
     void drawHelp(Adafruit_GFX *display);
     void drawGame(Adafruit_GFX *display);
 

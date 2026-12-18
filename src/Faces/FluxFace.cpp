@@ -243,12 +243,12 @@ void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, in
 
 
 void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
-    // Same menu box as DefaultFace/AnalogFace: black backdrop with a white
-    // rounded box, title on top, the option's own graphics, then descriptions.
+    // Dark menu: black rounded box on the black backdrop, white title/graphics.
+    // The option receives fg/bg so it draws in the contrasting (white) ink.
     _styledDisplay->fillRect(0, 122, WatchyDisplay::WIDTH, 78, GxEPD_BLACK);
-    _styledDisplay->fillRoundRect(3, 125, 194, 72, 5, GREY);
+    _styledDisplay->fillRoundRect(3, 125, 194, 72, 5, GxEPD_BLACK);
 
-    _styledDisplay->setTextColor(GxEPD_BLACK);
+    _styledDisplay->setTextColor(GxEPD_WHITE);
 
     // Title at the top of the box.
     _styledDisplay->setFont(&resources::OXANIUM_BOLD_12);
@@ -260,9 +260,12 @@ void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
 
     // Option-specific graphics (gauge, icons, full screen...).
     if (screenInfo.currentOption != nullptr && !screenInfo.title.empty()) {
-        _styledDisplay->setTextColor(GxEPD_BLACK);
-        screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true);
+        screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true, GxEPD_WHITE, GxEPD_BLACK);
     }
+
+    // drawMenuEntry may have changed the text color; force the foreground for
+    // the description lines below.
+    _styledDisplay->setTextColor(GxEPD_WHITE);
 
     // Description.
     if (!screenInfo.description.empty()) {

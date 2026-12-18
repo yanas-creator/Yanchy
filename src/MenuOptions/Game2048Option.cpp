@@ -261,7 +261,7 @@ void Game2048Option::saveBest() {
     if (_nvs) _nvs->setInt(NVS_BEST_KEY, static_cast<int32_t>(_best));
 }
 
-void Game2048Option::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
+void Game2048Option::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     if (_active) {
         if (_showHelp) {
             drawHelp(display);
@@ -269,7 +269,7 @@ void Game2048Option::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, 
             drawGame(display);
         }
     } else {
-        drawPreview(display, x, y);
+        drawPreview(display, x, y, fg);
     }
 }
 
@@ -285,11 +285,11 @@ void Game2048Option::drawHelp(Adafruit_GFX *display) {
                      static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
 }
 
-void Game2048Option::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
+void Game2048Option::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg) {
     loadBest();
     char buf[28];
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(fg);
     display->setTextWrap(false);
 
     snprintf(buf, sizeof(buf), "Best: %lu", static_cast<unsigned long>(_best));

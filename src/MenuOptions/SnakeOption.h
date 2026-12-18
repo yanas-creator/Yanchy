@@ -43,7 +43,7 @@ public:
     bool onSelectButtonPressed(const StackPage &stackPage) override;
     void onBackButtonPressed() override;
 
-    void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
+    void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) override;
 
     // Advance the snake if the interval elapsed. True if redraw needed.
     bool tick(uint32_t elapsedMs = 0) override;
@@ -72,7 +72,7 @@ private:
     void turnLeft();
     void turnRight();
     bool stepOnce();
-    void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y);
+    void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg);
     void drawHelp(Adafruit_GFX *display);
     void drawGame(Adafruit_GFX *display);
 

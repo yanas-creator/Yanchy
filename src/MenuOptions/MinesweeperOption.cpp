@@ -346,7 +346,7 @@ void MinesweeperOption::finish(bool won) {
 
 // ----------------------------------------------------------------- drawing
 
-void MinesweeperOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
+void MinesweeperOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     if (_active) {
         if (_showHelp) {
             drawHelp(display);
@@ -354,7 +354,7 @@ void MinesweeperOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t 
             drawGame(display);
         }
     } else {
-        drawPreview(display, x, y);
+        drawPreview(display, x, y, fg);
     }
 }
 
@@ -372,11 +372,11 @@ void MinesweeperOption::drawHelp(Adafruit_GFX *display) {
                      static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
 }
 
-void MinesweeperOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
+void MinesweeperOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg) {
     loadStats();
     char buf[40];
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(fg);
     display->setTextWrap(false);
 
     printCentered(display, "9x9 - 10 mines", 100, y + 40);

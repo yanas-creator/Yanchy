@@ -45,7 +45,7 @@ void DefaultFace::draw(const ScreenInfo &screenInfo) {
         // 3. Draw the specific option (which draws its own info/graphics)
         if (screenInfo.currentOption != nullptr && !screenInfo.title.empty()) {
             _styledDisplay->setTextColor(GxEPD_BLACK);
-            screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true);
+            screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true, GxEPD_BLACK, GxEPD_WHITE);
         }
  
         std::string desc = screenInfo.description;

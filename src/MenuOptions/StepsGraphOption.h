@@ -25,7 +25,7 @@ public:
     std::string getTitle() override { return ">Steps (7d)"; }
     std::string getDescription(const StackPage&) override { return ""; }
 
-    void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) override;
+    void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) override;
     
     void onNextButtonPressed() override {}
     void onPrevButtonPressed() override {}

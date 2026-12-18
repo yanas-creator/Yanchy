@@ -48,7 +48,7 @@ public:
     void onPrevButtonPressed() override;
     bool onSelectButtonPressed(const StackPage &stackPage) override;
     void onBackButtonPressed() override;
-    void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
+    void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) override;
 
     // Apply gravity for elapsedMs milliseconds.
     // Returns true if the state changed (redraw needed).
@@ -81,7 +81,7 @@ private:
     void loadBest();
     static bool collides(uint8_t piece, uint8_t rot, int px, int py);
 
-    void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y);
+    void drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg);
     void drawHelp(Adafruit_GFX *display);
     void drawGame(Adafruit_GFX *display);
 

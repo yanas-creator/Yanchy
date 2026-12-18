@@ -491,7 +491,7 @@ bool BreakoutOption::tick(uint32_t /*elapsedMs*/) {
     return true;
 }
 
-void BreakoutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
+void BreakoutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     if (_active) {
         if (_showHelp) {
             drawHelp(display);
@@ -499,7 +499,7 @@ void BreakoutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, 
             drawGame(display);
         }
     } else {
-        drawPreview(display, x, y);
+        drawPreview(display, x, y, fg);
     }
 }
 
@@ -517,10 +517,10 @@ void BreakoutOption::drawHelp(Adafruit_GFX *display) {
                      static_cast<int>(sizeof(ROWS_HELP) / sizeof(ROWS_HELP[0])));
 }
 
-void BreakoutOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y) {
+void BreakoutOption::drawPreview(Adafruit_GFX *display, int16_t x, int16_t y, uint16_t fg) {
     char buf[32];
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(fg);
     display->setTextWrap(false);
 
     if (_started && !_over) {

@@ -23,7 +23,7 @@ public:
     bool onSelectButtonPressed(const StackPage& stackPage) override;
     void onBackButtonPressed() override;
 
-    void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) override;
+    void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) override;
 
 private:
     void drawFullScreen(Adafruit_GFX* display);

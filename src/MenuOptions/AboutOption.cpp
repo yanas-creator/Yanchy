@@ -60,7 +60,7 @@ void AboutOption::onBackButtonPressed() {
     _active = false;
 }
 
-void AboutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) {
+void AboutOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     if (!_active) return;
 
     // Full screen: erase everything (including the time and the menu frame)

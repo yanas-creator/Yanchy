@@ -317,7 +317,7 @@ void MeteoOption::drawFullScreen(Adafruit_GFX* display) {
     }
 }
 
-void MeteoOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
+void MeteoOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     if (_active) {
         // _active survives deep sleep (RTC_DATA_ATTR) but not _data (RAM):
         // after a button wake-up, reload the cache from NVS.

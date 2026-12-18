@@ -163,22 +163,22 @@ float TripOption::getAverageSpeed() const {
 }
 
 // === UI ===
-void TripOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) {
+void TripOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     updateTripData();
 
     int bx = x + 30;
     int by = y + 35;
 
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_8);
-    display->setTextColor(GxEPD_BLACK);
+    display->setTextColor(fg);
 
     if (tbSelected) {
 //        display->setCursor(x + 125, y + 22);
 //        display->print(_running ? ":running" : ":stopped");
         if(_running) {
-           display->drawBitmap(x, y, resources::HUMAN_WALK_IMAGE, 32, 32, GxEPD_BLACK);
+           display->drawBitmap(x, y, resources::HUMAN_WALK_IMAGE, 32, 32, fg);
         } else {
-          display->drawBitmap(x, y, resources::HUMAN_STAND_IMAGE, 32, 32, GxEPD_BLACK);
+          display->drawBitmap(x, y, resources::HUMAN_STAND_IMAGE, 32, 32, fg);
           }
 
         // instantaneous speed
