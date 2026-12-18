@@ -39,8 +39,6 @@ public:
     void onBackButtonPressed() override;
     void drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected) override;
 
-    // True if the measurement is running (Select = start).
-    static bool isRunning();
     // True while the level screen is open (awake loop).
     static bool isActive();
 

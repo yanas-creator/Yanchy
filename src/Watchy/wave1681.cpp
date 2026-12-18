@@ -39,28 +39,6 @@ static GroupMap group_map(uint8_t order) {
   return m;
 }
 
-void wave1681_build_null(uint8_t *out153, uint8_t tp, uint8_t fr,
-                         uint8_t order) {
-  memset(out153, 0, WAVE1681_BYTES);
-
-  // All 60 VS bytes stay zero. Every phase of every block parks the source at
-  // VSS, so the waveform costs its full time and applies no field at all —
-  // the image cannot change, whatever the rest of this table says.
-  const GroupMap m = group_map(order);
-  uint8_t *g = out153 + WV_TP_BASE;  // group 0; groups 1..11 stay zeroed
-  // Repeats stay 0, which is one pass. Only TPA carries frames, so
-  // frames = tp and the slope is the frame period with no intercept.
-  g[m.tpa] = tp;
-
-  // Same nibble in both halves of every FR byte, so the group-to-nibble
-  // packing does not have to be known in order to sweep the rate.
-  const uint8_t frb = (uint8_t)((fr & 0x0F) | ((fr & 0x0F) << 4));
-  for (uint8_t i = 0; i < 6; i++) out153[WV_FR_BASE + i] = frb;
-
-  // XON left at 0.
-  (void)WV_XON_BASE;
-}
-
 static inline uint8_t vs_pack(uint8_t a, uint8_t b, uint8_t c, uint8_t d) {
   return (uint8_t)((a << 6) | (b << 4) | (c << 2) | d);
 }

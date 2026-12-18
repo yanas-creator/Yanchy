@@ -157,18 +157,6 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 // compilation. Requires the corresponding option header to be included where
 // the macro is used.
 
-#if YANCHY_FEATURE_GAME_TETRIS
-#define YGAME_TET_RUNNING TetrisOption::isRunning()
-#else
-#define YGAME_TET_RUNNING false
-#endif
-
-#if YANCHY_FEATURE_GAME_2048
-#define YGAME_G2048_RUNNING Game2048Option::isRunning()
-#else
-#define YGAME_G2048_RUNNING false
-#endif
-
 #if YANCHY_FEATURE_GAME_SOKOBAN
 #define YGAME_SOK_RUNNING SokobanOption::isRunning()
 #define YGAME_SOK_UNDO SokobanOption::CHORD_UNDO
@@ -183,30 +171,6 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #define YGAME_MINE_RUNNING MinesweeperOption::isRunning()
 #else
 #define YGAME_MINE_RUNNING false
-#endif
-
-#if YANCHY_FEATURE_GAME_CONNECT4
-#define YGAME_CON4_RUNNING Connect4Option::isRunning()
-#else
-#define YGAME_CON4_RUNNING false
-#endif
-
-#if YANCHY_FEATURE_GAME_LIGHTSOUT
-#define YGAME_LOUT_RUNNING LightsOutOption::isRunning()
-#else
-#define YGAME_LOUT_RUNNING false
-#endif
-
-#if YANCHY_FEATURE_GAME_AWALE
-#define YGAME_AWALE_RUNNING AwaleOption::isRunning()
-#else
-#define YGAME_AWALE_RUNNING false
-#endif
-
-#if YANCHY_FEATURE_GAME_BLACKJACK
-#define YGAME_BJ_RUNNING BlackjackOption::isRunning()
-#else
-#define YGAME_BJ_RUNNING false
 #endif
 
 #endif // YANCHY_FEATURES_H

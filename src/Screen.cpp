@@ -112,7 +112,6 @@ void Screen::update(bool partial) {
 void Screen::toggleInverted() {
     _inverted = !_inverted;
     _invertFullRefresh = true; // clean full refresh on the polarity change
-    _display->epd2.invertOutput = _inverted;
     ESP_LOGI(TAG, "Display inversion toggled: %s", _inverted ? "ON" : "OFF");
 }
 

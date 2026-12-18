@@ -432,10 +432,9 @@ Validated on the watch: inversion clean + Next fast (~81-120 ms) + no ghosting.
 | `fastDiffEnabled` | differential path on partial refreshes |
 | `fastDiagEnabled` (default `true`) | per-move VS dump + popcount; off in games |
 | `loadFastWaveform()` | arm; returns true |
-| `fastUpdate()` / `fastUpdateNull()` | drive with real / null LUT; returns busy µs |
 | `fastTopUpEnabled`, `topupBb`, `topupWw` | top-up on/off + depths |
-| `topupReady()`, `resetTopUp()` | ring state / clear ring |
-| `setFastDrive(uint8_t)`, `fastDrive()` | sweep drive_tp (rebuilds LUT) |
+| `resetTopUp()` | clear the top-up change-history ring |
+| `setFastDrive(uint8_t)` | sweep drive_tp (rebuilds LUT) |
 | `setFastBlockOrder(bool)`, `fastBlockSwapped()` | diagnostic: swap LUT blocks 2/3 |
 | `fastDoubleDrive` | diagnostic: run the differential twice |
 | `invertOutput` | negative output — **now always false**; inversion is done at the buffer level in `Screen::update` (v1.36.4, section 12), not as a controller bit flip |

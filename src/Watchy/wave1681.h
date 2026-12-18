@@ -108,11 +108,6 @@ struct Wave1681 {
 void wave1681_defaults(Wave1681 *w);
 void wave1681_build(uint8_t *out153, const Wave1681 *w);
 
-// Every VS phase at VSS: burns the full time cost with ZERO field across the
-// pixel, so BUSY can be measured without touching the image. One group runs
-// `tp` frames, the other eleven are skipped.
-void wave1681_build_null(uint8_t *out153, uint8_t tp, uint8_t fr, uint8_t order);
-
 // Frames the table will run, decoded under `order`. 0 means the order is wrong
 // (or the group really is skipped).
 uint16_t wave1681_frames(const uint8_t *out153, uint8_t order);

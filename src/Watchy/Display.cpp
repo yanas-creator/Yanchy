@@ -532,17 +532,6 @@ void WatchyDisplay::setFastSettle(uint8_t settle_tp)
   Serial.printf("Fast settle set to %u frames\r\n", (unsigned)settle_tp);
 }
 
-// Reset (opposite-polarity kick) frames. Must stay 0 with trail chasing: a
-// re-driven pixel replays the kick as a dark flash on already-clean pixels.
-void WatchyDisplay::setFastReset(uint8_t reset_tp)
-{
-  if (!fastWaveformArmed) return;
-  if (reset_tp > 3) reset_tp = 3;
-  _fastResetTp = reset_tp;
-  _rebuildFastLut();
-  Serial.printf("Fast reset set to %u frames\r\n", (unsigned)reset_tp);
-}
-
 // Frame-rate code. Rebuilds the LUT; takes effect next differential.
 void WatchyDisplay::setFastFr(uint8_t fr)
 {
@@ -678,14 +667,6 @@ bool WatchyDisplay::loadFastWaveform()
 
   fastWaveformArmed = true;
   return true;
-}
-
-uint32_t WatchyDisplay::fastUpdate()
-{
-  if (!fastWaveformArmed) return 0;
-  // 0x0C: b3 (load LUT mode 2) + b2 (display), rails already up. Must NOT carry
-  // b4 (load LUT mode 1 / OTP reload), which would discard the RAM LUT.
-  return _fastUpdateActivate(0x0C, 2000);
 }
 
 // --- Top-up ghost fix (port of Fastwave inkvideo_154 topup_mask_build) ------
@@ -878,17 +859,4 @@ void WatchyDisplay::_fastDifferential()
   // The glass now shows the new frame: it becomes the shadow for next time.
   memcpy(_prevFrame, _newFrame, sizeof(_prevFrame));
   Serial.printf("Fast differential%s: busy %u us\r\n", topup ? " (top-up)" : "", (unsigned)busy_us);
-}
-
-uint32_t WatchyDisplay::fastUpdateNull()
-{
-  if (!fastWaveformArmed) return 0;
-  // Null LUT: every phase at VSS, full time cost, zero field. The image
-  // cannot change — proves the timing law on serial with no glass risk.
-  uint8_t nullLut[WAVE1681_BYTES];
-  wave1681_build_null(nullLut, 1, WV_FR_100, WAVE1681_ORDER_TP_FIRST);
-  _fastWriteLut(nullLut);
-  const uint32_t busy_us = _fastUpdateActivate(0x0C, 2000);
-  _fastWriteLut(_fastLut); // real LUT back for subsequent updates
-  return busy_us;
 }

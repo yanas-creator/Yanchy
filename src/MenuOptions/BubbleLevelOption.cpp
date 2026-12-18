@@ -58,10 +58,6 @@ void BubbleLevelOption::onBackButtonPressed() {
     _running = false;
 }
 
-bool BubbleLevelOption::isRunning() {
-    return _running;
-}
-
 bool BubbleLevelOption::isActive() {
     return _active;
 }

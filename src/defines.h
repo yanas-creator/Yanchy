@@ -31,15 +31,12 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #define DISPLAY_DC 10
 #define DISPLAY_BUSY 19
 #define ACC_INT_1_PIN 14
-#define ACC_INT_2_PIN 12
 #define VIB_MOTOR_PIN 13
 #define RTC_INT_PIN 27
 #define BATT_ADC_PIN 34
 
 // HW info
-#define RTC_TYPE 2 //PCF8563
 #define WIFI_HOSTNAME "Yanchy"
-#define WIFI_TIMEOUT 60000
 
 
 // Pin masks
@@ -48,7 +45,6 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #define SELECT_BTN_MASK (1ULL << SELECT_BTN_PIN)
 #define BACK_BTN_MASK  (1ULL << BACK_BTN_PIN)
 #define ACC_INT_MASK   (1ULL << ACC_INT_1_PIN)
-#define RTC_INT_MASK   (1ULL << RTC_INT_PIN)
 
 // =====================================================
 // CRON JOBS — daily scheduling (local time)

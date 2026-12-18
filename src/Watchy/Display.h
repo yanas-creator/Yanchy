@@ -70,9 +70,11 @@ class WatchyDisplay : public GxEPD2_EPD
     void hibernate(); // turns powerOff() and sets controller to deep sleep for minimum power use, ONLY if wakeable by RST (rst >= 0)
 
     bool darkBorder = false; // adds a dark border outside the normal screen area
-    // When true, every bitmap byte written to the controller RAM is inverted,
-    // so the whole rendered frame comes out as a negative (black <-> white).
-    // Driven by Screen (Prev+Next chord toggle), persisted in NVS.
+    // Controller-side bit flip: when true, every bitmap byte written to the
+    // controller RAM is complemented. Kept as a generic knob but always false:
+    // negative mode is done at the framebuffer level by Screen (buffer inverted
+    // after the face draws), so the FastWave differential stays in normal
+    // polarity. Screen::update re-asserts false on every refresh.
     bool invertOutput = false;
 
     // --- Fast custom waveform (Fastwave port, SSD1681 RAM LUT) ------------
@@ -87,8 +89,6 @@ class WatchyDisplay : public GxEPD2_EPD
     // turn it off, the FastWave test loop keeps it on.
     bool fastDiagEnabled = true;
     bool loadFastWaveform();   // arm; throws the weak first update away
-    uint32_t fastUpdate();     // drive with the real LUT; returns busy us
-    uint32_t fastUpdateNull(); // null LUT: drives nothing, busy measurable
 
     // --- Top-up ghost fix (port of Fastwave inkvideo_154 topup_mask_build) ---
     // Instead of RAM2 = previous frame (which leaves a pixel that changed but
@@ -99,7 +99,6 @@ class WatchyDisplay : public GxEPD2_EPD
     bool     fastTopUpEnabled = false;
     uint8_t  topupBb = 0;      // black top-up depth (frames of change history)
     uint8_t  topupWw = 0;      // white top-up depth (frames of change history)
-    bool     topupReady() const { return _topupAllocated; }
     // Clear the change-history ring so a fresh game entry starts with no stale
     // re-drive history from a previous FastWave session.
     void     resetTopUp();
@@ -108,17 +107,12 @@ class WatchyDisplay : public GxEPD2_EPD
     // are untouched). Takes effect on the next differential. Used by the
     // FastWave test to sweep drive frames vs busy/contrast.
     void setFastDrive(uint8_t drive_tp);
-    uint8_t fastDrive() const { return _fastDriveTp; }
 
-    // FastWave tuning knobs (FastWave tuning app). settle/reset/fr rebuild the
+    // FastWave tuning knobs (FastWave tuning app). settle/fr rebuild the
     // RAM LUT like setFastDrive; they take effect on the next differential.
     // topupBb/topupWw/fastDoubleDrive are differential-side (no LUT rewrite).
     void setFastSettle(uint8_t settle_tp);
-    void setFastReset(uint8_t reset_tp);
     void setFastFr(uint8_t fr);
-    uint8_t fastSettle() const { return _fastSettleTp; }
-    uint8_t fastReset() const { return _fastResetTp; }
-    uint8_t fastFr() const { return _fastFr; }
     // Frames the armed LUT will run (timing law decode); 0 = bad order.
     uint16_t fastFrames() const;
 

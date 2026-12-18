@@ -25,8 +25,6 @@ public:
 
     void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) override;
 
-    static bool isRunning() { return _active; }
-
 private:
     void drawFullScreen(Adafruit_GFX* display);
     static const char* weatherLabel(int weatherId);

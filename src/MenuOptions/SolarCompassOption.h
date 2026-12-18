@@ -19,8 +19,6 @@ public:
 
     void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) override;
 
-    static bool isRunning();
-
 private:
     void drawFullScreen(Adafruit_GFX* display);
     float computeSunAzimuthDeg();   // 0 = North, 90 = East, 180 = South, 270 = West

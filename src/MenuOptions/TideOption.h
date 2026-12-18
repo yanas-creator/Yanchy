@@ -37,8 +37,6 @@ public:
     void onBackButtonPressed() override;
     void drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected) override;
 
-    static bool isRunning();
-
 private:
     void ensureStation();
     void computeTideState();

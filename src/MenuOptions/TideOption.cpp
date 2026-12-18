@@ -62,10 +62,6 @@ void TideOption::onBackButtonPressed() {
     _active = false;
 }
 
-bool TideOption::isRunning() {
-    return _active;
-}
-
 // ---------------------------------------------------------------------------
 // Yanchy DateTime → time_t conversion (direct UTC)
 // ---------------------------------------------------------------------------
@@ -86,9 +82,6 @@ time_t TideOption::toEpochUTC(const DateTime& dt) {
 void TideOption::ensureStation() {
     if (_stationOk) return;
     _stationOk = setStation("Concarneau");
-    if (!_stationOk) {
-        _stationOk = setStation("CONCARNEAU");
-    }
 }
 
 void TideOption::computeTideState() {

@@ -38,7 +38,6 @@ public:
     // Kept in RTC memory: it survives deep sleep (the watch never really
     // powers off between two wakes), no NVS write needed.
     void toggleInverted();
-    bool isInverted() const { return _inverted; }
 
     // FastWave watchface test: run the watchface through the fast differential
     // waveform instead of the OTP partial. Kept in RTC memory (survives deep

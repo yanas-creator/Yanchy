@@ -201,10 +201,6 @@ void SolarCompassOption::onBackButtonPressed() {
     _active = false;
 }
 
-bool SolarCompassOption::isRunning() {
-    return _active;
-}
-
 float SolarCompassOption::computeSunAzimuthDeg() {
     return computeSunPosition().azimuthDeg;
 }

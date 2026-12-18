@@ -47,8 +47,6 @@ private:
     void startTrip();
     void stopTrip();
     void updateTripData(); 
-    std::string formatTripInfo() const;
-
     float getAverageSpeed() const;
     uint32_t getElapsedTime() const;
     float getTotalDistanceKm() const;
