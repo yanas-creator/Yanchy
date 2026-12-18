@@ -50,7 +50,7 @@ FluxFace::FluxFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display)
 
 void FluxFace::draw(const ScreenInfo &screenInfo) {
     // Dark background, inverted Flux face.
-    _display->fillScreen(GxEPD_BLACK);
+    _display->fillScreen(themeBg());
 
     // Two independent toggles, both kept in RTC memory across deep sleep:
     //  - _swapSizes: top/bottom size swap, flipped on every refresh;
@@ -112,7 +112,7 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo, bool hasAlarm) {
 
     // Date centered in the top band.
     _styledDisplay->setFont(&resources::OXANIUM_BOLD_10);
-    _styledDisplay->setTextColor(GxEPD_WHITE);
+    _styledDisplay->setTextColor(themeFg());
     int16_t x, y;
     uint16_t w, h;
     _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
@@ -122,7 +122,7 @@ void FluxFace::drawDate(const ScreenInfo &screenInfo, bool hasAlarm) {
     // Alarm bell in the top right corner.
     if (hasAlarm) {
         _styledDisplay->drawBitmap(WatchyDisplay::WIDTH - BELL_IMAGE_WIDTH - 2,  BELL_IMAGE_HEIGHT - 12,
-                             resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, GxEPD_WHITE);
+                             resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, themeFg());
     }
 
 
@@ -134,7 +134,7 @@ void FluxFace::drawTime(const DateTime &time, bool swapSizes, bool swapColumns) 
     // color must be set on it — not on _display. Otherwise the digits use
     // GreyStyle's stale _textcolor (left BLACK by drawMenu on the previous
     // draw) and render black-on-black, making the time disappear.
-    _styledDisplay->setTextColor(GxEPD_WHITE);
+    _styledDisplay->setTextColor(themeFg());
 
     // Each column keeps its digits (tens on top, units below) and its
     // position. Two independent toggles:
@@ -245,12 +245,12 @@ void FluxFace::drawDigit(uint8_t digit, const GFXfont *font, int16_t centerX, in
 void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
     // Dark menu: black rounded box on the black backdrop, white title/graphics.
     // The option receives fg/bg so it draws in the contrasting (white) ink.
-    _styledDisplay->fillRect(0, 122, WatchyDisplay::WIDTH, 78, GxEPD_BLACK);
+    _styledDisplay->fillRect(0, 122, WatchyDisplay::WIDTH, 78, themeBg());
     // 1px white frame: white rounded box, then black interior inset by 1px.
-    _styledDisplay->fillRoundRect(3, 125, 194, 72, 5, GxEPD_WHITE);
-    _styledDisplay->fillRoundRect(4, 126, 192, 70, 4, GxEPD_BLACK);
+    _styledDisplay->fillRoundRect(3, 125, 194, 72, 5, themeFg());
+    _styledDisplay->fillRoundRect(4, 126, 192, 70, 4, themeBg());
 
-    _styledDisplay->setTextColor(GxEPD_WHITE);
+    _styledDisplay->setTextColor(themeFg());
 
     // Title at the top of the box.
     _styledDisplay->setFont(&resources::OXANIUM_BOLD_12);
@@ -262,12 +262,12 @@ void FluxFace::drawMenu(const ScreenInfo &screenInfo) {
 
     // Option-specific graphics (gauge, icons, full screen...).
     if (screenInfo.currentOption != nullptr && !screenInfo.title.empty()) {
-        screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true, GxEPD_WHITE, GxEPD_BLACK);
+        screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true, themeFg(), themeBg());
     }
 
     // drawMenuEntry may have changed the text color; force the foreground for
     // the description lines below.
-    _styledDisplay->setTextColor(GxEPD_WHITE);
+    _styledDisplay->setTextColor(themeFg());
 
     // Description.
     if (!screenInfo.description.empty()) {

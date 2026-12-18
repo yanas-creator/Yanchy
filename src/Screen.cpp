@@ -76,7 +76,9 @@ void Screen::update(bool partial) {
     }
 
     _display->setFullWindow();
-    _display->fillScreen(GxEPD_BLACK);
+    // Base canvas colour follows the theme (dark: black, light: white). Faces
+    // draw their text/icons on top via themeFg(); GREY dither stays grey.
+    _display->fillScreen(themeBg());
 
     int watchface = _nvs->getInt("watchface", 0);
     if (watchface >= _faces.size()) {

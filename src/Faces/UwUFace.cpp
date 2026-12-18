@@ -41,7 +41,7 @@ UwUFace::UwUFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display) : Abs
 }
 
 void UwUFace::draw(const ScreenInfo &screenInfo) {
-    _display->drawBitmap(0, 25, resources::POINT_IMAGE, POINT_IMAGE_WIDTH, POINT_IMAGE_HEIGHT, GxEPD_WHITE);
+    _display->drawBitmap(0, 25, resources::POINT_IMAGE, POINT_IMAGE_WIDTH, POINT_IMAGE_HEIGHT, themeFg());
 
     long rnd = 0;
     do {
@@ -55,7 +55,7 @@ void UwUFace::draw(const ScreenInfo &screenInfo) {
         EMOTES[rnd], 
         50,
         50,
-        GxEPD_WHITE
+        themeFg()
     );
 
     drawTime(screenInfo.time);
@@ -75,7 +75,7 @@ void UwUFace::draw(const ScreenInfo &screenInfo) {
 
 void UwUFace::drawTime(const DateTime &time) {
     _display->setFont(&resources::EIGHT_BIT_OPERATOR_PLUS_BOLD_22);
-    _display->setTextColor(GxEPD_WHITE);
+    _display->setTextColor(themeFg());
     _display->setCursor(70, 40);
 
     if (time.hour < 10) {
@@ -103,7 +103,7 @@ void UwUFace::drawBattery(const uint8_t &battery) {
 
 void UwUFace::drawSteps(const unsigned int &steps) {
     _display->setFont(&resources::EIGHT_BIT_OPERATOR_PLUS_REGULAR_12);
-    _display->drawBitmap(100, 84, ICON_STEPS, 19, 23, GxEPD_WHITE);
+    _display->drawBitmap(100, 84, ICON_STEPS, 19, 23, themeFg());
     _display->setCursor(130, 103);
     _display->println(steps);
 }

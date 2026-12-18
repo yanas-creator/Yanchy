@@ -36,16 +36,16 @@ void DefaultFace::draw(const ScreenInfo &screenInfo) {
 
     if (screenInfo.menuVisible) {
         // 1. Main menu background
-        _styledDisplay->fillRect(0, 122, 200, 78, GxEPD_BLACK);
-        _styledDisplay->fillRoundRect(3, 125, 194, 72, 5, GxEPD_WHITE);
+        _styledDisplay->fillRect(0, 122, 200, 78, themeBg());
+        _styledDisplay->fillRoundRect(3, 125, 194, 72, 5, themeFg());
 
         // 2. Draw the general menu title at the top of the box
         drawMenuTitle(screenInfo.title);
 
         // 3. Draw the specific option (which draws its own info/graphics)
         if (screenInfo.currentOption != nullptr && !screenInfo.title.empty()) {
-            _styledDisplay->setTextColor(GxEPD_BLACK);
-            screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true, GxEPD_BLACK, GxEPD_WHITE);
+            _styledDisplay->setTextColor(themeBg());
+            screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true, themeBg(), themeFg());
         }
  
         std::string desc = screenInfo.description;
@@ -84,7 +84,7 @@ void DefaultFace::drawTime(const DateTime &time, bool hasAlarm) {
     // ----------------------------------------------------------------
 
     _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_EXTRABOLD_42);
-    _styledDisplay->setTextColor(GxEPD_WHITE);
+    _styledDisplay->setTextColor(themeFg());
 
     sprintf(buffer,"%02d:%02d",time.hour,time.minute);
     _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
@@ -104,7 +104,7 @@ void DefaultFace::drawTime(const DateTime &time, bool hasAlarm) {
     sprintf(buffer, "%02d", day);
     _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
     _styledDisplay->setCursor(95-w, 163);
-    _styledDisplay->setTextColor(GxEPD_WHITE);
+    _styledDisplay->setTextColor(themeFg());
     _styledDisplay->print(buffer);
 
     _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_REGULAR_16);
@@ -112,7 +112,7 @@ void DefaultFace::drawTime(const DateTime &time, bool hasAlarm) {
     _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
     _styledDisplay->setCursor(110, 135);
     _styledDisplay->setTextWrap(false);
-    _styledDisplay->setTextColor(GxEPD_WHITE);
+    _styledDisplay->setTextColor(themeFg());
     _styledDisplay->print(buffer);
 
     // --- HARDENED ISO WEEK NUMBER COMPUTATION ---
@@ -135,7 +135,7 @@ void DefaultFace::drawTime(const DateTime &time, bool hasAlarm) {
     _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
     _styledDisplay->setCursor(125+w, 120);
     _styledDisplay->setTextWrap(false);
-    _styledDisplay->setTextColor(GxEPD_WHITE); 
+    _styledDisplay->setTextColor(themeFg()); 
     _styledDisplay->print("Sem.");
 
     _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
@@ -153,7 +153,7 @@ void DefaultFace::drawTime(const DateTime &time, bool hasAlarm) {
     _styledDisplay->print(buffer);
 
     if (hasAlarm) {
-        _styledDisplay->drawBitmap(115+w, 142, resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, GxEPD_WHITE);
+        _styledDisplay->drawBitmap(115+w, 142, resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, themeFg());
     }
 }
 
@@ -165,7 +165,7 @@ void DefaultFace::drawBattery(const uint8_t &battery) {
     drawBatteryIcon(155, 173, battery, _display);
     _styledDisplay->fillRect(155+5, 173+5, static_cast<int16_t>(std::round(static_cast<float>(battery) / 4)), 11, GREY);
     _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
-    _display->setTextColor(GxEPD_WHITE);
+    _display->setTextColor(themeFg());
     sprintf(buffer, "%d%%", battery);
     _display->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
     _display->setCursor(151-w, 188);
@@ -174,14 +174,14 @@ void DefaultFace::drawBattery(const uint8_t &battery) {
 
 void DefaultFace::drawSteps(const unsigned int &steps) {
     _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-    _display->drawBitmap(10, 172, ICON_STEPS, 19, 23, GxEPD_WHITE);
+    _display->drawBitmap(10, 172, ICON_STEPS, 19, 23, themeFg());
     _display->setCursor(35, 187);
-    _display->setTextColor(GxEPD_WHITE);
+    _display->setTextColor(themeFg());
     _display->println(steps);
-    _display->drawRect(35,192,50,5,GxEPD_WHITE);
+    _display->drawRect(35,192,50,5,themeFg());
     unsigned int barSteps = steps;
     if (barSteps > 10000) barSteps = 10000;
-    _display->fillRect(35,192,barSteps*50/10000,5,GxEPD_WHITE);
+    _display->fillRect(35,192,barSteps*50/10000,5,themeFg());
 }
 
 void DefaultFace::drawMenuTitle(const std::string &title) {
@@ -190,7 +190,7 @@ void DefaultFace::drawMenuTitle(const std::string &title) {
     _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
     _display->getTextBounds(title.c_str(), 0, 0, &x, &y, &w, &h);
     _display->setCursor(static_cast<int16_t>(100-(w/2)), 147);
-    _display->setTextColor(GxEPD_BLACK);
+    _display->setTextColor(themeBg());
     _display->print(title.c_str());
 }
 
@@ -200,7 +200,7 @@ void DefaultFace::drawMenuDescription(const std::string &description) {
     _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
     _display->getTextBounds(description.c_str(), 0, 0, &x, &y, &w, &h);
     _display->setCursor(static_cast<int16_t>(100-(w/2)), 170);
-    _display->setTextColor(GxEPD_BLACK);
+    _display->setTextColor(themeBg());
     _display->print(description.c_str());
 }
 
@@ -210,6 +210,6 @@ void DefaultFace::drawMenuDescription2(const std::string &description) {
     _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
     _display->getTextBounds(description.c_str(), 0, 0, &x, &y, &w, &h);
     _display->setCursor(static_cast<int16_t>(100-(w/2)), 192);
-    _display->setTextColor(GxEPD_BLACK);
+    _display->setTextColor(themeBg());
     _display->print(description.c_str());
 }

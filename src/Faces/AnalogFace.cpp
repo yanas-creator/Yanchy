@@ -31,7 +31,7 @@ static void drawCenteredText(Adafruit_GFX *display, const GFXfont *font, const c
     int16_t x1, y1;
     uint16_t w, h;
     display->setFont(font);
-    display->setTextColor(GxEPD_WHITE);
+    display->setTextColor(themeFg());
     display->setTextWrap(false);
     display->getTextBounds(text, 0, 0, &x1, &y1, &w, &h);
     display->setCursor(static_cast<int16_t>(100 - (w / 2) - x1), baselineY);
@@ -77,9 +77,9 @@ void AnalogFace::drawClock(const ScreenInfo &screenInfo, int16_t cx, int16_t cy,
         // Alarm bell above the center, date below
         if (screenInfo.hasAlarm) {
 //            _display->drawBitmap(cx - BELL_IMAGE_WIDTH / 2, cy - (int16_t)(0.38f * r) - BELL_IMAGE_HEIGHT / 2,
-//                                 resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, GxEPD_WHITE);
+//                                 resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, themeFg());
             _display->drawBitmap(195 - BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT / 2,
-                                 resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, GxEPD_WHITE);
+                                 resources::BELL_IMAGE, BELL_IMAGE_WIDTH, BELL_IMAGE_HEIGHT, themeFg());
         }
         drawCenteredText(_display, &resources::BLOGGERSANS_MEDIUM_10, "Yanchy", 65);
         drawDate(t, cx, cy + (int16_t)(0.38f * r));
@@ -96,19 +96,19 @@ void AnalogFace::drawClock(const ScreenInfo &screenInfo, int16_t cx, int16_t cy,
     const float tail = 0.12f * r;
     const float outline = compact ? 2.0f : 4.0f;   // black outline separating the hand from the dial
 
-    drawHand(cx, cy, hourAngle, tail + outline / 2, hourLen + outline / 2, hourW + outline, GxEPD_BLACK);
-    drawHand(cx, cy, hourAngle, tail, hourLen, hourW, GxEPD_WHITE);
-    drawHand(cx, cy, minuteAngle, tail + outline / 2, minLen + outline / 2, minW + outline, GxEPD_BLACK);
-    drawHand(cx, cy, minuteAngle, tail, minLen, minW, GxEPD_WHITE);
+    drawHand(cx, cy, hourAngle, tail + outline / 2, hourLen + outline / 2, hourW + outline, themeBg());
+    drawHand(cx, cy, hourAngle, tail, hourLen, hourW, themeFg());
+    drawHand(cx, cy, minuteAngle, tail + outline / 2, minLen + outline / 2, minW + outline, themeBg());
+    drawHand(cx, cy, minuteAngle, tail, minLen, minW, themeFg());
 
     // Central hub
     const int16_t hub = compact ? 4 : 6;
-    _display->fillCircle(cx, cy, hub, GxEPD_WHITE);
-    _display->fillCircle(cx, cy, compact ? 1 : 2, GxEPD_BLACK);
+    _display->fillCircle(cx, cy, hub, themeFg());
+    _display->fillCircle(cx, cy, compact ? 1 : 2, themeBg());
 }
 
 void AnalogFace::drawDial(int16_t cx, int16_t cy, int16_t r, bool compact) {
-    _display->drawCircle(cx, cy, r, GxEPD_WHITE);
+    _display->drawCircle(cx, cy, r, themeFg());
 
     const float hourTick = 0.11f * r;
     const float minTick = 0.045f * r;
@@ -124,20 +124,20 @@ void AnalogFace::drawDial(int16_t cx, int16_t cy, int16_t r, bool compact) {
         const int16_t x1 = cx + (int16_t)lroundf(s * r1), y1 = cy + (int16_t)lroundf(c * r1);
         if (isHour) {
             // Thick hour tick: 2 parallel lines offset by one pixel
-            _display->drawLine(x0, y0, x1, y1, GxEPD_WHITE);
-            _display->drawLine(x0 + 1, y0, x1 + 1, y1, GxEPD_WHITE);
-            if (!compact) _display->drawLine(x0, y0 + 1, x1, y1 + 1, GxEPD_WHITE);
+            _display->drawLine(x0, y0, x1, y1, themeFg());
+            _display->drawLine(x0 + 1, y0, x1 + 1, y1, themeFg());
+            if (!compact) _display->drawLine(x0, y0 + 1, x1, y1 + 1, themeFg());
         } else if (!compact) {
-            _display->drawLine(x0, y0, x1, y1, GxEPD_WHITE);
+            _display->drawLine(x0, y0, x1, y1, themeFg());
         } else {
-            _display->drawPixel(x0, y0, GxEPD_WHITE);
+            _display->drawPixel(x0, y0, themeFg());
         }
     }
 
     // Chiffres 12, 3, 6, 9
     const float rn = 0.68f * r;
     _display->setFont(compact ? &resources::ROBOTO_CONDENSED_BOLD_10 : &resources::ROBOTO_CONDENSED_BOLD_18);
-    _display->setTextColor(GxEPD_WHITE);
+    _display->setTextColor(themeFg());
     drawNumeral("12", cx, cy - (int16_t)rn);
     drawNumeral("3", cx + (int16_t)rn, cy);
     drawNumeral("6", cx, cy + (int16_t)rn);
@@ -163,7 +163,7 @@ void AnalogFace::drawDate(const DateTime &time, int16_t cx, int16_t cy) {
     char buf[16];
     snprintf(buf, sizeof(buf), "%s %d", days[wday], day);
     _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_12);
-    _display->setTextColor(GxEPD_WHITE);
+    _display->setTextColor(themeFg());
     _display->setTextWrap(false);
     drawNumeral(buf, cx, cy);
 }
@@ -173,14 +173,14 @@ void AnalogFace::drawSteps(uint32_t steps) {
     char buf[16];
     snprintf(buf, sizeof(buf), "%lu", (unsigned long)steps);
     _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
-    _display->drawBitmap(10, 172, ICON_STEPS, 19, 23, GxEPD_WHITE);
+    _display->drawBitmap(10, 172, ICON_STEPS, 19, 23, themeFg());
     _display->setCursor(35, 187);
-    _display->setTextColor(GxEPD_WHITE);
+    _display->setTextColor(themeFg());
     _display->setTextWrap(false);
     _display->print(buf);
-    _display->drawRect(35, 192, 50, 5, GxEPD_WHITE);
+    _display->drawRect(35, 192, 50, 5, themeFg());
     const uint32_t barSteps = steps > 10000 ? 10000 : steps;
-    _display->fillRect(35, 192, (int16_t)(barSteps * 50 / 10000), 5, GxEPD_WHITE);
+    _display->fillRect(35, 192, (int16_t)(barSteps * 50 / 10000), 5, themeFg());
 }
 
 // Battery: same as DefaultFace (icon, greyed gauge, percentage on the left)
@@ -192,7 +192,7 @@ void AnalogFace::drawBattery(uint8_t battery) {
     drawBatteryIcon(155, 173, battery, _display);
     _styledDisplay->fillRect(155 + 5, 173 + 5, static_cast<int16_t>(std::round(static_cast<float>(battery) / 4)), 11, GREY);
     _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
-    _display->setTextColor(GxEPD_WHITE);
+    _display->setTextColor(themeFg());
     snprintf(buf, sizeof(buf), "%d%%", battery);
     _display->getTextBounds(buf, 0, 0, &x, &y, &w, &h);
     _display->setCursor(151 - w, 188);
@@ -229,20 +229,20 @@ void AnalogFace::drawMenu(const ScreenInfo &screenInfo) {
     int16_t x, y;
     uint16_t w, h;
 
-    _display->fillRect(0, 122, 200, 78, GxEPD_BLACK);
-    _display->fillRoundRect(3, 125, 194, 72, 5, GxEPD_WHITE);
+    _display->fillRect(0, 122, 200, 78, themeBg());
+    _display->fillRoundRect(3, 125, 194, 72, 5, themeFg());
 
     // Title
     _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
-    _display->setTextColor(GxEPD_BLACK);
+    _display->setTextColor(themeBg());
     _display->getTextBounds(screenInfo.title.c_str(), 0, 0, &x, &y, &w, &h);
     _display->setCursor(static_cast<int16_t>(100 - (w / 2)), 147);
     _display->print(screenInfo.title.c_str());
 
     // Option-specific graphics (gauge, icons, full screen...)
     if (screenInfo.currentOption != nullptr && !screenInfo.title.empty()) {
-        _display->setTextColor(GxEPD_BLACK);
-        screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true, GxEPD_BLACK, GxEPD_WHITE);
+        _display->setTextColor(themeBg());
+        screenInfo.currentOption->drawMenuEntry(_display, 3, 125, true, themeBg(), themeFg());
     }
 
     // Description
@@ -250,7 +250,7 @@ void AnalogFace::drawMenu(const ScreenInfo &screenInfo) {
         _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
         _display->getTextBounds(screenInfo.description.c_str(), 0, 0, &x, &y, &w, &h);
         _display->setCursor(static_cast<int16_t>(100 - (w / 2)), 170);
-        _display->setTextColor(GxEPD_BLACK);
+        _display->setTextColor(themeBg());
         _display->print(screenInfo.description.c_str());
     }
 
@@ -259,7 +259,7 @@ void AnalogFace::drawMenu(const ScreenInfo &screenInfo) {
         _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
         _display->getTextBounds(screenInfo.description2.c_str(), 0, 0, &x, &y, &w, &h);
         _display->setCursor(static_cast<int16_t>(100 - (w / 2)), 190);
-        _display->setTextColor(GxEPD_BLACK);
+        _display->setTextColor(themeBg());
         _display->print(screenInfo.description2.c_str());
     }
 }
