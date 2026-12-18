@@ -1,20 +1,24 @@
 # Yanchy — État de session (handoff)
 
-> Fichier de reprise après redémarrage machine. Dernière mise à jour : après le
-> **thème menu sombre** (refactor `fg`/`bg` de `drawMenuEntry` + boîte FluxFace noire +
-> cadre blanc 1px), flashé + taggé **v1.37.1**. Le fix **inversion + FastWave** (v1.36.4,
-> `cafbc12`) reste flashé + validé sur la montre.
+> Fichier de reprise après redémarrage machine. Dernière mise à jour : après l'
+> **audit zéro-warning** (fix des 9 warnings `src/` + masquage libs via `build_src_flags`
+> + fix `bma4.c`), HEAD = `a4fe3dd`. Le **thème menu sombre** (v1.37.0/v1.37.1) reste
+> flashé + taggé ; le fix **inversion + FastWave** (v1.36.4, `cafbc12`) validé sur la montre.
 > Repo : `/home/sebastien/Devel/Yanchy.pi` (branche `master`).
 
 ---
 
 ## État actuel
 
-- **Version** : `RELEASE=v1.37.1` (platformio.ini), **HEAD = `68a9ad1`** (`chore: bump RELEASE to v1.37.1`).
+- **Version** : `RELEASE=v1.37.1` (platformio.ini), **HEAD = `a4fe3dd`** (`fix(watchy): initialize asic regs in bma4.c …`). Les 2 commits `fix:` suivants (non flashés) bumperaient **v1.37.2** au prochain flash.
 - **Watch** : flashée + taggée **v1.37.1** (thème menu sombre + cadre 1px). Validé visuellement : boîte menu noire, liseré blanc 1px, options lisibles en blanc.
-- **Arbre** : propre **sauf** ce fichier `SESSION_STATE.md` (working notes, gitignoré).
+- **Arbre** : propre (tout est committé, y compris ce fichier `SESSION_STATE.md` — **tracké**, PAS gitignoré).
 - **Derniers commits** (récent → ancien) :
-  - `68a9ad1` chore: bump RELEASE to v1.37.1 — **HEAD**
+  - `a4fe3dd` fix(watchy): initialize asic regs in bma4.c to silence -Wmaybe-uninitialized (one-off vendor exception) — **HEAD**
+  - `fd8e59e` fix: eliminate src/ compiler warnings, scope suppression to libs via build_src_flags
+  - `544ff63` docs: add zero-compiler-warnings rule to AGENTS.md
+  - `34df8e9` docs: update session handoff (dark menu theme v1.37.1, FluxFace 1px frame)
+  - `68a9ad1` chore: bump RELEASE to v1.37.1
   - `a96872b` fix(menu): 1px white frame around FluxFace menu box (v1.37.1) — flashé + taggé
   - `964697a` chore: bump RELEASE to v1.37.0
   - `bc7d310` feat(menu): dark menu theme via fg/bg params in drawMenuEntry (v1.37.0) — flashé + taggé
@@ -68,6 +72,54 @@ Bumps via `./install.sh` (auto-détecte `feat:`→minor, `fix:`→patch), tags v
 
 ---
 
+## L'audit zéro-warning (HEAD `a4fe3dd`, non flashé)
+
+**Règle ajoutée à `AGENTS.md`** (`544ff63`) : la section *Code Conventions* contient
+`### Zero Compiler Warnings` — le build doit finir avec **zéro warning** sur `src/` ;
+les warnings tiers sont hors périmètre (masqués via `platformio.ini`) ; ne jamais introduire
+un nouveau warning.
+
+**Audit à froid sans `pio run -t clean`** (préserve le patch GxEPD2) : supprimer uniquement
+`.pio/build/esp32dev/src/*.o` puis `pio run` (les libs sont dans des dossiers `lib*` séparés).
+
+**Test révélateur** : retirer temporairement les `-Wno-*` de `platformio.ini` → **44 warnings**
+(9 dans `src/`, ~35 tiers/framework). Backup `/tmp/pio_backup.ini`, flags restaurés.
+
+**Les 9 warnings `src/` → fixés (commit `fd8e59e`, 4 fichiers, +12/−9)** :
+- `MinesweeperOption.cpp` : `char buf[40]` mort retiré (drawPreview).
+- `TideOption.cpp` : `lastT`/`lastPeak`/`nextPeak` morts retirés (`nextT`gardé, utilisé).
+- `Yanchy.cpp` : `prevSelect` mort retiré (Flappy lit `select` directement ; `prevBack`utilisé,
+gardé) ; `days[]` → `[[maybe_unused]]` (utilisé seulement dans `ESP_LOGD`, compilé hors au
+niveau log courant).
+- `bma4.c` (3 warnings `maybe-uninitialized`) → **commit séparé `a4fe3dd`** (voir plus bas).
+
+**Masquage « libs seulement » via `build_src_flags`** (dans `platformio.ini`) :
+```ini
+build_src_flags = -Wunused-variable -Wunused-but-set-variable -Wdeprecated-declarations -Wtype-limits -Wunknown-pragmas
+```
+- `build_src_flags` ne s'applique qu'aux TUs `src/` ; les flags **spécifiques** `-W<flag>`
+gagnent sur les `-Wno-*` de `build_flags` (même spécificité → dernier sur la ligne de commande).
+- `-Wmaybe-uninitialized` et `-Wunused-function` **volontairement omités** : ils fuiteraient
+via `bma4.c` (vendor src/) et les headers lib tirés dans des TU src/ (ex. Tides `findStation`) ;
+ceux-ci retombent sous le masquage global `-Wno-*`.
+- Les `.cpp` des libs (`lib/SmallRTC`, libdeps) : masqués (build_src_flags ne leur applique pas).
+- **Caveat** : un futur header lib inclus par src/ avec `unused-variable`/`unused-but-set`
+fuiterait (build_src_flags s'applique aux TU src/). Aucune fuite aujourd'hui (0 warnings confirmés).
+
+**Fix `bma4.c` (exception vendor one-off, commit `a4fe3dd`, 1 fichier, +6/−4)** :
+- Initialisation `= 0` aux 4 déclarations `asic_lsb`/`asic_msb` (l.908/909 `get_feature_config_start_addr`,
+l.942/943 `increment_feature_config_addr`) ; l.3131/3132 déjà initialisées (inchangées).
+- Commentaire EN documentant l'exception : *« one-off exception to the no-vendor-edit rule »*.
+- **Vérifié** : en ré-activant temporairement `-Wmaybe-uninitialized` pour src/, rebuild →
+**0 warning bma4.c asic** → le warning est **mort** (pas juste masqué). Comportement inchangé
+(`read_regs` écrit les regs ; `= 0` = filet de sécurité écrasé au cas normal).
+- La règle AGENTS.md « ne pas modifier le vendor » **reste valable** — ce fix est une exception
+one-off documentée dans le code, pas un changement de règle.
+
+**Build final** : SUCCESS, **0 warnings** (src/ + libdeps + lib/), patch GxEPD2 intact.
+
+---
+
 ## Le fix précédent (inversion + FastWave, v1.36.4, `cafbc12`)
 
 **Problème** : le mode négatif (Next+Prev, `Screen::toggleInverted`) cassait le differential FastWave. Le RAM LUT + classification supposent la polarité normale (bit0=noir / bit1=blanc) ; sous `invertOutput` la frame est stockée inversée → le LUT drive les mauvaises transitions → pixels parkent mi-driven → ghosting cumulatif.
@@ -113,6 +165,7 @@ uint32_t bufferSize() { return sizeof(_buffer); }
 4. **Perf overhead** — burst SPI au lieu de byte-par-byte (~40 ms overhead non-waveform ; déjà 240 MHz dans les boucles de jeu).
 5. **Profondeur ring top-up** — réf. 24 slots / bb_tp 20 ; nous 12 / bb 12. Seulement si re-drive plus profond nécessaire (RAM headroom ESP32).
 6. **Thème menu sombre : option d'extension** — les options plein écran (About actif, Meteo, Tide, QR, Vault, jeux lancés) gardent leur design propre (fond blanc). Si un jour on veut un thème sombre global, il faudra traiter ces rendus plein écran séparément (hors périmètre menu actuel).
+7. ~~**Fix des 9 warnings `src/` + masquage libs**~~ — **FAIT** (`fd8e59e` + `a4fe3dd`) : src/ clean, `build_src_flags` scope le masquage aux libs, bma4.c fixé. Plus d'action.
 
 ---
 
@@ -139,6 +192,15 @@ uint32_t bufferSize() { return sizeof(_buffer); }
 - `fg` = encre, `bg` = fond. Boîtes blanches → `BLACK/WHITE` (inchangé) ; FluxFace → `WHITE/BLACK`.
 - Avec DefaultFace, `selected` est toujours `true` (cf. commentaire TetrisOption) ; d'où le flag `_active` pour distinguer « option parcourue » / « en jeu ».
 - `GreyStyle` (utilisé par FluxFace) : `GREY` = damier → **ne pas** utiliser pour échantiller des couleurs (pas de readback e-ink propre ; `getPixel` absent de GxEPD2).
+
+## Faits zéro-warning / build_src_flags (v1.37.1+, `fd8e59e` + `a4fe3dd`)
+
+- `platformio.ini` : `build_flags` garde les `-Wno-*` **globaux** (masquent libs + bma4.c + headers lib) ; `build_src_flags` ré-active 5 warnings spécifiques **pour src/ uniquement**.
+- Flags ré-activés pour src/ : `-Wunused-variable`, `-Wunused-but-set-variable`, `-Wdeprecated-declarations`, `-Wtype-limits`, `-Wunknown-pragmas`.
+- Omitted (laissés masqués) : `-Wmaybe-uninitialized` (bma4.c vendor), `-Wunused-function` (headers lib ex. Tides).
+- Audit à froid : `find .pio/build/esp32dev/src -name '*.o' -delete && pio run` (JAMAIS `-t clean` → perte patch GxEPD2).
+- `bma4.c` : `asic_lsb`/`asic_msb` initialisés `= 0` (exception vendor one-off, commentaire EN documenté).
+- Build : SUCCESS ~34 s, **0 warnings**, RAM ~24.9%, Flash ~64.6%. Patch GxEPD2 intact (`buffer()` présent).
 
 ---
 
@@ -169,7 +231,7 @@ uint32_t bufferSize() { return sizeof(_buffer); }
 - `lib/SmallRTC/` : copie vendored de GuruSR/SmallRTC v2.4.3, **patchée localement** (mois 1–12 au lieu de 0–11). `SmallRTC.cpp.bak` = original non patché, ne pas compiler/éditer.
 - `Bugs.log` : historique en français, ne pas traduire.
 - Fichiers untracked laissés tel quel : `.clangd`, `.pi-lens.json`, `compile_commands.json`.
-- `SESSION_NOTES.md` / `SESSION_STATE.md` : gitignored, working notes (ce fichier).
+- `SESSION_STATE.md` : **tracké** (committé, ex. `34df8e9`) — PAS gitignoré (contrairement à ce qui était écrit avant). Working notes en français.
 
 ---
 
