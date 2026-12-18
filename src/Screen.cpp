@@ -39,8 +39,9 @@ bool Screen::_fastWaveWatchface = false;
 
 Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const ScreenInfo &screenInfo, ArduinoNvs *nvs) :
         _display(display), _screenInfo(screenInfo), _nvs(nvs) {
-    // Apply the retained inversion state (RTC memory survives deep sleep).
-    _display->epd2.invertOutput = _inverted;
+    // Negative mode is applied at the framebuffer level (see update()), not as
+    // a controller-side bit flip, so invertOutput stays off and the FastWave
+    // differential works under inversion. The retained state lives in _inverted.
 
     _faces.emplace_back(std::make_unique<DefaultFace>(display));
     _faces.emplace_back(std::make_unique<UwUFace>(display));
@@ -56,8 +57,9 @@ Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const S
 
 
 void Screen::update(bool partial) {
-    // Apply the negative-mode flag before anything reaches the controller.
-    _display->epd2.invertOutput = _inverted;
+    // Negative mode is done at the framebuffer level (invert the buffer after
+    // the face draws), not as a controller bit flip, so invertOutput stays off.
+    _display->epd2.invertOutput = false;
     // Log the retained state once per boot (Serial is up by now; a plain static
     // resets on each deep-sleep reboot, so this fires exactly once per wake).
     static bool loggedState = false;
@@ -91,6 +93,17 @@ void Screen::update(bool partial) {
         _display->drawBitmap(2, 6, resources::FAST_IMAGE,
                              FAST_IMAGE_WIDTH, FAST_IMAGE_HEIGHT,
                              GxEPD_WHITE);
+    }
+
+    // Negative mode at the content level: invert the framebuffer after the face
+    // drew. The controller receives the inverted image in normal encoding
+    // (bit 1 = white, bit 0 = black), so no controller-side bit flip is needed
+    // and the FastWave differential classifies and drives correctly under
+    // inversion (the RAM LUT stays in normal polarity).
+    if (_inverted) {
+        uint8_t *b = _display->buffer();
+        const uint32_t n = _display->bufferSize();
+        for (uint32_t i = 0; i < n; i++) b[i] = uint8_t(~b[i]);
     }
 
     _display->display(partial);

@@ -311,13 +311,7 @@ void WatchyDisplay::refresh(bool partial_update_mode)
 {
   if (partial_update_mode)
   {
-    // The fast differential is tuned for the normal polarity: its RAM LUT and
-    // shadow classification assume black=bit0/white=bit1. Under invertOutput the
-    // frame is stored inverted, so the LUT drives the wrong transitions and
-    // pixels are left mid-driven (ghosting that accumulates over successive
-    // partials). Inverted mode therefore falls back to the OTP path, which
-    // handles inversion correctly (full refresh re-initialises the polarity).
-    if (fastDiffEnabled && fastWaveformArmed && !invertOutput)
+    if (fastDiffEnabled && fastWaveformArmed)
     {
       _fastDifferential();
       return;
