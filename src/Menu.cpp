@@ -317,8 +317,8 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
         }
     });
     _pages.push_back({ // page 1 - Watchy
-        { aboutOption, uptimeOption, ntpOption, wifiSetupOption, settingsSetupOption, rebootOption,
-          themeOption, fastWaveToggleOption }
+        { aboutOption, uptimeOption, ntpOption, wifiSetupOption, settingsSetupOption,
+          themeOption, fastWaveToggleOption, rebootOption }
     });
     _pages.push_back({ // page 2 - Alarm
         { alarmSetOption, alarmClearOption }
