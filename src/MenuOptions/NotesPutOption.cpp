@@ -39,6 +39,7 @@ static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
 <html lang='fr'>
 <head>
+<meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
 <style>
  body{font-family:sans-serif;text-align:center;padding:24px;background:#f4f4f9;}
@@ -159,7 +160,7 @@ void NotesPutOption::runConfigPortal() {
     WebServer server(80);
 
     server.on("/", HTTP_GET, [&server]() {
-        server.send(200, "text/html", pageWithLogo(HTML_PAGE_A, HTML_PAGE_B));
+        server.send(200, "text/html; charset=utf-8", pageWithLogo(HTML_PAGE_A, HTML_PAGE_B));
     });
 
     // POST only: the text must not go through the URL
