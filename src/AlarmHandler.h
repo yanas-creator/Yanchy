@@ -28,7 +28,8 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 class AlarmHandler {
 public:
-    // Medication reminder slots (RemindMedic). Fixed times: M=08:00, N=12:00, E=18:00.
+    // Medication reminder slots (RemindMedic). Times are user-configurable per
+    // slot (M/N/E) via the RemindMedic menu option; stored in NVS "medicSlots".
     enum MedicSlot : uint8_t { MEDIC_NONE = 0, MEDIC_MORNING = 1, MEDIC_NOON = 2, MEDIC_EVENING = 3 };
 
     struct Alarm {
@@ -49,7 +50,7 @@ public:
     // Add a system deadline (used by CronScheduler).
     void addSystemAlarm(uint8_t hour, uint8_t minute);
 
-    // Load the enabled medication reminders (NVS "medication" bitmask) into _alarms.
+    // Load the enabled medication reminders (NVS "medicSlots" blob) into _alarms.
     void loadMedicAlarms();
 
 private:

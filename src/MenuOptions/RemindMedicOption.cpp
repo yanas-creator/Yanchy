@@ -19,9 +19,10 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "RemindMedicOption.h"
+#include <string>
 
-// Static cursor lives in RTC memory (see header). Cold-boot default: Morning.
-uint8_t RemindMedicOption::_cursor = 0;
+// Field cursor lives in RTC memory (see header). Cold-boot default: Morning ON/OFF.
+uint8_t RemindMedicOption::_pos = 0;
 
 RemindMedicOption::RemindMedicOption(ArduinoNvs *nvs) : _nvs(nvs) {}
 
@@ -30,53 +31,139 @@ std::string RemindMedicOption::getTitle() {
 }
 
 std::string RemindMedicOption::getDescription(const StackPage &stackPage) {
-    const uint8_t mask = loadMask();
+    MedicSlotConfig slots[MEDIC_SLOT_COUNT];
+    loadMedicSlots(_nvs, slots);
+
+    if (!stackPage.selected) {
+        // Summary: one character per slot, its letter when enabled, '.' when off.
+        static const char letters[3] = {'M', 'N', 'E'};
+        std::string result;
+        for (uint8_t i = 0; i < MEDIC_SLOT_COUNT; ++i) {
+            if (i > 0) {
+                result += ' ';
+            }
+            result += slots[i].enabled ? letters[i] : '.';
+        }
+        return result;
+    }
+
+    // Editing: current slot letter, then ON/OFF and HH:MM with the active field
+    // wrapped in angle brackets (mirrors AlarmSetOption's cursor marker).
     static const char letters[3] = {'M', 'N', 'E'};
+    const uint8_t slot = _pos / 3;
+    const uint8_t field = _pos % 3; // 0 = ON/OFF, 1 = hour, 2 = minute
+
+    const std::string onoff = slots[slot].enabled ? "ON" : "OFF";
+    std::string hour = std::to_string(slots[slot].hour);
+    if (hour.size() < 2) {
+        hour = "0" + hour;
+    }
+    std::string minute = std::to_string(slots[slot].minute);
+    if (minute.size() < 2) {
+        minute = "0" + minute;
+    }
 
     std::string result;
-    for (uint8_t i = 0; i < 3; ++i) {
-        if (i > 0) {
-            result += ' ';
-        }
-        const bool on = (mask & (1u << i)) != 0;
-        const char c = on ? letters[i] : '.';
-        if (stackPage.selected && i == _cursor) {
+    result += letters[slot];
+    result += ' ';
+    if (field == 0) {
+        result += '<';
+        result += onoff;
+        result += '>';
+    } else {
+        result += onoff;
+        result += ' ';
+        if (field == 1) {
             result += '<';
-            result += c;
+            result += hour;
             result += '>';
         } else {
-            result += c;
+            result += hour;
+            result += ':';
+            result += '<';
+            result += minute;
+            result += '>';
         }
     }
     return result;
 }
 
+std::string RemindMedicOption::getDescriptionLine2(const StackPage &stackPage) {
+    if (!stackPage.selected) {
+        return "";
+    }
+    // Compact reference: the three configured times (or "off" when disabled).
+    MedicSlotConfig slots[MEDIC_SLOT_COUNT];
+    loadMedicSlots(_nvs, slots);
+    static const char letters[3] = {'M', 'N', 'E'};
+
+    std::string result;
+    for (uint8_t i = 0; i < MEDIC_SLOT_COUNT; ++i) {
+        if (i > 0) {
+            result += ' ';
+        }
+        result += letters[i];
+        result += ':';
+        if (!slots[i].enabled) {
+            result += "off";
+            continue;
+        }
+        std::string hour = std::to_string(slots[i].hour);
+        if (hour.size() < 2) {
+            hour = "0" + hour;
+        }
+        std::string minute = std::to_string(slots[i].minute);
+        if (minute.size() < 2) {
+            minute = "0" + minute;
+        }
+        result += hour;
+        result += ':';
+        result += minute;
+    }
+    return result;
+}
+
 void RemindMedicOption::onNextButtonPressed() {
-    _cursor = (_cursor + 1) % 3;
+    MedicSlotConfig slots[MEDIC_SLOT_COUNT];
+    loadMedicSlots(_nvs, slots);
+
+    const uint8_t slot = _pos / 3;
+    const uint8_t field = _pos % 3;
+    if (field == 0) {
+        slots[slot].enabled = !slots[slot].enabled;
+    } else if (field == 1) {
+        slots[slot].hour = static_cast<uint8_t>((slots[slot].hour + 1) % 24);
+    } else {
+        slots[slot].minute = static_cast<uint8_t>((slots[slot].minute + 1) % 60);
+    }
+    saveMedicSlots(_nvs, slots);
 }
 
 void RemindMedicOption::onPrevButtonPressed() {
-    _cursor = (_cursor + 2) % 3;
+    MedicSlotConfig slots[MEDIC_SLOT_COUNT];
+    loadMedicSlots(_nvs, slots);
+
+    const uint8_t slot = _pos / 3;
+    const uint8_t field = _pos % 3;
+    if (field == 0) {
+        slots[slot].enabled = !slots[slot].enabled;
+    } else if (field == 1) {
+        slots[slot].hour = static_cast<uint8_t>((slots[slot].hour + 23) % 24);
+    } else {
+        slots[slot].minute = static_cast<uint8_t>((slots[slot].minute + 59) % 60);
+    }
+    saveMedicSlots(_nvs, slots);
 }
 
 bool RemindMedicOption::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
-        // First SELECT enters edit mode without toggling a slot yet.
+        // First SELECT enters edit mode at the first field (Morning ON/OFF).
+        _pos = 0;
         return true;
     }
-    // Toggle the slot under the cursor and persist the new bitmask.
-    uint8_t mask = loadMask();
-    mask ^= static_cast<uint8_t>(1u << _cursor);
-    saveMask(mask);
-    return true; // stay in edit mode
+    // Cycle the field cursor through the nine fields, staying in edit mode.
+    _pos = static_cast<uint8_t>((_pos + 1) % (MEDIC_SLOT_COUNT * 3));
+    return true;
 }
 
 void RemindMedicOption::onBackButtonPressed() {}
-
-uint8_t RemindMedicOption::loadMask() const {
-    return static_cast<uint8_t>(_nvs->getInt("medication", 0));
-}
-
-void RemindMedicOption::saveMask(uint8_t mask) const {
-    _nvs->setInt("medication", mask);
-}

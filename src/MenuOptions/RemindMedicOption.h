@@ -23,12 +23,18 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 #include "AbstractOption.h"
 #include "ArduinoNvs.h"
+#include "MedicConfig.h"
 
-// Medication reminder (RemindMedic). Pick any combination of Morning / Noon /
-// Evening (fixed times 08:00 / 12:00 / 18:00). The selection is stored as a
-// bitmask in NVS ("medication": bit0=M, bit1=N, bit2=E) and read by
-// AlarmHandler::loadMedicAlarms() to register the wake-up alarms. In edit mode
-// Next/Prev move the cursor over M/N/E and Select toggles the current slot.
+// Medication reminder (RemindMedic). Three slots (Morning / Noon / Evening),
+// each with an on/off flag and a user-set wake time (hour:minute). Stored as the
+// NVS blob "medicSlots" (see MedicConfig.h) and read by
+// AlarmHandler::loadMedicAlarms() to register the wake-up alarms.
+//
+// Edit flow (flat editor, mirrors AlarmSetOption and fits the menu button model
+// where BACK always leaves edit mode): nine fields in a row, M/N/E x
+// [ON/OFF, hour, minute]. The first SELECT enters edit mode, further SELECT
+// cycles the field cursor, NEXT/PREV adjust the current field, BACK exits.
+// The cursor lives in RTC memory so it survives deep sleep between presses.
 class RemindMedicOption : public AbstractOption {
 public:
     explicit RemindMedicOption(ArduinoNvs *nvs);
@@ -36,6 +42,10 @@ public:
     std::string getTitle() override;
 
     std::string getDescription(const StackPage &stackPage) override;
+
+    // Optional second description line: the full configured times of the three
+    // slots, shown in the menu box under the main description.
+    std::string getDescriptionLine2(const StackPage &stackPage) override;
 
     void onNextButtonPressed() override;
 
@@ -46,14 +56,12 @@ public:
     void onBackButtonPressed() override;
 
 private:
-    uint8_t loadMask() const;
-    void saveMask(uint8_t mask) const;
-
     ArduinoNvs *_nvs;
-    // Cursor over the three slots (0=M, 1=N, 2=E). Kept in RTC memory (like the
-    // menu page stack) so it survives deep sleep between button presses while
-    // the user is editing.
-    RTC_DATA_ATTR static uint8_t _cursor;
+
+    // Field cursor (0..8): slot = _pos / 3, field = _pos % 3 with
+    // 0 = ON/OFF, 1 = hour, 2 = minute. Kept in RTC memory (like the menu page
+    // stack) so it survives deep sleep between button presses while editing.
+    RTC_DATA_ATTR static uint8_t _pos;
 };
 
 #endif //YANCHY_REMINDMEDICOPTION_H

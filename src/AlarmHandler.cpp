@@ -22,6 +22,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "Private/AlarmHandlerPrivate.h"
 #endif
 #include <stdexcept>
+#include "MedicConfig.h"
 #include "defines_private.h"
 #include "defines.h"
 #include "SettingsHelper.h"
@@ -164,18 +165,16 @@ void AlarmHandler::loadUserAlarm() {
 void AlarmHandler::loadMedicAlarms() {
     if (_medicAlarmsLoaded) return;
 
-    // NVS "medication" is a bitmask: bit0 = Morning (08:00), bit1 = Noon (12:00),
-    // bit2 = Evening (18:00). Only the enabled slots are registered as alarms.
-    const uint8_t mask = static_cast<uint8_t>(_nvs->getInt("medication", 0));
-    const struct { uint8_t hour; uint8_t slot; } slots[] = {
-        {8,  MEDIC_MORNING},
-        {12, MEDIC_NOON},
-        {18, MEDIC_EVENING},
-    };
-    for (int i = 0; i < 3; ++i) {
-        if (mask & (1u << i)) {
-            _alarms[alarmTimeToIndex(slots[i].hour)] = {slots[i].hour, 0, false, slots[i].slot};
-            ESP_LOGI("AlarmHandler", "Medication alarm: slot %u at %02u:00", slots[i].slot, slots[i].hour);
+    // NVS "medicSlots" blob: per slot [enabled, hour, minute]. Only the enabled
+    // slots are registered as alarms, at their configured time.
+    MedicSlotConfig slots[MEDIC_SLOT_COUNT];
+    loadMedicSlots(_nvs, slots);
+    for (uint8_t i = 0; i < MEDIC_SLOT_COUNT; ++i) {
+        if (slots[i].enabled) {
+            _alarms[alarmTimeToIndex(slots[i].hour, slots[i].minute)] =
+                {slots[i].hour, slots[i].minute, false, static_cast<uint8_t>(MEDIC_MORNING + i)};
+            ESP_LOGI("AlarmHandler", "Medication alarm: slot %u at %02u:%02u",
+                     MEDIC_MORNING + i, slots[i].hour, slots[i].minute);
         }
     }
     _medicAlarmsLoaded = true;
