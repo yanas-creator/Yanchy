@@ -104,6 +104,10 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "MenuOptions/VaultViewOption.h"
 #include "MenuOptions/VaultPutOption.h"
 #endif
+#if YANCHY_FEATURE_NOTES
+#include "MenuOptions/NotesViewOption.h"
+#include "MenuOptions/NotesPutOption.h"
+#endif
 #if YANCHY_FEATURE_LEVEL
 #include "MenuOptions/BubbleLevelOption.h"
 #endif
@@ -179,6 +183,10 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #if YANCHY_FEATURE_VAULT
     MenuEntry* vaultSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Vault...", "View / set text",
             [this]{ changePage(7); return false; }); });
+#endif
+#if YANCHY_FEATURE_NOTES
+    MenuEntry* notesSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Notes...", "View / set notes",
+            [this]{ changePage(8); return false; }); });
 #endif
 #if YANY_GAME
     MenuEntry* gamesSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Games...", "Have some fun",
@@ -262,6 +270,10 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
     MenuEntry* vaultViewOption = add([nvs]{ return std::make_unique<VaultViewOption>(nvs); });
     MenuEntry* vaultPutOption = add([nvs]{ return std::make_unique<VaultPutOption>(nvs); });
 #endif
+#if YANCHY_FEATURE_NOTES
+    MenuEntry* notesViewOption = add([nvs]{ return std::make_unique<NotesViewOption>(nvs); });
+    MenuEntry* notesPutOption = add([nvs]{ return std::make_unique<NotesPutOption>(nvs); });
+#endif
     MenuEntry* wifiSetupOption = add([]{ return std::make_unique<WiFiSetupOption>(); });
     MenuEntry* settingsSetupOption = add([]{ return std::make_unique<SettingsSetupOption>(); });
 #if YANCHY_FEATURE_LEVEL
@@ -287,6 +299,9 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #endif
 #if YANCHY_FEATURE_VAULT
           vaultSubmenu,
+#endif
+#if YANCHY_FEATURE_NOTES
+          notesSubmenu,
 #endif
 #if YANY_GAME
           gamesSubmenu,
@@ -386,6 +401,11 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #if YANCHY_FEATURE_VAULT
     _pages.push_back({ // page 7 - Vault
         { vaultViewOption, vaultPutOption }
+    });
+#endif
+#if YANCHY_FEATURE_NOTES
+    _pages.push_back({ // page 8 - Notes
+        { notesViewOption, notesPutOption }
     });
 #endif
 }
