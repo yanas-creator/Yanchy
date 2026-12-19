@@ -60,10 +60,13 @@ void MoonOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool
     int16_t iconX = x + 15;
     int16_t iconY = y + (72 - 32) / 2; // Vertically centered in the 72px height
 
-    // Background circle for the moon icon
-    display->fillCircle(iconX + 16, iconY + 16, 18, fg);
-    // 32x32 moon icon
-    display->drawBitmap(iconX, iconY, icon, 32, 32, bg);
+    // Moon icon: fixed colors so the lit part looks identical in light and dark
+    // mode (the old fg/bg pairing inverted it in dark mode). Disk = black, lit
+    // part = white. A ring in the text colour (fg) frames the disk so the icon
+    // stays legible on both the light and dark menu box.
+    display->fillCircle(iconX + 16, iconY + 16, 18, GxEPD_BLACK);
+    display->drawBitmap(iconX, iconY, icon, 32, 32, GxEPD_WHITE);
+    display->drawCircle(iconX + 16, iconY + 16, 18, fg);
 
     // Moon phase text neatly positioned to the right of the icon
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
