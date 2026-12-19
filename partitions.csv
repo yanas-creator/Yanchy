@@ -1,0 +1,9 @@
+# Name,   Type, SubType, Offset,   Size,      Flags
+# Custom 4 MB layout: nvs enlarged to 128 KB so Vault/Notes blobs (up to ~15 KB)
+# fit even when the partition is fragmented. spiffs is not used by the firmware,
+# so it is shrunk to compensate. Derived from huge_app.csv.
+nvs,      data, nvs,      0x9000,   0x20000,
+otadata,  data, ota,      0x29000,  0x2000,
+app0,     app,  ota_0,    0x30000,  0x300000,
+spiffs,   data, spiffs,   0x330000, 0xC0000,
+coredump, data, coredump, 0x3F0000, 0x10000,
