@@ -100,20 +100,27 @@ void Screen::update(bool partial) {
     // Alarm window: shown while the user alarm is ringing (AlarmHandler::handle
     // sets alarmRinging when the current minute matches a user alarm and the
     // vibration motor fires). Rounded box with a 1 px inset frame (menu style),
-    // sized to the bell image + 10 px padding around it, centred on screen.
+    // sized to the bell image + 10 px padding around it, centred on screen. The
+    // bell frame is picked from alarmBellFrame, which the alarm animation loop
+    // (Yanchy::runAlarmLoop) alternates left/right while any button is still up;
+    // each update() pushes one partial refresh (FastWave differential).
     if (_screenInfo.alarmRinging) {
         constexpr uint16_t pad = 10;
-        constexpr uint16_t bw = BELL_RING_IMAGE_WIDTH + 2 * pad;   // 144
-        constexpr uint16_t bh = BELL_RING_IMAGE_HEIGHT + 2 * pad;  // 144
-        const int16_t bx = static_cast<int16_t>((WatchyDisplay::WIDTH - bw) / 2);  // 28
-        const int16_t by = static_cast<int16_t>((WatchyDisplay::HEIGHT - bh) / 2); // 28
+        constexpr uint16_t bellW = BELL_RING_LEFT_IMAGE_WIDTH;
+        constexpr uint16_t bellH = BELL_RING_LEFT_IMAGE_HEIGHT;
+        constexpr uint16_t bw = bellW + 2 * pad;
+        constexpr uint16_t bh = bellH + 2 * pad;
+        const int16_t bx = static_cast<int16_t>((WatchyDisplay::WIDTH - bw) / 2);
+        const int16_t by = static_cast<int16_t>((WatchyDisplay::HEIGHT - bh) / 2);
         // 1 px frame: outer rounded box in themeFg, inner box inset by 1 px in themeBg.
+        // The inner fill also clears the previous bell frame.
         _display->fillRoundRect(bx, by, bw, bh, 5, themeFg());
         _display->fillRoundRect(bx + 1, by + 1, bw - 2, bh - 2, 4, themeBg());
-        // Bell icon centred in the padding box (drawn in themeFg on the themeBg interior).
-        _display->drawBitmap(static_cast<int16_t>(bx + pad), static_cast<int16_t>(by + pad),
-                             resources::BELL_RING_IMAGE, BELL_RING_IMAGE_WIDTH,
-                             BELL_RING_IMAGE_HEIGHT, themeFg());
+        // Current ring frame (alternated by the animation loop).
+        const unsigned char *bell = (_screenInfo.alarmBellFrame % 2 == 0)
+            ? resources::BELL_RING_RIGHT_IMAGE
+            : resources::BELL_RING_LEFT_IMAGE;
+        _display->drawBitmap(bx + pad, by + pad, bell, bellW, bellH, themeFg());
     }
 
     // The theme is applied per-render (themeBg()/themeFg()), so no framebuffer

@@ -234,6 +234,13 @@ void Yanchy::setup() {
     // 30-68 mA @ 240 MHz vs 20-31 mA @ 80 MHz, WiFi/BT off). The frequency
     // is lowered only when a loop actually runs, and restored right after.
     bool ranAwakeLoop = false;
+    // Alarm ringing: stay awake animating the bell until any button is pressed.
+    // An RTC (EXT0) wake never has a game/level/vault active, so this is
+    // mutually exclusive with the loops below.
+    if (_screenInfo.alarmRinging) {
+        ranAwakeLoop = true;
+        runAlarmLoop();
+    }
 #if YANCHY_FEATURE_GAME_PONG
     if (PongOption::isActive()) {
         setCpuFrequencyMhz(80);
@@ -1120,6 +1127,51 @@ void Yanchy::runMenuScrollLoop() {
     }
 
     ESP_LOGE("Yanchy", "Menu scroll loop end -> deep sleep");
+}
+
+// Alarm ringing: stay awake and animate the bell (left/right frames) until any
+// button is pressed. Each step alternates alarmBellFrame and pushes one partial
+// refresh (FastWave differential), so the bell visibly rings. On any button press
+// the vibration motor is stopped (mirroring the boot path) and the loop returns;
+// the caller then goes back to deep sleep as usual.
+void Yanchy::runAlarmLoop() {
+    _display.epd2.fastDiagEnabled = false;
+
+    pinMode(RIGHT_BTN_PIN, INPUT);
+    pinMode(LEFT_BTN_PIN, INPUT);
+    pinMode(SELECT_BTN_PIN, INPUT);
+    pinMode(BACK_BTN_PIN, INPUT);
+
+    // Ignore any button still held from before the wake: the RTC alarm wake is
+    // not a button press, so a held button must not instantly dismiss the alarm.
+    const uint32_t releaseStartMs = millis();
+    while ((digitalRead(RIGHT_BTN_PIN) == HIGH || digitalRead(LEFT_BTN_PIN) == HIGH ||
+            digitalRead(SELECT_BTN_PIN) == HIGH || digitalRead(BACK_BTN_PIN) == HIGH) &&
+           (millis() - releaseStartMs) < 1500) {
+        delay(10);
+    }
+
+    ESP_LOGI(TAG, "Alarm animation loop start (animate until a button is pressed)");
+
+    while (_screenInfo.alarmRinging) {
+        const bool anyButton = digitalRead(RIGHT_BTN_PIN) == HIGH ||
+                               digitalRead(LEFT_BTN_PIN) == HIGH ||
+                               digitalRead(SELECT_BTN_PIN) == HIGH ||
+                               digitalRead(BACK_BTN_PIN) == HIGH;
+        if (anyButton) {
+            // Stop the vibration motor (same as the boot path) and dismiss.
+            digitalWrite(VIB_MOTOR_PIN, LOW);
+            gpio_hold_dis((gpio_num_t)VIB_MOTOR_PIN);
+            _screenInfo.alarmRinging = false;
+            break;
+        }
+        // Alternate the bell frame and refresh; the partial refresh paces the loop.
+        _screenInfo.alarmBellFrame++;
+        _screen.update(true);
+        delay(150);
+    }
+
+    ESP_LOGI(TAG, "Alarm animation loop end -> deep sleep");
 }
 
 void Yanchy::deepSleep() {

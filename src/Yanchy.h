@@ -94,6 +94,9 @@ private:
     // held and scrolls the option list with progressive acceleration.
     bool isNavHeld();
     void runMenuScrollLoop();
+    // Alarm ringing: stay awake animating the bell (left/right frames) until any
+    // button is pressed, then stop the vibration motor and go back to sleep.
+    void runAlarmLoop();
 
     void updateData();
     void updateStepHistory();
