@@ -99,25 +99,21 @@ void Screen::update(bool partial) {
 
     // Alarm window: shown while the user alarm is ringing (AlarmHandler::handle
     // sets alarmRinging when the current minute matches a user alarm and the
-    // vibration motor fires). Same rounded box as the menu options (194x72,
-    // radius 5) with a 1 px inset frame, centred on screen, "ALARM" centred inside.
+    // vibration motor fires). Rounded box with a 1 px inset frame (menu style),
+    // sized to the bell image + 10 px padding around it, centred on screen.
     if (_screenInfo.alarmRinging) {
-        constexpr uint16_t bw = 194;
-        constexpr uint16_t bh = 72;
-        const int16_t bx = static_cast<int16_t>((WatchyDisplay::WIDTH - bw) / 2);   // 3
-        const int16_t by = static_cast<int16_t>((WatchyDisplay::HEIGHT - bh) / 2);  // 64
+        constexpr uint16_t pad = 10;
+        constexpr uint16_t bw = BELL_RING_IMAGE_WIDTH + 2 * pad;   // 144
+        constexpr uint16_t bh = BELL_RING_IMAGE_HEIGHT + 2 * pad;  // 144
+        const int16_t bx = static_cast<int16_t>((WatchyDisplay::WIDTH - bw) / 2);  // 28
+        const int16_t by = static_cast<int16_t>((WatchyDisplay::HEIGHT - bh) / 2); // 28
         // 1 px frame: outer rounded box in themeFg, inner box inset by 1 px in themeBg.
         _display->fillRoundRect(bx, by, bw, bh, 5, themeFg());
         _display->fillRoundRect(bx + 1, by + 1, bw - 2, bh - 2, 4, themeBg());
-        _display->setTextColor(themeFg());
-        _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
-        const char *msg = "ALARM";
-        int16_t x1, y1;
-        uint16_t tw, th;
-        _display->getTextBounds(msg, 0, 0, &x1, &y1, &tw, &th);
-        _display->setCursor(static_cast<int16_t>(bx + (bw - tw) / 2),
-                            static_cast<int16_t>(by + (bh - th) / 2));
-        _display->print(msg);
+        // Bell icon centred in the padding box (drawn in themeFg on the themeBg interior).
+        _display->drawBitmap(static_cast<int16_t>(bx + pad), static_cast<int16_t>(by + pad),
+                             resources::BELL_RING_IMAGE, BELL_RING_IMAGE_WIDTH,
+                             BELL_RING_IMAGE_HEIGHT, themeFg());
     }
 
     // The theme is applied per-render (themeBg()/themeFg()), so no framebuffer
