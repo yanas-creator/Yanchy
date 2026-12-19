@@ -1171,6 +1171,11 @@ void Yanchy::runAlarmLoop() {
         delay(150);
     }
 
+    // Any button press dismissed the alarm (alarmRinging=false): one full refresh
+    // redraws the watchface and erases the alarm window cleanly (no ghosting on
+    // the large centred overlay).
+    _screen.update(false);
+
     ESP_LOGI(TAG, "Alarm animation loop end -> deep sleep");
 }
 
