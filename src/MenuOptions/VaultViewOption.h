@@ -53,7 +53,7 @@ private:
     void pressKey(char key);
     static void wrapText(Adafruit_GFX *display, const std::string &text,
                          int16_t maxW, std::vector<std::string> &lines);
-    static std::string foldToAscii(const char *utf8);
+    static std::string foldToLatin1(const char *utf8);
 
     ArduinoNvs *_nvs;
 

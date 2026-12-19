@@ -80,16 +80,11 @@ void NotesViewOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y,
     drawNotes(display);
 }
 
-// The font only has ASCII: replace common accented characters (UTF-8) with their
-// unaccented equivalents. The text stored in NVS stays intact.
-std::string NotesViewOption::foldToAscii(const char *s) {
-    // U+00C0..U+00FF (lead byte 0xC3, second byte 0x80..0xBF)
-    static const char *LATIN1[64] = {
-        "A","A","A","A","A","A","AE","C","E","E","E","E","I","I","I","I",
-        "D","N","O","O","O","O","O","x","O","U","U","U","U","Y","Th","ss",
-        "a","a","a","a","a","a","ae","c","e","e","e","e","i","i","i","i",
-        "d","n","o","o","o","o","o","/","o","u","u","u","u","y","th","y"
-    };
+// The Notes / Vault fonts cover Latin-1 (0x20-0xFF): map UTF-8 accented
+// characters to their single Latin-1 byte so they render with the real glyph.
+// Characters outside Latin-1 (œ, curly quotes, €…) fall back to ASCII.
+// The text stored in NVS stays intact (UTF-8).
+std::string NotesViewOption::foldToLatin1(const char *s) {
     std::string out;
     out.reserve(strlen(s));
     const uint8_t *p = reinterpret_cast<const uint8_t *>(s);
@@ -98,13 +93,18 @@ std::string NotesViewOption::foldToAscii(const char *s) {
         if (c < 0x80) {
             out += (char)c;
             p++;
-        } else if (c == 0xC3 && p[1] >= 0x80 && p[1] <= 0xBF) {
-            out += LATIN1[p[1] - 0x80];
+        } else if (c == 0xC2 && p[1] >= 0x80 && p[1] <= 0xBF) {
+            // U+0080..U+00BF -> Latin-1 byte == code point
+            out += (char)p[1];
             p += 2;
-        } else if (c == 0xC5 && (p[1] == 0x93 || p[1] == 0x92)) {      // œ Œ
+        } else if (c == 0xC3 && p[1] >= 0x80 && p[1] <= 0xBF) {
+            // U+00C0..U+00FF (French accents) -> Latin-1 byte = code point
+            out += (char)(p[1] + 0x40);
+            p += 2;
+        } else if (c == 0xC5 && (p[1] == 0x93 || p[1] == 0x92)) {      // œ Œ (not in Latin-1)
             out += (p[1] == 0x93) ? "oe" : "OE";
             p += 2;
-        } else if (c == 0xE2 && p[1] == 0x80 && p[2]) {                // punctuation
+        } else if (c == 0xE2 && p[1] == 0x80 && p[2]) {                // punctuation (not in Latin-1)
             switch (p[2]) {
                 case 0x98: case 0x99: out += '\''; break;               // ' '
                 case 0x9C: case 0x9D: out += '"';  break;               // " "
@@ -113,7 +113,7 @@ std::string NotesViewOption::foldToAscii(const char *s) {
                 default: break;
             }
             p += 3;
-        } else if (c == 0xE2 && p[1] == 0x82 && p[2] == 0xAC) {        // €
+        } else if (c == 0xE2 && p[1] == 0x82 && p[2] == 0xAC) {        // € (not in Latin-1)
             out += "EUR";
             p += 3;
         } else {
@@ -260,7 +260,7 @@ void NotesViewOption::drawNotes(Adafruit_GFX *display) {
         return;
     }
 
-    std::string text = foldToAscii(raw.c_str());
+    std::string text = foldToLatin1(raw.c_str());
     std::vector<MdRow> rows;
     std::string sourceLine;
     MdRow row;
