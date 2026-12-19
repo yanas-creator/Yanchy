@@ -134,7 +134,8 @@ void RemindMedicOption::onNextButtonPressed() {
     } else if (field == 1) {
         slots[slot].hour = static_cast<uint8_t>((slots[slot].hour + 1) % 24);
     } else {
-        slots[slot].minute = static_cast<uint8_t>((slots[slot].minute + 1) % 60);
+        // Minute steps by 5 (0,5,...,55) so a time like 08:30 takes few presses.
+        slots[slot].minute = static_cast<uint8_t>((slots[slot].minute + 5) % 60);
     }
     saveMedicSlots(_nvs, slots);
 }
@@ -150,7 +151,8 @@ void RemindMedicOption::onPrevButtonPressed() {
     } else if (field == 1) {
         slots[slot].hour = static_cast<uint8_t>((slots[slot].hour + 23) % 24);
     } else {
-        slots[slot].minute = static_cast<uint8_t>((slots[slot].minute + 59) % 60);
+        // Minute steps down by 5 (wraps 0 -> 55).
+        slots[slot].minute = static_cast<uint8_t>((slots[slot].minute + 55) % 60);
     }
     saveMedicSlots(_nvs, slots);
 }
