@@ -32,8 +32,10 @@ static const char *AP_SSID = "Yanchy";
 // minimum to encrypt the link with WPA2 (recommended: the text travels over HTTP).
 static const char *AP_PASSWORD = nullptr;
 static const char *NVS_KEY = "notes";
-// ESP32 NVS string limit: ~4000 bytes. Keep some margin.
-static const size_t MAX_TEXT_BYTES = 2000;
+// ESP32 NVS string limit: 4000 bytes (null included) when a full free page
+// exists. The nvs partition is 20 KB (5 pages), so keep a safe margin below
+// the 4000 ceiling for the null terminator and possible fragmentation.
+static const size_t MAX_TEXT_BYTES = 3900;
 
 static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
@@ -56,7 +58,7 @@ static const char HTML_PAGE_B[] PROGMEM = R"rawliteral(
  <h2>Yanchy's Notes</h2>
  <p class='hint'>Text to keep on your watch (max 2000 bytes). Empty = clear the notes.</p>
  <form action='/set' method='POST'>
-  <textarea name='text' maxlength='2000' autocomplete='off' placeholder='Type or paste your text...'></textarea>
+  <textarea name='text' maxlength='3900' autocomplete='off' placeholder='Type or paste your text...'></textarea>
   <br>
   <input type='submit' value='Save on Yanchy'>
  </form>
