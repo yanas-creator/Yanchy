@@ -359,6 +359,7 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
             // read-to-clear, so re-reading it here would return 0 and lose the press.
             uint64_t wakeupBit = _ext1StatusEarly;
             bool bPartial = true;
+            const bool themeBefore = isDarkTheme();
 
             // Fallback: the RTC EXT1 latch sometimes misses (especially short presses).
             // If status is 0, read the current pin states while the press is still held.
@@ -489,6 +490,9 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
                 }
             }
 
+            // An option may have flipped the theme (e.g. Notes SELECT): force a
+            // clean full refresh so the inversion has no ghosting.
+            if (isDarkTheme() != themeBefore) bPartial = false;
             _screen.update(bPartial);
             break;
         }

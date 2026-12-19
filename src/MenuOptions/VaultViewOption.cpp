@@ -19,12 +19,25 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 */
 #include <Arduino.h>
 #include <GxEPD2_BW.h>
+#include <vector>
 #include "VaultViewOption.h"
 #include "resources.h"
 #include "log.h"
 
 static const char *TAG = "Vault-View";
 static const char *NVS_KEY = "vault";
+
+// Read the stored text. Current storage is a blob (unlike NVS strings capped
+// at ~4000 bytes, a blob holds up to ~15 KB on the 20 KB nvs partition).
+// Older firmware stored a plain NVS string: fall back to it so existing data
+// keeps rendering; the next save migrates the key to a blob.
+static String loadStoredText(ArduinoNvs *nvs, const char *key) {
+    if (nvs->getBlobSize(key) > 0) {
+        std::vector<uint8_t> buf = nvs->getBlob(key);
+        if (!buf.empty()) return String((const char *)buf.data(), buf.size());
+    }
+    return nvs->getString(key);
+}
 
 // Unlock sequence: S = Select, P = Prev, N = Next (only these letters).
 // The longer it is, the better: 4 keys among 3 = only 81 combinations.
@@ -62,7 +75,7 @@ std::string VaultViewOption::getTitle() {
 
 std::string VaultViewOption::getDescription(const StackPage &stackPage) {
     if (_active) return "";
-    String text = _nvs->getString(NVS_KEY);
+    String text = loadStoredText(_nvs, NVS_KEY);
     if (text.isEmpty()) return "Vault is empty";
     return "Show stored text";
 }
@@ -354,7 +367,7 @@ void VaultViewOption::drawVault(Adafruit_GFX *display) {
     display->setTextColor(themeFg());
     display->setTextWrap(false);
 
-    String raw = _nvs->getString(NVS_KEY);
+    String raw = loadStoredText(_nvs, NVS_KEY);
     ESP_LOGI(TAG, "stored len=%d", raw.length());
 
     if (raw.isEmpty()) {

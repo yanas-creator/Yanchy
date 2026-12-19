@@ -32,10 +32,9 @@ static const char *AP_SSID = "Yanchy";
 // minimum to encrypt the link with WPA2 (recommended: the text travels over HTTP).
 static const char *AP_PASSWORD = nullptr;
 static const char *NVS_KEY = "vault";
-// ESP32 NVS string limit: 4000 bytes (null included) when a full free page
-// exists. The nvs partition is 20 KB (5 pages), so keep a safe margin below
-// the 4000 ceiling for the null terminator and possible fragmentation.
-static const size_t MAX_TEXT_BYTES = 3900;
+// NVS blobs: up to ~15 KB on the 20 KB nvs partition (ESP-IDF formula: 97.6%
+// of the partition minus 4000 bytes of overhead). Keep a safe margin below.
+static const size_t MAX_TEXT_BYTES = 15000;
 
 static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
@@ -56,9 +55,9 @@ static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
 
 static const char HTML_PAGE_B[] PROGMEM = R"rawliteral(
  <h2>Yanchy's Vault</h2>
- <p class='hint'>Text to keep on your watch (max 2000 bytes). Empty = clear the vault.</p>
+ <p class='hint'>Text to keep on your watch (max 15000 bytes). Empty = clear the vault.</p>
  <form action='/set' method='POST'>
-  <textarea name='text' maxlength='3900' autocomplete='off' placeholder='Type or paste your text...'></textarea>
+  <textarea name='text' maxlength='15000' autocomplete='off' placeholder='Type or paste your text...'></textarea>
   <br>
   <input type='submit' value='Save on Yanchy'>
  </form>
@@ -183,7 +182,7 @@ void VaultPutOption::runConfigPortal() {
         ESP_LOGI(TAG, "POST /set len=%d", text.length());
 
         if (text.length() > MAX_TEXT_BYTES) {
-            server.send(413, "text/plain", "Text too long (max 2000 bytes)");
+            server.send(413, "text/plain", "Text too long (max 15000 bytes)");
             return;
         }
 
@@ -192,8 +191,8 @@ void VaultPutOption::runConfigPortal() {
             server.send(200, "text/html", pageWithLogo(HTML_OK_A, HTML_OK_CLEARED_B));
             _status = "Cleared ! Back to exit";
         } else {
-            bool ok = _nvs->setString(NVS_KEY, text);
-            ESP_LOGI(TAG, "NVS setString: %s", ok ? "OK" : "FAIL");
+            bool ok = _nvs->setBlob(NVS_KEY, (uint8_t *)text.c_str(), text.length());
+            ESP_LOGI(TAG, "NVS setBlob: %s", ok ? "OK" : "FAIL");
             if (!ok) {
                 server.send(500, "text/plain", "NVS write failed");
                 return;
