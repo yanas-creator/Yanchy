@@ -27,9 +27,10 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "resources.h"
 
 namespace {
+    constexpr int HEADER_H     = 26;  // top banner height (black strip, white text)
     constexpr int COURT_LEFT   = BreakoutOption::COURT_MARGIN;
     constexpr int COURT_RIGHT  = BreakoutOption::SCREEN_W - BreakoutOption::COURT_MARGIN;
-    constexpr int COURT_TOP    = 16;
+    constexpr int COURT_TOP    = HEADER_H + 2;  // court starts below the banner
     constexpr int COURT_BOTTOM = BreakoutOption::SCREEN_H - 3;
 
     constexpr int PADDLE_Y = COURT_BOTTOM - BreakoutOption::PADDLE_H - 1;
@@ -538,20 +539,28 @@ void BreakoutOption::drawGame(Adafruit_GFX *display) {
     GreyStyle styled(static_cast<GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT>*>(display));
     display->fillScreen(themeBg());
 
+    // --- Top banner (fixed black strip, white text) ---
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, GAME_BANNER_BG);
+    display->setTextColor(GAME_BANNER_FG);
+    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
+    display->setCursor(22, 15); // x=22: leave the FastWave badge zone (2..19) clear
+    display->print("BREAKOUT");
+
+    display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
+    snprintf(buf, sizeof(buf), "S:%u L:%u", static_cast<unsigned>(_score),
+             static_cast<unsigned>(_lives));
+    int16_t x1, y1;
+    uint16_t tw, th;
+    display->getTextBounds(buf, 0, 0, &x1, &y1, &tw, &th);
+    display->setCursor(static_cast<int16_t>(SCREEN_W - static_cast<int16_t>(tw) - 6), 14);
+    display->print(buf);
+
+    display->setTextColor(themeFg());
+
     // Border
     display->drawRect(COURT_LEFT - 1, COURT_TOP - 1,
                       COURT_RIGHT - COURT_LEFT + 2,
                       COURT_BOTTOM - COURT_TOP + 2, themeFg());
-
-    // Score / lives
-    display->setTextColor(themeFg());
-    display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
-    snprintf(buf, sizeof(buf), "S:%u", _score);
-    display->setCursor(COURT_LEFT, 12);
-    display->print(buf);
-    snprintf(buf, sizeof(buf), "L:%u", _lives);
-    display->setCursor(COURT_RIGHT - 28, 12);
-    display->print(buf);
 
     // Bricks
     for (int r = 0; r < BRICK_ROWS; r++) {
@@ -593,16 +602,21 @@ void BreakoutOption::drawGame(Adafruit_GFX *display) {
                    static_cast<PowerUp>(_pickupType[p]));
     }
 
-    // Active power-up indicator (top centre): W = wide, F = fire
+    // Active power-up indicator (banner centre): W = wide, F = fire
     if (_wideUntil > 0 || _fireUntil > 0) {
+        display->setTextColor(GAME_BANNER_FG);
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
         char pu[8];
         int n = 0;
         if (_wideUntil > 0) pu[n++] = 'W';
         if (_fireUntil > 0) { if (n) pu[n++] = '+'; pu[n++] = 'F'; }
         pu[n] = '\0';
-        display->setCursor(SCREEN_W / 2 - 8, 12);
+        int16_t px1, py1;
+        uint16_t pw, ph;
+        display->getTextBounds(pu, 0, 0, &px1, &py1, &pw, &ph);
+        display->setCursor(static_cast<int16_t>(SCREEN_W / 2 - static_cast<int16_t>(pw / 2)), 15);
         display->print(pu);
+        display->setTextColor(themeFg());
     }
 
     if (_waiting && !_over) {

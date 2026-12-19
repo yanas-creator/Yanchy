@@ -32,7 +32,7 @@ namespace {
 
     constexpr int SCREEN_W = 200;
     constexpr int SCREEN_H = 200;
-    constexpr int HEADER_H = 21;
+    constexpr int HEADER_H = 26;
     constexpr int SLOTS    = AwaleOption::SLOTS;      // 14
     constexpr int PITS     = AwaleOption::PITS_PER_SIDE; // 6
 

@@ -36,7 +36,7 @@ constexpr int BIRD_FLAP_SPEED = -5;
 constexpr int PIPE_SPEED = 2;
 constexpr uint32_t FLAP_BEAT_MS = 300;   // wing-beat window after a flap press
 constexpr uint32_t FLAP_FRAME_MS = 150;  // one wing position: up or down
-constexpr int HEADER_H = 21; // top banner height (black strip, white text)
+constexpr int HEADER_H = 26; // top banner height (black strip, white text)
 
 // -----------------------------------------------------------------------------
 // Small drawing / utility helpers

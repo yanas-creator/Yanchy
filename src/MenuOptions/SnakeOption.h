@@ -55,9 +55,9 @@ public:
         SCREEN_W = 200,
         SCREEN_H = 200,
         GRID = 16,            // 16x16 cells
-        CELL = 11,            // pixels per cell
-        ORIGIN_X = (SCREEN_W - GRID * CELL) / 2,  // 12
-        ORIGIN_Y = 18,
+        CELL = 10,            // pixels per cell (16x10=160, fits under the 26px banner)
+        ORIGIN_X = (SCREEN_W - GRID * CELL) / 2,  // 20
+        ORIGIN_Y = 27,        // below the 26px top banner
         MAX_LEN = GRID * GRID,  // 256
         STEP_MS = 180,        // base speed
         START_LEN = 3

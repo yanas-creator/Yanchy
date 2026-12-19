@@ -29,14 +29,14 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 namespace {
     constexpr int SCREEN_W = 200;
-    constexpr int HEADER_H = 21;
+    constexpr int HEADER_H = 26;
     constexpr int W = MinesweeperOption::W;
     constexpr int H = MinesweeperOption::H;
     constexpr int CELL = 19;
     constexpr int BOARD_W = CELL * W;                  // 171
     constexpr int BOARD_H = CELL * H;                  // 171
     constexpr int BOARD_X = (SCREEN_W - BOARD_W) / 2;  // 14
-    constexpr int BOARD_Y = 25;
+    constexpr int BOARD_Y = 27;
 
     constexpr const char *NVS_WINS = "ms_wins";
     constexpr const char *NVS_LOSS = "ms_loss";

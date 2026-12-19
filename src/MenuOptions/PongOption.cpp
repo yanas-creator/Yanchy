@@ -26,9 +26,10 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "resources.h"
 
 namespace {
+    constexpr int HEADER_H     = 26;  // top banner height (black strip, white text)
     constexpr int COURT_LEFT   = PongOption::COURT_MARGIN;
     constexpr int COURT_RIGHT  = PongOption::SCREEN_W - PongOption::COURT_MARGIN;
-    constexpr int COURT_TOP    = 18;   // room for the score
+    constexpr int COURT_TOP    = HEADER_H + 2;  // court starts below the banner
     constexpr int COURT_BOTTOM = PongOption::SCREEN_H - 4;
 
     constexpr int PLAYER_Y = COURT_BOTTOM - PongOption::PADDLE_H - 2;
@@ -322,6 +323,24 @@ void PongOption::drawGame(Adafruit_GFX *display) {
 
     display->fillScreen(themeBg());
 
+    // --- Top banner (fixed black strip, white text) ---
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, GAME_BANNER_BG);
+    display->setTextColor(GAME_BANNER_FG);
+    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
+    display->setCursor(22, 15); // x=22: leave the FastWave badge zone (2..19) clear
+    display->print("PONG");
+
+    display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
+    snprintf(buf, sizeof(buf), "%u - %u", static_cast<unsigned>(_scorePlayer),
+             static_cast<unsigned>(_scoreAI));
+    int16_t x1, y1;
+    uint16_t tw, th;
+    display->getTextBounds(buf, 0, 0, &x1, &y1, &tw, &th);
+    display->setCursor(static_cast<int16_t>(SCREEN_W - static_cast<int16_t>(tw) - 6), 14);
+    display->print(buf);
+
+    display->setTextColor(themeFg());
+
     // Court border
     display->drawRect(COURT_LEFT - 1, COURT_TOP - 1,
                       COURT_RIGHT - COURT_LEFT + 2,
@@ -331,14 +350,6 @@ void PongOption::drawGame(Adafruit_GFX *display) {
     for (int y = COURT_TOP + 4; y < COURT_BOTTOM - 4; y += 10) {
         display->drawFastVLine(SCREEN_W / 2, y, 5, themeFg());
     }
-
-    // Score
-    display->setTextColor(themeFg());
-    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
-    snprintf(buf, sizeof(buf), "%u", _scoreAI);
-    printCentered(display, buf, SCREEN_W / 4, 14);
-    snprintf(buf, sizeof(buf), "%u", _scorePlayer);
-    printCentered(display, buf, 3 * SCREEN_W / 4, 14);
 
     // Paddles + ball
     drawPaddle(display, _aiX, AI_Y);

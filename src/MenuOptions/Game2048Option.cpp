@@ -305,7 +305,7 @@ void Game2048Option::drawGame(Adafruit_GFX *display) {
     display->setTextWrap(false);
 
     // --- Top banner (fixed black background, white text) ---
-    display->fillRect(0, 0, SCREEN_W, 21, GAME_BANNER_BG);
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, GAME_BANNER_BG);
     display->setTextColor(GAME_BANNER_FG);
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
     display->setCursor(22, 15); // x=22: leave the FastWave badge zone (2..19) clear

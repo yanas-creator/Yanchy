@@ -29,7 +29,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 namespace {
     constexpr int SCREEN_W = 200;
-    constexpr int HEADER_H = 21;
+    constexpr int HEADER_H = 26;
     constexpr int SIZE     = LightsOutOption::SIZE;
     constexpr int CELL     = 32;
     constexpr int BOARD_W  = CELL * SIZE;              // 160

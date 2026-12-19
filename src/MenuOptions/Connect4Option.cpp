@@ -30,7 +30,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 namespace {
     constexpr int SCREEN_W = 200;
     constexpr int SCREEN_H = 200;
-    constexpr int HEADER_H = 21;
+    constexpr int HEADER_H = 26;
     constexpr int ROWS = Connect4Option::ROWS;
     constexpr int COLS = Connect4Option::COLS;
 

@@ -36,6 +36,7 @@ namespace {
 
     constexpr int DX[4] = { 0, 1, 0, -1 };
     constexpr int DY[4] = { -1, 0, 1, 0 };
+    constexpr int HEADER_H = 26; // top banner height (black strip, white text)
 }
 
 uint8_t  SnakeOption::_body[MAX_LEN] = {0};
@@ -273,12 +274,22 @@ void SnakeOption::drawGame(Adafruit_GFX *display) {
     char buf[24];
     display->fillScreen(themeBg());
 
-    // Score
-    display->setTextColor(themeFg());
+    // --- Top banner (fixed black strip, white text) ---
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, GAME_BANNER_BG);
+    display->setTextColor(GAME_BANNER_FG);
+    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
+    display->setCursor(22, 15); // x=22: leave the FastWave badge zone (2..19) clear
+    display->print("SNAKE");
+
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
-    snprintf(buf, sizeof(buf), "S:%u", _score);
-    display->setCursor(4, 12);
+    snprintf(buf, sizeof(buf), "S:%u", static_cast<unsigned>(_score));
+    int16_t x1, y1;
+    uint16_t tw, th;
+    display->getTextBounds(buf, 0, 0, &x1, &y1, &tw, &th);
+    display->setCursor(static_cast<int16_t>(SCREEN_W - static_cast<int16_t>(tw) - 6), 14);
     display->print(buf);
+
+    display->setTextColor(themeFg());
 
     // Frame
     display->drawRect(ORIGIN_X - 1, ORIGIN_Y - 1,

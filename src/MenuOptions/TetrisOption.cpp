@@ -28,9 +28,10 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 namespace {
     // --- Geometry (200x200 screen) ---
-    constexpr int CELL    = 9;     // 10 columns x 9 px = 90 px, 20 rows x 9 px = 180 px
+    constexpr int HEADER_H = 26;  // top banner height (black strip, white text)
+    constexpr int CELL    = 8;     // 10 columns x 8 px = 80 px, 20 rows x 8 px = 160 px (fits under banner)
     constexpr int GRID_X  = 5;
-    constexpr int GRID_Y  = 9;
+    constexpr int GRID_Y  = 28;    // below the 26px banner
     constexpr int PANEL_X = 108;   // score panel to the right of the grid
 
     // --- Rules ---
@@ -351,8 +352,23 @@ void TetrisOption::drawGame(Adafruit_GFX *display) {
     // Global white background (grid)
     display->fillScreen(themeBg());
 
-    // --- Right panel: black background ---
-    display->fillRect(PANEL_X - 6, 0, 200 - (PANEL_X - 6), 200, themeFg());
+    // --- Top banner (fixed black strip, white text) ---
+    display->fillRect(0, 0, 200, HEADER_H, GAME_BANNER_BG);
+    display->setTextColor(GAME_BANNER_FG);
+    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
+    display->setCursor(22, 15); // x=22: leave the FastWave badge zone (2..19) clear
+    display->print("TETRIS");
+
+    display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
+    snprintf(buf, sizeof(buf), "%lu", static_cast<unsigned long>(_score));
+    int16_t bx1, by1;
+    uint16_t bw, bh;
+    display->getTextBounds(buf, 0, 0, &bx1, &by1, &bw, &bh);
+    display->setCursor(static_cast<int16_t>(200 - static_cast<int16_t>(bw) - 6), 14);
+    display->print(buf);
+
+    // --- Right panel: below the banner ---
+    display->fillRect(PANEL_X - 6, HEADER_H, 200 - (PANEL_X - 6), 200 - HEADER_H, themeFg());
 
     // --- Grid (white background, black border) ---
     display->drawRect(GRID_X - 2, GRID_Y - 2, GRID_W * CELL + 3, GRID_H * CELL + 3, themeFg());
@@ -382,17 +398,12 @@ void TetrisOption::drawGame(Adafruit_GFX *display) {
     display->setTextColor(themeBg());
     display->setTextWrap(false);
 
-    display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
-    display->setCursor(PANEL_X, 22);
-    display->print("TETRIS");
-
     const uint32_t best = (_score > _best) ? _score : _best;
-    const struct { const char *label; uint32_t value; int16_t y; } stats[3] = {
-        {"Score",  _score, 44},
-        {"Line(s)", _lines, 78},
-        {"High Score", best,   112},
+    const struct { const char *label; uint32_t value; int16_t y; } stats[2] = {
+        {"Line(s)", _lines, 40},
+        {"High Score", best,   76},
     };
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 2; i++) {
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
         display->setCursor(PANEL_X, stats[i].y);
         display->print(stats[i].label);
@@ -404,12 +415,12 @@ void TetrisOption::drawGame(Adafruit_GFX *display) {
 
     // --- Next piece (white blocks on black background) ---
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
-    display->setCursor(PANEL_X, 146);
+    display->setCursor(PANEL_X, 120);
     display->print("Next");
     for (int r = 0; r < 4; r++) {
         for (int c = 0; c < 4; c++) {
             if (shapeCell(_next, 0, r, c))
-                drawBlock(display, PANEL_X + c * CELL, 152 + r * CELL, themeBg());
+                drawBlock(display, PANEL_X + c * CELL, 136 + r * CELL, themeBg());
         }
     }
 
