@@ -63,7 +63,7 @@ void AlarmHandler::addSystemAlarm(uint8_t hour, uint8_t minute) {
     ESP_LOGI("AlarmHandler", "Registered system alarm: %02u:%02u", hour, minute);
 }
 
-void AlarmHandler::handle(ScreenInfo const *screenInfo) {
+void AlarmHandler::handle(ScreenInfo *screenInfo) {
 #if PRIVATE == 1
     AlarmHandlerPrivate privateHandler(_smallRTC, _accel);
     privateHandler.handle(screenInfo);
@@ -78,6 +78,7 @@ void AlarmHandler::handle(ScreenInfo const *screenInfo) {
         if (!alarm.system) {
             digitalWrite(VIB_MOTOR_PIN, HIGH);
             gpio_hold_en((gpio_num_t)VIB_MOTOR_PIN);
+            screenInfo->alarmRinging = true; // alarm window overlay (Screen::update)
         }
     } catch (std::out_of_range&) {}
 

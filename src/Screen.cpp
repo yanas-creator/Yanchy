@@ -97,6 +97,26 @@ void Screen::update(bool partial) {
                              GxEPD_WHITE);
     }
 
+    // Alarm window: shown while the user alarm is ringing (AlarmHandler::handle
+    // sets alarmRinging when the current minute matches a user alarm and the
+    // vibration motor fires). Solid inverted box, centred, with "ALARM".
+    if (_screenInfo.alarmRinging) {
+        constexpr uint16_t bw = 120;
+        constexpr uint16_t bh = 44;
+        const int16_t bx = static_cast<int16_t>((WatchyDisplay::WIDTH - bw) / 2);
+        const int16_t by = static_cast<int16_t>((WatchyDisplay::HEIGHT - bh) / 2);
+        _display->fillRect(bx, by, bw, bh, themeFg());
+        _display->setTextColor(themeBg());
+        _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
+        const char *msg = "ALARM";
+        int16_t x1, y1;
+        uint16_t tw, th;
+        _display->getTextBounds(msg, 0, 0, &x1, &y1, &tw, &th);
+        _display->setCursor(static_cast<int16_t>(bx + (bw - tw) / 2),
+                            static_cast<int16_t>(by + (bh - th) / 2));
+        _display->print(msg);
+    }
+
     // The theme is applied per-render (themeBg()/themeFg()), so no framebuffer
     // XOR is needed here. The controller receives the image in normal encoding
     // and the FastWave differential classifies and drives correctly.

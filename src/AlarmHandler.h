@@ -36,7 +36,7 @@ public:
 
     explicit AlarmHandler(SmallRTC *smallRTC, BMA423 *accel, bool *_accelStatus, ArduinoNvs *nvs);
 
-    void handle(ScreenInfo const *screenInfo);
+    void handle(ScreenInfo *screenInfo);
     void setNextAlarm(const DateTime &time);
 
     // Reload SLEEP_START / SLEEP_END from SettingsHelper (after the Settings portal)

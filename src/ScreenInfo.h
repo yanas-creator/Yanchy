@@ -37,7 +37,8 @@ struct ScreenInfo {
     bool onMainOption = true;
     bool humanInSleep = false;
     bool menuVisible = false;
-    bool hasAlarm = false;
+    bool hasAlarm = false;   // an alarm is set (bell icon on the face)
+    bool alarmRinging = false; // the user alarm is ringing now (vibration + window)
     AbstractOption* currentOption = nullptr;
 };
 
