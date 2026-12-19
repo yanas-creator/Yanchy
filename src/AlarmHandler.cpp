@@ -70,8 +70,10 @@ void AlarmHandler::handle(ScreenInfo *screenInfo) {
     privateHandler.handle(screenInfo);
 #endif
 
-    loadUserAlarm();
+    // Load order matters on a same-time collision: medication first, then the
+    // classic alarm, so the classic alarm overwrites the medication slot and wins.
     loadMedicAlarms();
+    loadUserAlarm();
 
     uint16_t currentIndex = alarmTimeToIndex(screenInfo->time.hour, screenInfo->time.minute);
     try {
@@ -112,8 +114,10 @@ uint16_t AlarmHandler::alarmTimeToIndex(uint8_t hour, uint8_t minute) {
 void AlarmHandler::setNextAlarm(const DateTime &screenTime) {
     _smallRTC->clearAlarm();
 
-    loadUserAlarm();
+    // Same precedence as handle(): medication loaded first so a classic alarm at
+    // the same time overwrites it and wins.
     loadMedicAlarms();
+    loadUserAlarm();
 
     tmElements_t rtcTm;
     _smallRTC->read(rtcTm);
