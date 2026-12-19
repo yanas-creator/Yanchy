@@ -22,7 +22,6 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "log.h"
 #include "resources.h"
 #include "Faces/DefaultFace.h"
-#include "Faces/UwUFace.h"
 #include "Faces/AnalogFace.h"
 #include "Faces/FluxFace.h"
 #if PRIVATE == 1
@@ -43,7 +42,6 @@ Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const S
     // g_darkTheme (Theme.cpp).
 
     _faces.emplace_back(std::make_unique<DefaultFace>(display));
-    _faces.emplace_back(std::make_unique<UwUFace>(display));
 #if PRIVATE == 1
     Private::includeFaces(&_faces, display);
 #endif
