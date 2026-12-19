@@ -304,11 +304,11 @@ void Game2048Option::drawGame(Adafruit_GFX *display) {
     display->fillScreen(themeBg());
     display->setTextWrap(false);
 
-    // --- Top banner (black background, white text) ---
-    display->fillRect(0, 0, SCREEN_W, 21, themeFg());
-    display->setTextColor(themeBg());
+    // --- Top banner (fixed black background, white text) ---
+    display->fillRect(0, 0, SCREEN_W, 21, GAME_BANNER_BG);
+    display->setTextColor(GAME_BANNER_FG);
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
-    display->setCursor(6, 15);
+    display->setCursor(22, 15); // x=22: leave the FastWave badge zone (2..19) clear
     display->print("2048");
 
     const uint32_t best = (_score > _best) ? _score : _best;

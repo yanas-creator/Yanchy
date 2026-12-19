@@ -425,11 +425,11 @@ void AwaleOption::drawGame(Adafruit_GFX *display) {
     display->fillScreen(themeBg());
     display->setTextWrap(false);
 
-    // --- Top banner ---
-    display->fillRect(0, 0, SCREEN_W, HEADER_H, themeFg());
-    display->setTextColor(themeBg());
+    // --- Top banner (fixed black strip, white text) ---
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, GAME_BANNER_BG);
+    display->setTextColor(GAME_BANNER_FG);
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
-    display->setCursor(6, 15);
+    display->setCursor(22, 15); // x=22: leave the FastWave badge zone (2..19) clear
     display->print("AWALE");
 
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);

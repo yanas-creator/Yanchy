@@ -360,11 +360,11 @@ void FlappyOption::drawScore(Adafruit_GFX *display) {
     // games (Sokoban / Minesweeper / …). Game name on the left, score on the right.
     char buf[24];
 
-    display->fillRect(0, 0, SCREEN_W, HEADER_H, themeFg());
-    display->setTextColor(themeBg());
+    display->fillRect(0, 0, SCREEN_W, HEADER_H, GAME_BANNER_BG);
+    display->setTextColor(GAME_BANNER_FG);
 
     display->setFont(&resources::ROBOTO_CONDENSED_BOLD_10);
-    display->setCursor(6, 15);
+    display->setCursor(22, 15); // x=22: leave the FastWave badge zone (2..19) clear
     display->print("FLAPPY");
 
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);

@@ -43,4 +43,10 @@ inline uint16_t themeBg() { return g_darkTheme ? GxEPD_BLACK : GxEPD_WHITE; }
 // Foreground / text colour for the current theme (light: black, dark: white).
 inline uint16_t themeFg() { return g_darkTheme ? GxEPD_WHITE : GxEPD_BLACK; }
 
+// Game banner colours: fixed black strip with white text, identical in every
+// game and whatever the theme. The banners used to follow themeFg()/themeBg(),
+// which inverted them in dark mode.
+constexpr uint16_t GAME_BANNER_BG = GxEPD_BLACK;
+constexpr uint16_t GAME_BANNER_FG = GxEPD_WHITE;
+
 #endif // YANCHY_THEME_H
