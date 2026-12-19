@@ -99,14 +99,17 @@ void Screen::update(bool partial) {
 
     // Alarm window: shown while the user alarm is ringing (AlarmHandler::handle
     // sets alarmRinging when the current minute matches a user alarm and the
-    // vibration motor fires). Solid inverted box, centred, with "ALARM".
+    // vibration motor fires). Same rounded box as the menu options (194x72,
+    // radius 5) with a 1 px inset frame, centred on screen, "ALARM" centred inside.
     if (_screenInfo.alarmRinging) {
-        constexpr uint16_t bw = 120;
-        constexpr uint16_t bh = 44;
-        const int16_t bx = static_cast<int16_t>((WatchyDisplay::WIDTH - bw) / 2);
-        const int16_t by = static_cast<int16_t>((WatchyDisplay::HEIGHT - bh) / 2);
-        _display->fillRect(bx, by, bw, bh, themeFg());
-        _display->setTextColor(themeBg());
+        constexpr uint16_t bw = 194;
+        constexpr uint16_t bh = 72;
+        const int16_t bx = static_cast<int16_t>((WatchyDisplay::WIDTH - bw) / 2);   // 3
+        const int16_t by = static_cast<int16_t>((WatchyDisplay::HEIGHT - bh) / 2);  // 64
+        // 1 px frame: outer rounded box in themeFg, inner box inset by 1 px in themeBg.
+        _display->fillRoundRect(bx, by, bw, bh, 5, themeFg());
+        _display->fillRoundRect(bx + 1, by + 1, bw - 2, bh - 2, 4, themeBg());
+        _display->setTextColor(themeFg());
         _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
         const char *msg = "ALARM";
         int16_t x1, y1;
