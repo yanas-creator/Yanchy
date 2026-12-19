@@ -21,7 +21,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "RemindMedicOption.h"
 #include <string>
 
-// Field cursor lives in RTC memory (see header). Cold-boot default: Morning hour tens.
+// Field cursor lives in RTC memory (see header). Cold-boot default: Morning hour coarse.
 uint8_t RemindMedicOption::_pos = 0;
 
 RemindMedicOption::RemindMedicOption(ArduinoNvs *nvs) : _nvs(nvs) {}
@@ -47,8 +47,9 @@ std::string RemindMedicOption::getDescription(const StackPage &stackPage) {
         return result;
     }
 
-    // Editing: slot letter + HH:MM with the active digit wrapped in angle
-    // brackets, then the ON/OFF state (wrapped when it is the active field).
+    // Editing, mirroring AlarmSetOption::formatAlarm: slot letter + "HH:MM" with a
+    // ">" cursor inserted at the active digit, then the ON/OFF state (wrapped in
+    // angle brackets when it is the active field).
     const uint8_t slot = _pos / FIELDS_PER_SLOT;
     const uint8_t field = _pos % FIELDS_PER_SLOT;
 
@@ -60,13 +61,12 @@ std::string RemindMedicOption::getDescription(const StackPage &stackPage) {
     if (minute.size() < 2) {
         minute = "0" + minute;
     }
-    std::string timeStr = hour + ":" + minute; // "HH:MM", digits at 0,1,3,4
+    std::string timeStr = hour + ":" + minute; // digits at positions 0,1,3,4
 
     if (field <= 3) {
-        // Wrap the active digit: 0=hour tens, 1=hour ones, 2=min tens, 3=min ones.
+        // Cursor position: 0=hour tens, 1=hour ones, 2=min tens, 3=min ones.
         const size_t pos = (field == 0) ? 0 : (field == 1) ? 1 : (field == 2) ? 3 : 4;
-        timeStr.insert(pos + 1, ">");
-        timeStr.insert(pos, "<");
+        timeStr.insert(pos, ">");
     }
 
     std::string result;
@@ -125,22 +125,22 @@ void RemindMedicOption::onNextButtonPressed() {
     const uint8_t field = _pos % FIELDS_PER_SLOT;
     MedicSlotConfig &s = slots[slot];
 
-    switch (field) {
-        case 0: // hour tens (0..2)
-            s.hour = static_cast<uint8_t>((s.hour / 10 + 1) % 3 * 10 + s.hour % 10);
-            break;
-        case 1: // hour ones (0..9)
-            s.hour = static_cast<uint8_t>(s.hour / 10 * 10 + (s.hour % 10 + 1) % 10);
-            break;
-        case 2: // minute tens (0..5)
-            s.minute = static_cast<uint8_t>((s.minute / 10 + 1) % 6 * 10 + s.minute % 10);
-            break;
-        case 3: // minute ones (0..9)
-            s.minute = static_cast<uint8_t>(s.minute / 10 * 10 + (s.minute % 10 + 1) % 10);
-            break;
-        default: // ON/OFF
-            s.enabled = !s.enabled;
-            break;
+    if (field == 4) { // ON/OFF toggle
+        s.enabled = !s.enabled;
+    } else {
+        // Coarse (fields 0/2) steps by 10, fine (fields 1/3) by 1. Hour modulo 24,
+        // minute modulo 60 — same arithmetic as AlarmSetOption.
+        const uint8_t stepSize = (field == 0 || field == 2) ? 10 : 1;
+        const bool isHour = (field <= 1);
+        const uint8_t modulo = isHour ? 24 : 60;
+        uint8_t &value = isHour ? s.hour : s.minute;
+        if (value + stepSize > modulo) {
+            value = 0;
+        } else if (isHour) {
+            value += stepSize;
+        } else {
+            value = static_cast<uint8_t>((value + stepSize) % modulo);
+        }
     }
     saveMedicSlots(_nvs, slots);
 }
@@ -153,33 +153,29 @@ void RemindMedicOption::onPrevButtonPressed() {
     const uint8_t field = _pos % FIELDS_PER_SLOT;
     MedicSlotConfig &s = slots[slot];
 
-    switch (field) {
-        case 0: // hour tens (0..2)
-            s.hour = static_cast<uint8_t>((s.hour / 10 + 2) % 3 * 10 + s.hour % 10);
-            break;
-        case 1: // hour ones (0..9)
-            s.hour = static_cast<uint8_t>(s.hour / 10 * 10 + (s.hour % 10 + 9) % 10);
-            break;
-        case 2: // minute tens (0..5)
-            s.minute = static_cast<uint8_t>((s.minute / 10 + 5) % 6 * 10 + s.minute % 10);
-            break;
-        case 3: // minute ones (0..9)
-            s.minute = static_cast<uint8_t>(s.minute / 10 * 10 + (s.minute % 10 + 9) % 10);
-            break;
-        default: // ON/OFF
-            s.enabled = !s.enabled;
-            break;
+    if (field == 4) { // ON/OFF toggle
+        s.enabled = !s.enabled;
+    } else {
+        const uint8_t stepSize = (field == 0 || field == 2) ? 10 : 1;
+        const bool isHour = (field <= 1);
+        const uint8_t modulo = isHour ? 24 : 60;
+        uint8_t &value = isHour ? s.hour : s.minute;
+        if (value == 0) {
+            value = static_cast<uint8_t>(modulo - 1);
+        } else {
+            value = static_cast<uint8_t>(value - stepSize);
+        }
     }
     saveMedicSlots(_nvs, slots);
 }
 
 bool RemindMedicOption::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
-        // First SELECT enters edit mode at the first field (Morning hour tens).
+        // First SELECT enters edit mode at the first field (Morning hour coarse).
         _pos = 0;
         return true;
     }
-    // Cycle the field cursor through all fifteen fields, staying in edit mode.
+    // Cycle the cursor through all fifteen fields, staying in edit mode.
     _pos = static_cast<uint8_t>((_pos + 1) % (MEDIC_SLOT_COUNT * FIELDS_PER_SLOT));
     return true;
 }

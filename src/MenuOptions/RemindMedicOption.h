@@ -30,12 +30,11 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 // NVS blob "medicSlots" (see MedicConfig.h) and read by
 // AlarmHandler::loadMedicAlarms() to register the wake-up alarms.
 //
-// Edit flow (flat digit editor, mirrors AlarmSetOption and fits the menu button
-// model where BACK always leaves edit mode). Per slot the fields are, in order:
-// hour tens, hour ones, minute tens, minute ones, ON/OFF — five fields x three
-// slots = fifteen. The first SELECT enters edit mode, further SELECT cycles the
-// field cursor, NEXT/PREV adjust the current digit (hour/minute) or toggle
-// ON/OFF, BACK exits. The cursor lives in RTC memory so it survives deep sleep
+// Edit flow mirrors AlarmSetOption: a flat cursor over fifteen fields — for each
+// slot M/N/E the four time steps (hour coarse/fine, minute coarse/fine) plus the
+// ON/OFF toggle. The first SELECT enters edit mode, further SELECT cycles the
+// cursor, NEXT/PREV adjust the current field (coarse = +/-10, fine = +/-1, ON/OFF
+// toggles), BACK exits. The cursor lives in RTC memory so it survives deep sleep
 // between presses.
 class RemindMedicOption : public AbstractOption {
 public:
@@ -58,15 +57,16 @@ public:
     void onBackButtonPressed() override;
 
 private:
-    // Number of editable fields per slot (hour tens/ones, minute tens/ones, on/off).
+    // Field layout within a slot: hour coarse, hour fine, minute coarse, minute
+    // fine, then the ON/OFF toggle. Five fields per slot.
     static constexpr uint8_t FIELDS_PER_SLOT = 5;
 
     ArduinoNvs *_nvs;
 
     // Field cursor (0 .. 3*FIELDS_PER_SLOT-1): slot = _pos / FIELDS_PER_SLOT,
-    // field = _pos % FIELDS_PER_SLOT with 0 = hour tens, 1 = hour ones,
-    // 2 = minute tens, 3 = minute ones, 4 = ON/OFF. Kept in RTC memory (like the
-    // menu page stack) so it survives deep sleep between button presses.
+    // field = _pos % FIELDS_PER_SLOT with 0 = hour coarse, 1 = hour fine,
+    // 2 = minute coarse, 3 = minute fine, 4 = ON/OFF. Kept in RTC memory (like
+    // the menu page stack) so it survives deep sleep between button presses.
     RTC_DATA_ATTR static uint8_t _pos;
 };
 
