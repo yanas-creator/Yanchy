@@ -28,10 +28,14 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 class AlarmHandler {
 public:
+    // Medication reminder slots (RemindMedic). Fixed times: M=08:00, N=12:00, E=18:00.
+    enum MedicSlot : uint8_t { MEDIC_NONE = 0, MEDIC_MORNING = 1, MEDIC_NOON = 2, MEDIC_EVENING = 3 };
+
     struct Alarm {
         uint8_t hour{};
         uint8_t minute{};
         bool system = false;
+        uint8_t medicSlot = MEDIC_NONE; // 0 = not a medication reminder; 1/2/3 = M/N/E
     };
 
     explicit AlarmHandler(SmallRTC *smallRTC, BMA423 *accel, bool *_accelStatus, ArduinoNvs *nvs);
@@ -45,6 +49,9 @@ public:
     // Add a system deadline (used by CronScheduler).
     void addSystemAlarm(uint8_t hour, uint8_t minute);
 
+    // Load the enabled medication reminders (NVS "medication" bitmask) into _alarms.
+    void loadMedicAlarms();
+
 private:
     static uint16_t alarmTimeToIndex(uint8_t hour, uint8_t minute = 0);
 
@@ -57,6 +64,7 @@ private:
     bool *_accelStatus;
     ArduinoNvs *_nvs;
     bool _userAlarmLoaded = false;
+    bool _medicAlarmsLoaded = false;
 
     std::map<uint16_t, Alarm> _alarms;
 };

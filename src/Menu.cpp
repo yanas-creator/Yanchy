@@ -47,6 +47,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "MenuOptions/TimerOption.h"
 #include "MenuOptions/AlarmSetOption.h"
 #include "MenuOptions/AlarmClearOption.h"
+#include "MenuOptions/RemindMedicOption.h"
 #include "MenuOptions/WiFiSetupOption.h"
 #include "MenuOptions/SettingsSetupOption.h"
 #include "MenuOptions/DiceOption.h"
@@ -209,6 +210,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #endif
     MenuEntry* alarmSetOption = add([alarmHandler, nvs]{ return std::make_unique<AlarmSetOption>(alarmHandler, nvs); });
     MenuEntry* alarmClearOption = add([nvs]{ return std::make_unique<AlarmClearOption>(nvs); });
+    MenuEntry* remindMedicOption = add([nvs]{ return std::make_unique<RemindMedicOption>(nvs); });
     MenuEntry* timerOption = add([smallRTC]{ return std::make_unique<TimerOption>(smallRTC); });
 #if YANCHY_FEATURE_TRIP
     MenuEntry* tripOption = add([smallRTC, accelerometer]{ return std::make_unique<TripOption>(smallRTC, accelerometer); });
@@ -321,7 +323,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
           themeOption, fastWaveToggleOption, rebootOption }
     });
     _pages.push_back({ // page 2 - Alarm
-        { alarmSetOption, alarmClearOption }
+        { alarmSetOption, alarmClearOption, remindMedicOption }
     });
     _pages.push_back({ // page 3 - Drift
         { driftOption, driftMinOption, driftInfoOption }

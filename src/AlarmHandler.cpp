@@ -70,6 +70,7 @@ void AlarmHandler::handle(ScreenInfo *screenInfo) {
 #endif
 
     loadUserAlarm();
+    loadMedicAlarms();
 
     uint16_t currentIndex = alarmTimeToIndex(screenInfo->time.hour, screenInfo->time.minute);
     try {
@@ -79,6 +80,8 @@ void AlarmHandler::handle(ScreenInfo *screenInfo) {
             digitalWrite(VIB_MOTOR_PIN, HIGH);
             gpio_hold_en((gpio_num_t)VIB_MOTOR_PIN);
             screenInfo->alarmRinging = true; // alarm window overlay (Screen::update)
+            // 0 = classic bell; 1/2/3 = medication reminder M/N/E (pill overlay).
+            screenInfo->alarmMedicSlot = alarm.medicSlot;
         }
     } catch (std::out_of_range&) {}
 
@@ -109,6 +112,7 @@ void AlarmHandler::setNextAlarm(const DateTime &screenTime) {
     _smallRTC->clearAlarm();
 
     loadUserAlarm();
+    loadMedicAlarms();
 
     tmElements_t rtcTm;
     _smallRTC->read(rtcTm);
@@ -152,7 +156,27 @@ void AlarmHandler::loadUserAlarm() {
 
     std::vector<uint8_t> alarmTime = _nvs->getBlob("alarm");
     if (!alarmTime.empty()) {
-        _alarms[alarmTimeToIndex(alarmTime[0], alarmTime[1])] = {alarmTime[0], alarmTime[1], false};
+        _alarms[alarmTimeToIndex(alarmTime[0], alarmTime[1])] = {alarmTime[0], alarmTime[1], false, MEDIC_NONE};
         _userAlarmLoaded = true;
     }
+}
+
+void AlarmHandler::loadMedicAlarms() {
+    if (_medicAlarmsLoaded) return;
+
+    // NVS "medication" is a bitmask: bit0 = Morning (08:00), bit1 = Noon (12:00),
+    // bit2 = Evening (18:00). Only the enabled slots are registered as alarms.
+    const uint8_t mask = static_cast<uint8_t>(_nvs->getInt("medication", 0));
+    const struct { uint8_t hour; uint8_t slot; } slots[] = {
+        {8,  MEDIC_MORNING},
+        {12, MEDIC_NOON},
+        {18, MEDIC_EVENING},
+    };
+    for (int i = 0; i < 3; ++i) {
+        if (mask & (1u << i)) {
+            _alarms[alarmTimeToIndex(slots[i].hour)] = {slots[i].hour, 0, false, slots[i].slot};
+            ESP_LOGI("AlarmHandler", "Medication alarm: slot %u at %02u:00", slots[i].slot, slots[i].hour);
+        }
+    }
+    _medicAlarmsLoaded = true;
 }

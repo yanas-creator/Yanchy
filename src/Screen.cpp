@@ -104,21 +104,46 @@ void Screen::update(bool partial) {
     // each update() pushes one partial refresh (FastWave differential).
     if (_screenInfo.alarmRinging) {
         constexpr uint16_t pad = 10;
-        constexpr uint16_t bellW = BELL_RING_LEFT_IMAGE_WIDTH;
-        constexpr uint16_t bellH = BELL_RING_LEFT_IMAGE_HEIGHT;
-        constexpr uint16_t bw = bellW + 2 * pad;
-        constexpr uint16_t bh = bellH + 2 * pad;
-        const int16_t bx = static_cast<int16_t>((WatchyDisplay::WIDTH - bw) / 2);
-        const int16_t by = static_cast<int16_t>((WatchyDisplay::HEIGHT - bh) / 2);
-        // 1 px frame: outer rounded box in themeFg, inner box inset by 1 px in themeBg.
-        // The inner fill also clears the previous bell frame.
-        _display->fillRoundRect(bx, by, bw, bh, 5, themeFg());
-        _display->fillRoundRect(bx + 1, by + 1, bw - 2, bh - 2, 4, themeBg());
-        // Current ring frame (alternated by the animation loop).
-        const unsigned char *bell = (_screenInfo.alarmBellFrame % 2 == 0)
-            ? resources::BELL_RING_RIGHT_IMAGE
-            : resources::BELL_RING_LEFT_IMAGE;
-        _display->drawBitmap(bx + pad, by + pad, bell, bellW, bellH, themeFg());
+        if (_screenInfo.alarmMedicSlot > 0) {
+            // Medication reminder (RemindMedic): pill image + meal letter (M/N/E)
+            // in a menu-style box, centred on screen. alarmMedicSlot 1/2/3 = M/N/E.
+            constexpr uint16_t pillW = PILL_IMAGE_WIDTH;
+            constexpr uint16_t pillH = PILL_IMAGE_HEIGHT;
+            constexpr uint16_t letterH = 16;
+            constexpr uint16_t bw = pillW + 2 * pad;
+            constexpr uint16_t bh = pad + pillH + 4 + letterH + pad;
+            const int16_t bx = static_cast<int16_t>((WatchyDisplay::WIDTH - bw) / 2);
+            const int16_t by = static_cast<int16_t>((WatchyDisplay::HEIGHT - bh) / 2);
+            _display->fillRoundRect(bx, by, bw, bh, 5, themeFg());
+            _display->fillRoundRect(bx + 1, by + 1, bw - 2, bh - 2, 4, themeBg());
+            _display->drawBitmap(bx + pad, by + pad, resources::PILL_IMAGE, pillW, pillH, themeFg());
+            // Meal letter centred below the pill.
+            const char *label = (_screenInfo.alarmMedicSlot == 1) ? "M"
+                              : (_screenInfo.alarmMedicSlot == 2) ? "N" : "E";
+            _display->setFont(&resources::ROBOTO_CONDENSED_BOLD_12);
+            _display->setTextColor(themeFg());
+            int16_t lx, ly;
+            uint16_t lw, lh;
+            _display->getTextBounds(label, 0, 0, &lx, &ly, &lw, &lh);
+            _display->setCursor(static_cast<int16_t>(100 - (lw / 2)), by + pad + pillH + 4);
+            _display->print(label);
+        } else {
+            // Classic alarm: bell ring frame (alternated by the animation loop).
+            constexpr uint16_t bellW = BELL_RING_LEFT_IMAGE_WIDTH;
+            constexpr uint16_t bellH = BELL_RING_LEFT_IMAGE_HEIGHT;
+            constexpr uint16_t bw = bellW + 2 * pad;
+            constexpr uint16_t bh = bellH + 2 * pad;
+            const int16_t bx = static_cast<int16_t>((WatchyDisplay::WIDTH - bw) / 2);
+            const int16_t by = static_cast<int16_t>((WatchyDisplay::HEIGHT - bh) / 2);
+            // 1 px frame: outer rounded box in themeFg, inner box inset by 1 px in themeBg.
+            // The inner fill also clears the previous bell frame.
+            _display->fillRoundRect(bx, by, bw, bh, 5, themeFg());
+            _display->fillRoundRect(bx + 1, by + 1, bw - 2, bh - 2, 4, themeBg());
+            const unsigned char *bell = (_screenInfo.alarmBellFrame % 2 == 0)
+                ? resources::BELL_RING_RIGHT_IMAGE
+                : resources::BELL_RING_LEFT_IMAGE;
+            _display->drawBitmap(bx + pad, by + pad, bell, bellW, bellH, themeFg());
+        }
     }
 
     // The theme is applied per-render (themeBg()/themeFg()), so no framebuffer
