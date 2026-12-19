@@ -21,7 +21,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "RemindMedicOption.h"
 #include <string>
 
-// Field cursor lives in RTC memory (see header). Cold-boot default: Morning ON/OFF.
+// Field cursor lives in RTC memory (see header). Cold-boot default: Morning hour tens.
 uint8_t RemindMedicOption::_pos = 0;
 
 RemindMedicOption::RemindMedicOption(ArduinoNvs *nvs) : _nvs(nvs) {}
@@ -33,10 +33,10 @@ std::string RemindMedicOption::getTitle() {
 std::string RemindMedicOption::getDescription(const StackPage &stackPage) {
     MedicSlotConfig slots[MEDIC_SLOT_COUNT];
     loadMedicSlots(_nvs, slots);
+    static const char letters[3] = {'M', 'N', 'E'};
 
     if (!stackPage.selected) {
         // Summary: one character per slot, its letter when enabled, '.' when off.
-        static const char letters[3] = {'M', 'N', 'E'};
         std::string result;
         for (uint8_t i = 0; i < MEDIC_SLOT_COUNT; ++i) {
             if (i > 0) {
@@ -47,13 +47,11 @@ std::string RemindMedicOption::getDescription(const StackPage &stackPage) {
         return result;
     }
 
-    // Editing: current slot letter, then ON/OFF and HH:MM with the active field
-    // wrapped in angle brackets (mirrors AlarmSetOption's cursor marker).
-    static const char letters[3] = {'M', 'N', 'E'};
-    const uint8_t slot = _pos / 3;
-    const uint8_t field = _pos % 3; // 0 = ON/OFF, 1 = hour, 2 = minute
+    // Editing: slot letter + HH:MM with the active digit wrapped in angle
+    // brackets, then the ON/OFF state (wrapped when it is the active field).
+    const uint8_t slot = _pos / FIELDS_PER_SLOT;
+    const uint8_t field = _pos % FIELDS_PER_SLOT;
 
-    const std::string onoff = slots[slot].enabled ? "ON" : "OFF";
     std::string hour = std::to_string(slots[slot].hour);
     if (hour.size() < 2) {
         hour = "0" + hour;
@@ -62,28 +60,24 @@ std::string RemindMedicOption::getDescription(const StackPage &stackPage) {
     if (minute.size() < 2) {
         minute = "0" + minute;
     }
+    std::string timeStr = hour + ":" + minute; // "HH:MM", digits at 0,1,3,4
+
+    if (field <= 3) {
+        // Wrap the active digit: 0=hour tens, 1=hour ones, 2=min tens, 3=min ones.
+        const size_t pos = (field == 0) ? 0 : (field == 1) ? 1 : (field == 2) ? 3 : 4;
+        timeStr.insert(pos + 1, ">");
+        timeStr.insert(pos, "<");
+    }
 
     std::string result;
     result += letters[slot];
     result += ' ';
-    if (field == 0) {
-        result += '<';
-        result += onoff;
-        result += '>';
+    result += timeStr;
+    result += ' ';
+    if (field == 4) {
+        result += slots[slot].enabled ? "<ON>" : "<OFF>";
     } else {
-        result += onoff;
-        result += ' ';
-        if (field == 1) {
-            result += '<';
-            result += hour;
-            result += '>';
-        } else {
-            result += hour;
-            result += ':';
-            result += '<';
-            result += minute;
-            result += '>';
-        }
+        result += slots[slot].enabled ? "ON" : "OFF";
     }
     return result;
 }
@@ -127,15 +121,26 @@ void RemindMedicOption::onNextButtonPressed() {
     MedicSlotConfig slots[MEDIC_SLOT_COUNT];
     loadMedicSlots(_nvs, slots);
 
-    const uint8_t slot = _pos / 3;
-    const uint8_t field = _pos % 3;
-    if (field == 0) {
-        slots[slot].enabled = !slots[slot].enabled;
-    } else if (field == 1) {
-        slots[slot].hour = static_cast<uint8_t>((slots[slot].hour + 1) % 24);
-    } else {
-        // Minute steps by 5 (0,5,...,55) so a time like 08:30 takes few presses.
-        slots[slot].minute = static_cast<uint8_t>((slots[slot].minute + 5) % 60);
+    const uint8_t slot = _pos / FIELDS_PER_SLOT;
+    const uint8_t field = _pos % FIELDS_PER_SLOT;
+    MedicSlotConfig &s = slots[slot];
+
+    switch (field) {
+        case 0: // hour tens (0..2)
+            s.hour = static_cast<uint8_t>((s.hour / 10 + 1) % 3 * 10 + s.hour % 10);
+            break;
+        case 1: // hour ones (0..9)
+            s.hour = static_cast<uint8_t>(s.hour / 10 * 10 + (s.hour % 10 + 1) % 10);
+            break;
+        case 2: // minute tens (0..5)
+            s.minute = static_cast<uint8_t>((s.minute / 10 + 1) % 6 * 10 + s.minute % 10);
+            break;
+        case 3: // minute ones (0..9)
+            s.minute = static_cast<uint8_t>(s.minute / 10 * 10 + (s.minute % 10 + 1) % 10);
+            break;
+        default: // ON/OFF
+            s.enabled = !s.enabled;
+            break;
     }
     saveMedicSlots(_nvs, slots);
 }
@@ -144,27 +149,38 @@ void RemindMedicOption::onPrevButtonPressed() {
     MedicSlotConfig slots[MEDIC_SLOT_COUNT];
     loadMedicSlots(_nvs, slots);
 
-    const uint8_t slot = _pos / 3;
-    const uint8_t field = _pos % 3;
-    if (field == 0) {
-        slots[slot].enabled = !slots[slot].enabled;
-    } else if (field == 1) {
-        slots[slot].hour = static_cast<uint8_t>((slots[slot].hour + 23) % 24);
-    } else {
-        // Minute steps down by 5 (wraps 0 -> 55).
-        slots[slot].minute = static_cast<uint8_t>((slots[slot].minute + 55) % 60);
+    const uint8_t slot = _pos / FIELDS_PER_SLOT;
+    const uint8_t field = _pos % FIELDS_PER_SLOT;
+    MedicSlotConfig &s = slots[slot];
+
+    switch (field) {
+        case 0: // hour tens (0..2)
+            s.hour = static_cast<uint8_t>((s.hour / 10 + 2) % 3 * 10 + s.hour % 10);
+            break;
+        case 1: // hour ones (0..9)
+            s.hour = static_cast<uint8_t>(s.hour / 10 * 10 + (s.hour % 10 + 9) % 10);
+            break;
+        case 2: // minute tens (0..5)
+            s.minute = static_cast<uint8_t>((s.minute / 10 + 5) % 6 * 10 + s.minute % 10);
+            break;
+        case 3: // minute ones (0..9)
+            s.minute = static_cast<uint8_t>(s.minute / 10 * 10 + (s.minute % 10 + 9) % 10);
+            break;
+        default: // ON/OFF
+            s.enabled = !s.enabled;
+            break;
     }
     saveMedicSlots(_nvs, slots);
 }
 
 bool RemindMedicOption::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
-        // First SELECT enters edit mode at the first field (Morning ON/OFF).
+        // First SELECT enters edit mode at the first field (Morning hour tens).
         _pos = 0;
         return true;
     }
-    // Cycle the field cursor through the nine fields, staying in edit mode.
-    _pos = static_cast<uint8_t>((_pos + 1) % (MEDIC_SLOT_COUNT * 3));
+    // Cycle the field cursor through all fifteen fields, staying in edit mode.
+    _pos = static_cast<uint8_t>((_pos + 1) % (MEDIC_SLOT_COUNT * FIELDS_PER_SLOT));
     return true;
 }
 
