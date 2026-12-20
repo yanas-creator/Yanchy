@@ -45,7 +45,7 @@ static const char HTML_HEAD[] PROGMEM = R"rawliteral(
  h2{margin-bottom:4px;}
  .hint{color:#666;font-size:13px;margin-bottom:12px;}
  label{display:block;width:92%;max-width:420px;margin:10px auto 2px;text-align:left;font-size:13px;color:#444;}
- input[type=text],input[type=number]{width:92%;max-width:420px;padding:12px;font-size:16px;margin:0 auto 4px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;display:block;}
+ input[type=text],input[type=password],input[type=number]{width:92%;max-width:420px;padding:12px;font-size:16px;margin:0 auto 4px;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;display:block;}
  input[type=submit],button.link{background:#007BFF;color:#fff;border:0;padding:14px 24px;font-size:16px;border-radius:6px;cursor:pointer;margin-top:14px;}
  button.forget{background:#c0392b;color:#fff;border:0;padding:8px 14px;font-size:13px;border-radius:6px;margin-top:18px;}
  .btn-back{display:inline-block;background:#000;color:#fff;font-weight:bold;padding:4px 12px;border-radius:6px;font-family:monospace;}
