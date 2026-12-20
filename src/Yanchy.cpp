@@ -19,6 +19,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "WiFiHelper.h"
 #include "SettingsHelper.h"
 #include "features.h"
+#include "CaptureChord.h"
 #include "Watchy/wave1681.h"
 #if YANCHY_FEATURE_WEATHER
 #include "MenuOptions/MeteoCache.h"
@@ -598,6 +599,12 @@ void Yanchy::runSnakeLoop() {
         const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
         const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
         const uint32_t now = millis();
+        // Back+Select held >= 2 s: dump the framebuffer, the game continues.
+        if (back && select) {
+            captureChordHeld(_display);
+            lastMs = millis(); // refresh dt anchor so the hold does not jump gravity
+            continue;
+        }
         uint64_t bits = 0;
 
         // Left/right: rising edge + latch (each tap counts). The old repeat-
@@ -662,6 +669,11 @@ void Yanchy::runVaultLoop() {
         const bool left   = digitalRead(LEFT_BTN_PIN)   == HIGH;
         const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
         const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
+        // Back+Select held >= 2 s: dump the framebuffer, the game continues.
+        if (back && select) {
+            captureChordHeld(_display);
+            continue;
+        }
 
         uint64_t bits = 0;
 
@@ -722,6 +734,11 @@ void Yanchy::runPongLoop() {
 
         uint64_t bits = 0;
         const uint32_t now = millis();
+        // Back+Select held >= 2 s: dump the framebuffer, the game continues.
+        if (back && select) {
+            captureChordHeld(_display);
+            continue;
+        }
 
         // Prev/Next: repeat while held (smooth paddle movement)
         if ((left || right) && (now - lastPadMs >= 60)) {
@@ -791,6 +808,11 @@ void Yanchy::runBreakoutLoop() {
 
         uint64_t bits = 0;
         const uint32_t now = millis();
+        // Back+Select held >= 2 s: dump the framebuffer, the game continues.
+        if (back && select) {
+            captureChordHeld(_display);
+            continue;
+        }
 
         if ((left || right) && (now - lastPadMs >= 60)) {
             if (right) bits |= RIGHT_BTN_MASK;
@@ -851,6 +873,11 @@ void Yanchy::runFlappyLoop() {
         const bool select=digitalRead(SELECT_BTN_PIN)==HIGH;
         const bool back=digitalRead(BACK_BTN_PIN)==HIGH;
         const uint32_t now=millis();
+        // Back+Select held >= 2 s: dump the framebuffer, the game continues.
+        if (back && select) {
+            captureChordHeld(_display);
+            continue;
+        }
         uint64_t bits=0;
         // Select, Prev or Next flap the wings (software debouncing).
         if ((right||left||select) && now-lastFlapMs>=110) {
@@ -899,6 +926,11 @@ void Yanchy::runBubbleLevelLoop() {
     while (BubbleLevelOption::isActive()) {
         const bool back   = digitalRead(BACK_BTN_PIN) == HIGH;
         const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
+        // Back+Select held >= 2 s: dump the framebuffer, the game continues.
+        if (back && select) {
+            captureChordHeld(_display);
+            continue;
+        }
 
         // Select : Start / Stop
         if (select && !prevSelect) {
@@ -958,6 +990,12 @@ void Yanchy::runTetrisLoop() {
         const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
         const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
         const uint32_t now = millis();
+        // Back+Select held >= 2 s: dump the framebuffer, the game continues.
+        if (back && select) {
+            captureChordHeld(_display);
+            lastMs = millis(); // refresh the gravity dt anchor
+            continue;
+        }
 
         // Simultaneous Prev+Next: instant drop (as before)
         if (left && right) {
@@ -1040,6 +1078,13 @@ void Yanchy::runSokobanLoop() {
     _screen.update(true); // partial seed (FastWave entry needs no full refresh)
 
     while (SokobanOption::isActive()) {
+        // Back+Select held >= 2 s: dump the framebuffer, the game continues.
+        // Checked before the chord debounce so a held Select is not treated as
+        // a Sokoban move / undo.
+        if (digitalRead(BACK_BTN_PIN) == HIGH && digitalRead(SELECT_BTN_PIN) == HIGH) {
+            captureChordHeld(_display);
+            continue;
+        }
         bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
         bool left   = digitalRead(LEFT_BTN_PIN)   == HIGH;
         bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
@@ -1216,43 +1261,13 @@ void Yanchy::runAlarmLoop() {
     ESP_LOGI(TAG, "Alarm loop end -> deep sleep");
 }
 
-// Base64 encoder for the framebuffer dump. Emits lines of 72 chars plus a
-// newline; ASCII-only so it survives the serial link cleanly (unlike raw hex or
-// binary). Standard alphabet, '=' padding for the trailing partial group.
-void Yanchy::sendBase64(const uint8_t *data, uint32_t len) {
-    static const char alphabet[] =
-        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    char line[73];
-    int li = 0;
-    for (uint32_t i = 0; i < len; i += 3) {
-        uint32_t n = (uint32_t)data[i] << 16;
-        if (i + 1 < len) n |= (uint32_t)data[i + 1] << 8;
-        if (i + 2 < len) n |= (uint32_t)data[i + 2];
-        line[li++] = alphabet[(n >> 18) & 0x3F];
-        line[li++] = alphabet[(n >> 12) & 0x3F];
-        line[li++] = (i + 1 < len) ? alphabet[(n >> 6) & 0x3F] : '=';
-        line[li++] = (i + 2 < len) ? alphabet[n & 0x3F] : '=';
-        if (li >= 72) {
-            Serial.write(line, li);
-            Serial.println();
-            li = 0;
-        }
-    }
-    if (li > 0) {
-        Serial.write(line, li);
-        Serial.println();
-    }
-}
-
 // Dump the 1-bit framebuffer (200x200, MSB-first, 25 bytes/row = 5000 bytes)
 // as base64 between BEGIN_BMP / END_BMP markers. Bit=1 -> white, bit=0 -> black
 // (GxEPD_WHITE=0xFFFF sets the bit in drawPixel). The PC script decodes and
-// rebuilds the PNG; any mirror/inversion is corrected there, not here.
+// rebuilds the PNG; any mirror/inversion is corrected there, not here. The
+// encoder lives in CaptureChord.h so the in-game loops reuse the same dump.
 void Yanchy::dumpFramebuffer() {
-    Serial.println("BEGIN_BMP");
-    sendBase64(_display.buffer(), _display.bufferSize());
-    Serial.println("END_BMP");
-    Serial.flush();
+    dumpFramebufferSerial(_display);
 }
 
 // Screenshot capture mode: stay awake, listen on the serial port, dump the

@@ -98,10 +98,11 @@ private:
     // button is pressed, then stop the vibration motor and go back to sleep.
     void runAlarmLoop();
     // Screenshot capture mode (Back+Select held 2 s): stay awake, listen on the
-    // serial port, dump the 1-bit framebuffer as base64 on demand ('S').
+    // serial port, dump the 1-bit framebuffer as base64 on demand ('S'). The
+    // dump itself lives in CaptureChord.h so the in-game loops (and FastWave,
+    // which has no Yanchy instance) can reuse the same base64 dump.
     void runCaptureLoop();
     void dumpFramebuffer();
-    static void sendBase64(const uint8_t *data, uint32_t len);
 
     void updateData();
     void updateStepHistory();

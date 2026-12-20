@@ -21,6 +21,7 @@ along with Yanchy.  If not, see <https://www.gnu.org/licenses/>.
 #include "defines.h"
 #include "resources.h"
 #include "log.h"
+#include "CaptureChord.h"
 
 bool FastWaveOption::_active = false;
 
@@ -182,6 +183,11 @@ void FastWaveOption::runLoop(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT>& di
         const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
         const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
         const uint32_t now = millis();
+        // Back+Select held >= 2 s: dump the framebuffer, the tuning continues.
+        if (back && select) {
+            captureChordHeld(display);
+            continue;
+        }
 
         // Solo-button tracking: a chord (>=2 movement buttons held) clears the
         // solo state so no move can commit while the chord is forming.
