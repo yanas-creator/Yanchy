@@ -97,6 +97,11 @@ private:
     // Alarm ringing: stay awake animating the bell (left/right frames) until any
     // button is pressed, then stop the vibration motor and go back to sleep.
     void runAlarmLoop();
+    // Screenshot capture mode (Back+Select held 2 s): stay awake, listen on the
+    // serial port, dump the 1-bit framebuffer as base64 on demand ('S').
+    void runCaptureLoop();
+    void dumpFramebuffer();
+    static void sendBase64(const uint8_t *data, uint32_t len);
 
     void updateData();
     void updateStepHistory();
@@ -126,6 +131,9 @@ private:
     // EXT1 latch captured once in setup() (read-to-clear register); reused by
     // handleWakeUp so the button press is not lost to a second read.
     uint64_t _ext1StatusEarly = 0;
+    // Set by handleWakeUp when the Back+Select capture chord is held; the awake
+    // loop dispatcher in setup() then runs runCaptureLoop() instead of sleeping.
+    bool _captureMode = false;
 };
 
 #endif //YANCHY_YANCHY_H

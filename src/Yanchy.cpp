@@ -234,6 +234,13 @@ void Yanchy::setup() {
     // 30-68 mA @ 240 MHz vs 20-31 mA @ 80 MHz, WiFi/BT off). The frequency
     // is lowered only when a loop actually runs, and restored right after.
     bool ranAwakeLoop = false;
+    // Screenshot capture mode (Back+Select held 2 s): stay awake and listen on
+    // the serial port. Mutually exclusive with the game loops below (the chord is
+    // only detected on a normal wake, not while a game/level/vault is active).
+    if (_captureMode) {
+        ranAwakeLoop = true;
+        runCaptureLoop();
+    }
     // Alarm ringing: stay awake showing the static bell until any button is pressed.
     // An RTC (EXT0) wake never has a game/level/vault active, so this is
     // mutually exclusive with the loops below.
@@ -457,6 +464,30 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
                     }
                 }
 
+                // Screenshot capture chord: Back+Select held for >= 2 s. Polled
+                // here (before the dispatch below) so the hold completes before any
+                // button action fires; a short Back+Select tap falls through to the
+                // normal BACK handling. Back+Select is unused elsewhere, so no
+                // conflict with FastWave (Left+Select) or the game chords.
+                bool backSelectHold = false;
+                if (wakeupBit & (BACK_BTN_MASK | SELECT_BTN_MASK)) {
+                    delay(30);
+                    if (digitalRead(BACK_BTN_PIN) == HIGH &&
+                        digitalRead(SELECT_BTN_PIN) == HIGH) {
+                        const uint32_t holdStart = millis();
+                        bool stillHeld = true;
+                        while (millis() - holdStart < 2000) {
+                            if (digitalRead(BACK_BTN_PIN) != HIGH ||
+                                digitalRead(SELECT_BTN_PIN) != HIGH) {
+                                stillHeld = false;
+                                break;
+                            }
+                            delay(20);
+                        }
+                        backSelectHold = stillHeld;
+                    }
+                }
+
                 if (prevNextChord) {
                     if (_menu.onPrevNextPressed()) {
                         // A game option consumed the chord (move / drop / undo, ...).
@@ -474,6 +505,11 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
                 } else if (fastwaveToggle) {
                     _screen.toggleFastWave();
                     bPartial = false; // clean full refresh on the mode change
+                } else if (backSelectHold) {
+                    // Capture chord: do not treat this press as Back/Select. Full
+                    // refresh so the framebuffer that gets dumped is clean.
+                    _captureMode = true;
+                    bPartial = false;
                 } else if (wakeupBit & BACK_BTN_MASK) {
                     if (_menu.isMainOption()) {
                         _screenInfo.menuVisible = false;
@@ -1178,6 +1214,81 @@ void Yanchy::runAlarmLoop() {
     _screen.update(false);
 
     ESP_LOGI(TAG, "Alarm loop end -> deep sleep");
+}
+
+// Base64 encoder for the framebuffer dump. Emits lines of 72 chars plus a
+// newline; ASCII-only so it survives the serial link cleanly (unlike raw hex or
+// binary). Standard alphabet, '=' padding for the trailing partial group.
+void Yanchy::sendBase64(const uint8_t *data, uint32_t len) {
+    static const char alphabet[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    char line[73];
+    int li = 0;
+    for (uint32_t i = 0; i < len; i += 3) {
+        uint32_t n = (uint32_t)data[i] << 16;
+        if (i + 1 < len) n |= (uint32_t)data[i + 1] << 8;
+        if (i + 2 < len) n |= (uint32_t)data[i + 2];
+        line[li++] = alphabet[(n >> 18) & 0x3F];
+        line[li++] = alphabet[(n >> 12) & 0x3F];
+        line[li++] = (i + 1 < len) ? alphabet[(n >> 6) & 0x3F] : '=';
+        line[li++] = (i + 2 < len) ? alphabet[n & 0x3F] : '=';
+        if (li >= 72) {
+            Serial.write(line, li);
+            Serial.println();
+            li = 0;
+        }
+    }
+    if (li > 0) {
+        Serial.write(line, li);
+        Serial.println();
+    }
+}
+
+// Dump the 1-bit framebuffer (200x200, MSB-first, 25 bytes/row = 5000 bytes)
+// as base64 between BEGIN_BMP / END_BMP markers. Bit=1 -> white, bit=0 -> black
+// (GxEPD_WHITE=0xFFFF sets the bit in drawPixel). The PC script decodes and
+// rebuilds the PNG; any mirror/inversion is corrected there, not here.
+void Yanchy::dumpFramebuffer() {
+    Serial.println("BEGIN_BMP");
+    sendBase64(_display.buffer(), _display.bufferSize());
+    Serial.println("END_BMP");
+    Serial.flush();
+}
+
+// Screenshot capture mode: stay awake, listen on the serial port, dump the
+// framebuffer on demand. Entered via the Back+Select held-2s chord (see
+// handleWakeUp). Exit on 'Q'/'X' over serial, a single Back tap, or a 2-minute
+// safety timeout; the caller then goes back to deep sleep as usual.
+void Yanchy::runCaptureLoop() {
+    ESP_LOGI(TAG, "Capture mode: send 'S' on serial to dump, 'Q' or Back to exit");
+    pinMode(BACK_BTN_PIN, INPUT);
+
+    // Wait for the entry hold (Back+Select) to be released so it does not count
+    // as an immediate Back press that would exit the loop right away.
+    const uint32_t releaseStart = millis();
+    while ((digitalRead(BACK_BTN_PIN) == HIGH || digitalRead(SELECT_BTN_PIN) == HIGH) &&
+           (millis() - releaseStart) < 1500) {
+        delay(10);
+    }
+
+    const uint32_t timeoutMs = 120000; // 2-minute safety: never stay awake forever
+    const uint32_t start = millis();
+    bool prevBack = (digitalRead(BACK_BTN_PIN) == HIGH);
+    while (millis() - start < timeoutMs) {
+        if (Serial.available()) {
+            const char c = Serial.read();
+            if (c == 'S') {
+                dumpFramebuffer();
+            } else if (c == 'Q' || c == 'X') {
+                break;
+            }
+        }
+        const bool back = (digitalRead(BACK_BTN_PIN) == HIGH);
+        if (back && !prevBack) break; // single Back tap exits
+        prevBack = back;
+        delay(20);
+    }
+    ESP_LOGI(TAG, "Capture mode end -> deep sleep");
 }
 
 void Yanchy::deepSleep() {

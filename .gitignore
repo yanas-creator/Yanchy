@@ -11,3 +11,4 @@ SESSION_NOTES.md
 tools/screenshot/out
 src.zip
 models.txt
+__pycache__/
