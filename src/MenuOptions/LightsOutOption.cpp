@@ -246,14 +246,6 @@ void LightsOutOption::drawGame(Adafruit_GFX *display) {
     snprintf(buf, sizeof(buf), "LIGHTS OUT %u", static_cast<unsigned>(_level));
     display->print(buf);
 
-    display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
-    snprintf(buf, sizeof(buf), "M:%u  On:%d", static_cast<unsigned>(_moves), litCount());
-    int16_t x1, y1;
-    uint16_t tw, th;
-    display->getTextBounds(buf, 0, 0, &x1, &y1, &tw, &th);
-    display->setCursor(SCREEN_W - static_cast<int16_t>(tw) - 6, 14);
-    display->print(buf);
-
     // --- Grid ---
     for (int r = 0; r < SIZE; r++) {
         for (int c = 0; c < SIZE; c++) {

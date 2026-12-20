@@ -57,7 +57,7 @@ namespace {
     constexpr const char *NVS_LOSS  = "c4_loss";
     constexpr const char *NVS_DRAWS = "c4_draws";
 
-    const char *const LEVEL_NAMES[] = { "Easy", "Medium", "Hard" };
+    const char *const LEVEL_NAMES[] = { "E", "M", "H" };
     const int LEVEL_DEPTH[]         = { 2, 4, 7 };
 
     void printCentered(Adafruit_GFX *d, const char *s, int16_t cx, int16_t baseline) {
