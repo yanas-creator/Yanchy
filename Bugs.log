@@ -1,3 +1,10 @@
+================================================================================
+ARCHIVE — historique, plus de backlog actif
+================================================================================
+Les bugs décrits dans ce fichier sont tous corrigés ou abandonnés.
+Conservé pour contexte (wake-up, timing, bug date SmallRTC).
+================================================================================
+
 ======================================
 Bug Option Vide lors de la navigation:
 ======================================
