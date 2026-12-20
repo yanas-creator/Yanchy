@@ -8,6 +8,40 @@ Every entry below is a git tag that marks firmware flashed to a watch.
 Versions `v1.18.2`, `v1.18.3` and `v1.23.0` were bumped but never tagged;
 their changes are folded into the next tagged release.
 
+## [1.58.0] - 2026-12-20
+
+### Added
+- In-game screenshot capture: holding Back+Select for 2 s inside any real-time
+  game loop (Snake, Vault, Pong, Breakout, Flappy, BubbleLevel, Tetris, Sokoban)
+  and the FastWave tuning app dumps the framebuffer, and the game keeps running
+  afterwards (`1cf1f6d`). Turn-based games already worked (one wake per move).
+  Shared detection/dump helper in `src/CaptureChord.h`; Snake/Tetris refresh
+  their delta-time anchor so the hold does not jump gravity.
+
+## [1.57.1] - 2026-12-20
+
+### Fixed
+- Capture mode: exit right after a dump so the watch is responsive again — it
+  previously stayed awake ignoring every button but Back until a tap or the
+  2-minute timeout. PC script now defaults to native 200×200 (`ca57f19`).
+
+## [1.57.0] - 2026-12-20
+
+### Added
+- Serial framebuffer screenshot capture: hold Back+Select for 2 s to enter
+  capture mode, send `S` to dump the 200×200 1-bit framebuffer as base64
+  (BEGIN_BMP/END_BMP markers); `tools/screenshot_capture.py` rebuilds the PNG
+  with `--invert`/`--flip-h` (`dc0d865`).
+- Host screenshot harness (`tools/screenshot/`) rendering the watchfaces to PNG
+  for visual review without flashing the watch (`83920da`).
+
+## [1.56.3] - 2026-12-20
+
+### Fixed
+- RemindMedic: reorder the edit display to `<letter> <ON/OFF> <HH:MM>` and hide
+  the time when the slot is disabled; the `>` cursor sits in front of the active
+  field and skips the time fields of disabled slots (`c070116`).
+
 ## [1.56.2] - 2026-12-20
 
 ### Fixed

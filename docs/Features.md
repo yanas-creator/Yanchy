@@ -14,4 +14,5 @@ So far Yanchy consists of following features, with easy way of adding new ones:
 - **Settings toggles in the menu**: the ">Yanchy…" page exposes `>Theme` and `>FastWave` as on/off switches (Select toggles), alongside WiFi/Settings/Reboot.
 - **Notes**: keep up to ~15 KB of text on the watch. `>Put in Notes` opens a SoftAP web portal (SSID "Yanchy", http://192.168.4.1) that pre-fills the note already stored; `>View Notes` renders it full-screen with lightweight Markdown (headings, **bold**, *italic*, `---` rules), pagination and the light/dark theme.
 - **Vault**: a Notes-like text store protected by an access code, for sensitive text.
+- **Screenshot capture**: hold Back+Select for 2 s to dump the 200×200 e-ink framebuffer to a PNG on the PC over serial — works out of game (capture mode) and inside every real-time game loop, where the game keeps running after the dump. See [Screenshot.md](Screenshot.md).
 - **More to come**: Standard bs

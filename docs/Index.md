@@ -9,3 +9,4 @@ Welcome to the TinyWatchy documentation. Click any link below to learn what you 
 - [Resources](Resources.md)
 - [Adding watchface](Adding_watchface.md)
 - [Adding functionality](Adding_option.md)
+- [Screenshot capture](Screenshot.md)
