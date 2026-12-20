@@ -8,6 +8,25 @@ Every entry below is a git tag that marks firmware flashed to a watch.
 Versions `v1.18.2`, `v1.18.3` and `v1.23.0` were bumped but never tagged;
 their changes are folded into the next tagged release.
 
+## [1.59.0] - 2026-12-20
+
+### Added
+- OpenWeatherMap API key is now a setting: it is entered through the Settings
+  portal (Menu > Yanchy > Settings, SoftAP "Yanchy") and stored in NVS, instead
+  of a compile-time `#define OPENWEATHERMAP_API_KEY` in `defines_private.h`
+  (`89c360c`). The portal field is a password input and is never pre-filled;
+  leaving it blank keeps the currently stored key, and "Reset to defaults"
+  clears it. `UpdateMeteoOption::fetchAndSave()` reads the key at runtime, so
+  both the manual fetch and the daily weather cron use it.
+
+## [1.58.1] - 2026-12-20
+
+### Fixed
+- The full-screen About and QR-code views now survive deep sleep: their `_active`
+  flag is `RTC_DATA_ATTR` (same pattern as Meteo/Tide/SolarCompass), so a
+  screenshot capture taken on the capture wake renders the view instead of the
+  default watchface (`3523b9d`).
+
 ## [1.58.0] - 2026-12-20
 
 ### Added
