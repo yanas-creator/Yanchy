@@ -8,5 +8,6 @@ src/MenuOptions/Private
 src/Private
 .aider*
 SESSION_NOTES.md
+tools/screenshot/out
 src.zip
 models.txt
