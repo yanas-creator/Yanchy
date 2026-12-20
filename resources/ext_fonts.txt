@@ -1,0 +1,10 @@
+# Latin-1 (0x20-0xFF) fonts for Yanchy resources.
+# One path per line, relative to resources/fonts/.
+# Managed by ./tools/resources.sh (interactive); hand-editable.
+8/Roboto_Condensed_ExtraBoldItalic.ttf
+8/Roboto_Condensed_ExtraBold.ttf
+8/Roboto_Condensed_Italic.ttf
+8/Roboto_Condensed_Medium.ttf
+8/Roboto_Condensed_Regular.ttf
+10/Roboto_Condensed_Bold.ttf
+12/Roboto_Condensed_Bold.ttf
