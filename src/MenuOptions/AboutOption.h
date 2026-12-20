@@ -36,7 +36,9 @@ public:
     void onBackButtonPressed() override;
 
 private:
-    bool _active = false;
+    // RTC_DATA_ATTR: survives deep sleep so the full-screen About view is still
+    // active on the capture wake (same pattern as Meteo/Tide/SolarCompass).
+    RTC_DATA_ATTR static bool _active;
 };
 
 #endif //YANCHY_ABOUTOPTION_H

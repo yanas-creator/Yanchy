@@ -41,7 +41,9 @@ private:
     void drawQRCode(Adafruit_GFX *display);
 
     ArduinoNvs *_nvs;
-    bool _active = false;
+    // RTC_DATA_ATTR: survives deep sleep so the full-screen QR view is still
+    // active on the capture wake (same pattern as Meteo/Tide/SolarCompass).
+    RTC_DATA_ATTR static bool _active;
 };
 
 #endif

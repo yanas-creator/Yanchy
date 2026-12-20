@@ -19,6 +19,8 @@ along with Yanchy. If not, see [http://www.gnu.org/licenses/].
 #include <qrcode.h>
 #include "log.h"
 
+bool ViewQRCodeOption::_active = false;
+
 // Maximum supported version: beyond it, modules would be under 2 px
 // on the 200x200 screen and the QR would no longer be scannable.
 // Version 19: size=93 → 200 / (93 + 2*2) = minimum scale 2.

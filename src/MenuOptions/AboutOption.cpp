@@ -22,6 +22,8 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "AboutOption.h"
 #include "resources.h"
 
+bool AboutOption::_active = false;
+
 // Macro to stringify a macro
 #define STRINGIFY(x) #x
 #define TOSTRING(x) STRINGIFY(x)
