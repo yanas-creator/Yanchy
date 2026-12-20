@@ -127,16 +127,14 @@ ensure_fontconvert() {
 # ---------------------------------------------------------- asset discovery --
 
 # Print one asset per line: "<absolute path>\t<symbol base>"
+# Size sub-directories are visited in numeric order (6, 8, 10, ... 64).
 discover_fonts() {
-    local dir sub f
+    local dir base sub f
     # One level of size directories under resources/fonts/ (plus private/).
     for dir in "$RES_DIR/fonts" "$RES_DIR/fonts/private"; do
         [[ -d "$dir" ]] || continue
-        for sub in "$dir"/*/; do
-            [[ -d "$sub" ]] || continue
-            sub="${sub%/}"
-            local base
-            base="$(basename "$sub")"
+        # "size<TAB>path" pairs, sorted numerically by size.
+        while IFS=$'\t' read -r base sub; do
             [[ "$base" == *.sh || "$base" == *.h ]] && continue
             while IFS= read -r -d '' f; do
                 local name sym
@@ -145,7 +143,11 @@ discover_fonts() {
                 sym="${name^^}_${base}"
                 printf '%s\t%s\n' "$f" "$sym"
             done < <(find "$sub" -maxdepth 1 -name '*.ttf' -print0 | sort -z)
-        done
+        done < <(
+            find "$dir" -mindepth 1 -maxdepth 1 -type d -print0 \
+                | while IFS= read -r -d '' d; do printf '%s\t%s\n' "${d##*/}" "$d"; done \
+                | sort -t$'\t' -k1,1n
+        )
     done
 }
 
