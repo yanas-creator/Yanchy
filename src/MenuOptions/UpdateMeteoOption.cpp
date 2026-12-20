@@ -170,10 +170,23 @@ bool UpdateMeteoOption::fetchAndSave() {
         return false;
     }
 
-    const size_t docCap = payload.length() * 2 + 4096;
+    // Filter: keep only the fields the forecast actually reads. The full 40-slot
+    // payload builds a ~22 KB tree that cannot fit the largest contiguous heap
+    // block (~25 KB, fragmented); the filtered tree is ~4 KB and parses reliably.
+    StaticJsonDocument<256> filter;
+    filter["city"]["name"] = true;
+    filter["list"][0]["dt"] = true;
+    filter["list"][0]["main"]["temp"] = true;
+    filter["list"][0]["main"]["temp_min"] = true;
+    filter["list"][0]["main"]["temp_max"] = true;
+    filter["list"][0]["weather"][0]["id"] = true;
+
+    const size_t docCap = payload.length() / 3 + 2048;
     DynamicJsonDocument doc(docCap);
-    DeserializationError err = deserializeJson(doc, payload);
+    DeserializationError err = deserializeJson(doc, payload,
+                                               DeserializationOption::Filter(filter));
     if (err) {
+        ESP_LOGE(TAG, "JSON parse FAILED: %s", err.c_str());
         strncpy(_errorMsg, "JSON invalid", sizeof(_errorMsg) - 1);
         return false;
     }
