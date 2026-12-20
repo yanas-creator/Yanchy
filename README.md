@@ -1,6 +1,8 @@
 # Yanchy
 
-Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32), designed with a focus on power efficiency, simplicity and functionality. It aims to provide a lightweight yet powerful experience for users who prioritize extended battery life and a straightforward user interface.
+**Weeks of battery. A display fast enough to play. A toolkit for every wrist.**
+
+Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32) that refuses the usual trade-offs: it lasts for **weeks, not days**, its custom **FastWave** engine makes e-ink refresh fast enough for real-time games, and it packs a huge pile of genuinely useful options — medication reminders, a solar compass, a bubble level, an encrypted vault, notes, weather and tides, plus a dozen arcade classics.
 
 > **Hardware**: Watchy V2 only (ESP32-D0WDQ6). Support for earlier versions is not planned.
 
@@ -8,26 +10,45 @@ Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32)
   <img src="images/photo_splash.webp" alt="Yanchy splash screen" width="240">
 </p>
 
-## Features
+## Why Yanchy
 
-- **Power Efficiency** — up to 5+ weeks of battery life on a 250 mAh cell. The watch deep-sleeps between interactions and wakes only on button presses, alarms or scheduled jobs.
-- **Simple UI** — one button-driven menu (Prev / Select / Next / Back) with an e-ink face that stays readable at a glance.
-- **Customization** — Wi-Fi, location, timezone and sleep window are configured from the watch itself through captive portals; no recompilation needed for daily settings.
-- **Low Resource Consumption** — minimal RAM/flash footprint, integer-only math where it matters.
-- **[FastWave](docs/FASTWAVE.md) display engine** — a custom fast-differential e-ink waveform for the SSD1681 panel, with a top-up stage that clears ghost trails. It gives fast, clean partial refreshes so the action games animate smoothly instead of flashing full-screen.
-- **Clock accuracy** — measures the RTC quartz drift against NTP and applies a continuous correction (measurement window tunable 6 h–7 d), keeping time accurate without constant Wi-Fi sync.
+- **Weeks of battery, not days.** Up to **5+ weeks** on a single 250 mAh cell. The watch deep-sleeps between interactions and wakes only on a button press, an alarm or a scheduled job — no always-on screen, no constant Wi-Fi.
+- **E-ink that keeps up with you.** The custom **FastWave** engine cuts a partial refresh from ~458 ms down to **~120–152 ms**, so Snake, Pong, Breakout and Tetris animate smoothly instead of flashing full-screen.
+- **One watch, a whole toolkit.** Themes, drift correction, medication reminders, solar compass, bubble level, encrypted vault, notes, weather, tides, step counting… and twelve games plus a dice roller.
+- **Tweak it from the watch itself.** Wi-Fi, location, timezone and sleep window are configured through captive portals on the watch — no recompilation for daily settings.
 
-## What's inside
+## Highlights
 
-### Watchfaces
-Analog clock face, default digital face, and more (extensible — see the docs below).
+### Battery life
+Deep sleep by default, wake on demand (accelerometer double-tap, buttons, alarms, cron jobs). Integer-only math where it matters, minimal RAM/flash footprint. **5+ weeks** per charge on a 250 mAh cell.
 
-<p align="center">
-  <img src="images/photo_analog_face.webp" alt="Analog watchface" width="180"> &nbsp; <img src="images/photo_digital_face.webp" alt="Digital watchface" width="180">
-</p>
+### FastWave — fast e-ink refresh
+A custom fast-differential waveform for the SSD1681 panel, with a top-up stage that clears ghost trails. Partial refreshes drop from ~458 ms to **~120–152 ms**, giving smooth, low-ghosting motion in the action games. Toggle with the Prev+Select chord or the `>FastWave` menu option (opt-in, persisted). See [FastWave](docs/FASTWAVE.md).
 
-### Games
-Twelve games playable with a single button: Tetris, Pong, Snake, Breakout, Flappy Bird, 2048, Sokoban, Connect 4, Lights Out, Minesweeper, Awale (mancala) and Blackjack — plus a Dice roller. The fast action games (Snake, Pong, Breakout, Flappy, Tetris, Sokoban) render through the **FastWave** fast-differential waveform for smooth, low-ghosting motion.
+### Themes
+A global light/dark theme. Toggle with the Next+Prev chord or the `>Theme` menu option; persisted in NVS so it survives a power-off. Every watchface, menu option and game picks its colours via `themeBg()`/`themeFg()` — even dark-by-design screens (weather, tide, vault) follow the theme.
+
+### Clock accuracy without constant Wi-Fi
+Yanchy measures the RTC quartz drift against NTP and applies a continuous correction (measurement window tunable 6 h–7 d). Time stays accurate with no constant sync. Menu options: **Drift** (start/end, live countdown), **Drift Min** (6 h–7 d), **Drift Info** (measured drift).
+
+### Medication reminders — RemindMedic
+Three slots — **Morning / Noon / Evening** — each with its own on/off flag and wake time. At the configured times the watch vibrates and shows a pill overlay. Stored in NVS and read by the alarm handler. See `>RemindMedic`.
+
+### Solar compass
+Point the watch at the sun and read your heading — a sun-position compass that needs no magnetic sensor. See `>Solar Compass`.
+
+### Bubble level
+A bubble level built on the accelerometer. See `>Level`.
+
+### Secret vault
+A text vault protected by an access code, for sensitive notes. Encrypted at rest, editable through the WiFi portal. See `>Put in Vault` / `>View Vault`.
+
+### Notes
+Keep up to ~15 KB of text on the watch. `>Put in Notes` opens a SoftAP web portal (SSID "Yanchy", http://192.168.4.1) that pre-fills the stored note; `>View Notes` renders it full-screen with lightweight Markdown (headings, **bold**, *italic*, rules), pagination and the light/dark theme.
+
+## Games — twelve classics and a dice roller
+
+A full arcade playable with a single button: **Tetris, Pong, Snake, Breakout, Flappy Bird, 2048, Sokoban, Connect 4, Lights Out, Minesweeper, Awale (mancala) and Blackjack** — plus a **Dice roller**. The fast action games (Snake, Pong, Breakout, Flappy, Tetris, Sokoban) render through the **FastWave** fast-differential waveform for smooth, low-ghosting motion.
 
 <p align="center">
   <img src="images/photo_game_tetris_play.webp" alt="Tetris" width="180"> &nbsp; <img src="images/photo_game_pong_play.webp" alt="Pong" width="180"> &nbsp; <img src="images/photo_game_snake_start.webp" alt="Snake" width="180">
@@ -39,25 +60,38 @@ Twelve games playable with a single button: Tetris, Pong, Snake, Breakout, Flapp
   <img src="images/photo_game_minesweeper_play.webp" alt="Minesweeper" width="180">
 </p>
 
-### Weather & Tides
+## Watchfaces
+
+Analog clock face, default digital face, and more — extensible, see the docs below.
+
+<p align="center">
+  <img src="images/photo_analog_face.webp" alt="Analog watchface" width="180"> &nbsp; <img src="images/photo_digital_face.webp" alt="Digital watchface" width="180">
+</p>
+
+## Weather & Tides
+
 <p align="center">
   <img src="images/photo_weather_forecast.webp" alt="4-day weather forecast" width="180"> &nbsp; <img src="images/photo_tides.webp" alt="Tide clock option (Hi/Lo tides at Concarneau)" width="180">
 </p>
 
-### Menu options
+## Menu options
+
 | Category | Options |
 |---|---|
 | Time & date | NTP sync, Moon phase, Sunset/Sunrise, Solar compass, Tide clock |
 | Clock accuracy | RTC drift measurement & correction: Drift (start/end, live countdown), Drift Min (6 h–7 d min duration), Drift Info (measured drift) |
 | Weather | OpenWeatherMap fetch + offline cache (current conditions, 12 h and 4-day forecast) |
 | Health | Step counter graph, Trip meter (speed/distance) |
-| Alarms & timers | Alarm set/clear, Countdown timer with vibration, Cron-style scheduled jobs |
+| Alarms & reminders | Alarm set/clear, **RemindMedic** (Morning/Noon/Evening medication slots), countdown timer with vibration, cron-style scheduled jobs |
 | QR codes | Generate vCard/Wi-Fi QR codes, view stored codes |
 | Vault | Encrypted-at-rest text vault behind a key-sequence lock, editable via WiFi portal |
+| Notes | ~15 KB text store with a SoftAP web portal and Markdown viewer |
+| Tools | Bubble level, solar compass |
 | Connectivity | WiFi setup portal (WiFiManager-style), Settings portal, Reboot |
 | Games | Tetris, Snake, Sokoban, Minesweeper, Lights Out, Pong, Connect 4, Game 2048, Breakout, Flappy Bird, Awale, Blackjack, Dice |
 
 ### More from the menu
+
 <p align="center">
   <img src="images/photo_menu_trip.webp" alt="Trip meter (speed/distance)" width="180"> &nbsp; <img src="images/photo_solar_compass.webp" alt="Solar compass" width="180">
   <br>
