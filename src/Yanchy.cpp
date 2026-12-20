@@ -234,7 +234,7 @@ void Yanchy::setup() {
     // 30-68 mA @ 240 MHz vs 20-31 mA @ 80 MHz, WiFi/BT off). The frequency
     // is lowered only when a loop actually runs, and restored right after.
     bool ranAwakeLoop = false;
-    // Alarm ringing: stay awake animating the bell until any button is pressed.
+    // Alarm ringing: stay awake showing the static bell until any button is pressed.
     // An RTC (EXT0) wake never has a game/level/vault active, so this is
     // mutually exclusive with the loops below.
     if (_screenInfo.alarmRinging) {
@@ -1133,9 +1133,9 @@ void Yanchy::runMenuScrollLoop() {
     ESP_LOGE("Yanchy", "Menu scroll loop end -> deep sleep");
 }
 
-// Alarm ringing: stay awake and animate the bell (left/right frames) until any
-// button is pressed. Each step alternates alarmBellFrame and pushes one partial
-// refresh (FastWave differential), so the bell visibly rings. On any button press
+// Alarm ringing: stay awake showing the static bell until any button is pressed.
+// The bell image is drawn once by the wake-up render (handleWakeUp); the loop only
+// polls for a button press (no animation, no repeated refresh). On any button press
 // the vibration motor is stopped (mirroring the boot path) and the loop returns;
 // the caller then goes back to deep sleep as usual.
 void Yanchy::runAlarmLoop() {
@@ -1155,7 +1155,7 @@ void Yanchy::runAlarmLoop() {
         delay(10);
     }
 
-    ESP_LOGI(TAG, "Alarm animation loop start (animate until a button is pressed)");
+    ESP_LOGI(TAG, "Alarm loop start (static bell, wait for a button press)");
 
     while (_screenInfo.alarmRinging) {
         const bool anyButton = digitalRead(RIGHT_BTN_PIN) == HIGH ||
@@ -1169,10 +1169,7 @@ void Yanchy::runAlarmLoop() {
             _screenInfo.alarmRinging = false;
             break;
         }
-        // Alternate the bell frame and refresh; the partial refresh paces the loop.
-        _screenInfo.alarmBellFrame++;
-        _screen.update(true);
-        delay(150);
+        delay(50); // idle poll; the static bell is already on screen
     }
 
     // Any button press dismissed the alarm (alarmRinging=false): one full refresh
@@ -1180,7 +1177,7 @@ void Yanchy::runAlarmLoop() {
     // the large centred overlay).
     _screen.update(false);
 
-    ESP_LOGI(TAG, "Alarm animation loop end -> deep sleep");
+    ESP_LOGI(TAG, "Alarm loop end -> deep sleep");
 }
 
 void Yanchy::deepSleep() {
