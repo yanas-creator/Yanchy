@@ -29,6 +29,15 @@ readonly FG_GREEN=$'\033[38;5;84m'
 readonly FG_RED=$'\033[38;5;203m'
 readonly BOLD=$'\033[1m'
 readonly ANSI_RESET=$'\033[0m'
+readonly CURSOR_HIDE=$'\033[?25l'
+readonly CURSOR_SHOW=$'\033[?25h'
+
+# Restore the cursor on a best-effort basis. Ignore environments where
+# /dev/tty is unavailable (piped / CI runs) so non-interactive modes stay quiet.
+cleanup_terminal() {
+    ( printf '%s%s' "$CURSOR_SHOW" "$ANSI_RESET" >/dev/tty ) 2>/dev/null || true
+}
+trap cleanup_terminal EXIT INT TERM
 
 # Fonts extended to Latin-1 (0x20-0xFF) so accents / cedilla render in the
 # Notes / Vault text renderer. Every other font keeps the default ASCII range
@@ -70,7 +79,8 @@ are included when present. The header is written atomically: a temporary file
 is built first and moved into place only on success.
 
 Usage:
-  ./tools/resources.sh              generate everything (fonts + images)
+  ./tools/resources.sh              interactive menu (or generate everything if no TTY)
+  ./tools/resources.sh -i           force the interactive menu
   ./tools/resources.sh --fonts      generate fonts only
   ./tools/resources.sh --images     generate images only
   ./tools/resources.sh --list       list discovered assets + symbol names (dry run)
@@ -278,17 +288,123 @@ do_generate() {
     info "  time:   $((SECONDS - start))s"
 }
 
+# ------------------------------------------------------------ interactive ---
+
+read_key() {
+    local key="" seq1="" seq2="" trash=""
+    if ! IFS= read -rsn1 key </dev/tty; then
+        printf 'ESC'
+        return 0
+    fi
+    case "$key" in
+        $'\x1b')
+            if IFS= read -rsn1 -t 0.05 seq1 </dev/tty && [[ "$seq1" == "[" || "$seq1" == "O" ]]; then
+                if IFS= read -rsn1 -t 0.05 seq2 </dev/tty; then
+                    while IFS= read -rsn1 -t 0.01 trash </dev/tty; do :; done
+                    case "$seq2" in
+                        A) printf 'UP'; return 0 ;;
+                        B) printf 'DOWN'; return 0 ;;
+                    esac
+                fi
+            fi
+            printf 'ESC'
+            ;;
+        ''|$'\r'|$'\n')
+            printf 'ENTER'
+            ;;
+        k|K) printf 'UP' ;;
+        j|J) printf 'DOWN' ;;
+        *) printf 'OTHER' ;;
+    esac
+}
+
+# Single-choice selector: draws UI on /dev/tty, prints chosen label on stdout.
+# Returns 1 if cancelled (esc).
+pick_single() {
+    local header="$1"
+    shift
+    local -a options=("$@")
+    local count=${#options[@]}
+    local cursor=0 i pointer color key frame first_draw=1
+
+    printf '\n%s%s%s%s\n\n' "$CURSOR_HIDE" "$FG_GREY" "$header" "$ANSI_RESET" >/dev/tty
+
+    while true; do
+        frame=""
+        if (( first_draw == 0 )); then
+            frame+=$'\033['"${count}A"
+        fi
+        first_draw=0
+
+        for ((i = 0; i < count; i++)); do
+            if (( i == cursor )); then
+                pointer=">"
+                color="$FG_ORANGE"
+            else
+                pointer=" "
+                color="$FG_GREY"
+            fi
+            frame+=$'\r'"${color}${pointer} ${options[$i]}${ANSI_RESET}"$'\033[K\n'
+        done
+
+        printf '%s' "$frame" >/dev/tty
+
+        key="$(read_key)"
+        case "$key" in
+            UP)   if (( cursor > 0 )); then ((cursor--)); fi ;;
+            DOWN) if (( cursor + 1 < count )); then ((cursor++)); fi ;;
+            ENTER)
+                printf '%s' "$CURSOR_SHOW" >/dev/tty
+                printf '%s' "${options[$cursor]}"
+                return 0
+                ;;
+            ESC)
+                printf '%s' "$CURSOR_SHOW" >/dev/tty
+                return 1
+                ;;
+        esac
+    done
+}
+
+interactive_mode() {
+    [[ -t 0 && -t 1 ]] || die "Interactive mode needs a terminal (use --fonts/--images/--list/--check instead)."
+
+    printf '%s%s%s%s\n' "$FG_ORANGE" "$BOLD" "$(print_banner)" "$ANSI_RESET" >/dev/tty
+    printf '\n  %sResource generation%s\n\n' "$FG_WHITE" "$ANSI_RESET" >/dev/tty
+
+    local choice
+    choice="$(pick_single "What to do?" \
+        "Generate everything (fonts + images)" \
+        "Fonts only" \
+        "Images only" \
+        "List assets (dry run)" \
+        "Check if header is up to date")" || { info "Cancelled."; return 0; }
+
+    case "$choice" in
+        "Generate everything (fonts + images)") do_generate 1 1 ;;
+        "Fonts only")                           do_generate 1 0 ;;
+        "Images only")                          do_generate 0 1 ;;
+        "List assets (dry run)")                list_assets ;;
+        "Check if header is up to date")        check_up_to_date ;;
+    esac
+}
+
 # ------------------------------------------------------------- CLI parsing --
 
 DO_FONTS=1
 DO_IMAGES=1
 MODE="generate"
+INTERACTIVE=0
+ORIGINAL_ARGC=$#
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -h|--help)
             usage
             exit 0
+            ;;
+        -i|--interactive)
+            INTERACTIVE=1
             ;;
         --fonts)
             DO_FONTS=1; DO_IMAGES=0
@@ -310,6 +426,21 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -d "$RES_DIR" ]] || die "resources/ directory not found at '$RES_DIR'."
+
+# No arguments and a terminal -> interactive menu (mirrors tools/setup.sh).
+# No arguments without a terminal -> generate everything (script-friendly).
+if (( ORIGINAL_ARGC == 0 )) && (( INTERACTIVE == 0 )); then
+    if [[ -t 0 && -t 1 ]]; then
+        interactive_mode
+        exit 0
+    fi
+    MODE="generate"
+fi
+
+if (( INTERACTIVE == 1 )); then
+    interactive_mode
+    exit 0
+fi
 
 case "$MODE" in
     list)   list_assets ;;
