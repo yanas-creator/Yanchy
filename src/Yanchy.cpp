@@ -1238,9 +1238,10 @@ void Yanchy::updateBatteryVoltage() {
     voltage = std::floor(voltage);
     voltage /= 100.f;
 
+    // Map the usable range 3.6 V (empty) -> 4.2 V (full) onto 0-100 %.
     voltage = std::clamp(voltage, 3.6f, 4.2f);
     voltage -= 3.6f;
-    voltage = std::round(voltage * 200.0f);
+    voltage = std::round(voltage * (100.0f / 0.6f));
     _screenInfo.battery = static_cast<uint8_t>(voltage);
 }
 
