@@ -36,6 +36,11 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 // cursor, NEXT/PREV adjust the current field (coarse = +/-10, fine = +/-1, ON/OFF
 // toggles), BACK exits. The cursor lives in RTC memory so it survives deep sleep
 // between presses.
+//
+// Disabled slots hide their time and expose only the ON/OFF toggle: the cursor
+// skips the four time fields of an OFF slot (Option A), so a slot must be turned
+// ON before its time can be edited. Toggling a slot ON jumps the cursor to its
+// hour field; toggling it OFF keeps the cursor on the ON/OFF field.
 class RemindMedicOption : public AbstractOption {
 public:
     explicit RemindMedicOption(ArduinoNvs *nvs);
@@ -60,6 +65,17 @@ private:
     // Field layout within a slot: hour coarse, hour fine, minute coarse, minute
     // fine, then the ON/OFF toggle. Five fields per slot.
     static constexpr uint8_t FIELDS_PER_SLOT = 5;
+
+    // True when the field at `pos` is editable: the ON/OFF toggle (field 4) always,
+    // the four time fields only when the slot is enabled (Option A).
+    static bool isFieldEditable(uint8_t pos, const MedicSlotConfig slots[MEDIC_SLOT_COUNT]);
+
+    // First editable field position scanning from 0 (where edit mode starts).
+    static uint8_t firstEditablePos(const MedicSlotConfig slots[MEDIC_SLOT_COUNT]);
+
+    // Next editable field position after `pos`, wrapping around 0..14 and skipping
+    // the time fields of disabled slots.
+    static uint8_t nextEditablePos(uint8_t pos, const MedicSlotConfig slots[MEDIC_SLOT_COUNT]);
 
     ArduinoNvs *_nvs;
 
