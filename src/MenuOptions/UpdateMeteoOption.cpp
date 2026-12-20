@@ -8,7 +8,6 @@ Copyright 2026, Yanas [sebastien.motala@gmail.com]
 #include "SettingsHelper.h"
 #include "log.h"
 #include <HTTPClient.h>
-#include <WiFiClientSecure.h>
 #include <ArduinoJson.h>
 #include <cstdio>
 #include <cstring>
@@ -128,31 +127,7 @@ bool UpdateMeteoOption::fetchAndSave() {
     int code = -1;
     {
         char url[220];
-        snprintf(url, sizeof(url), "https://api.openweathermap.org%s", path);
-        ESP_LOGI(TAG, "TRY HTTPS");
-        WiFiClientSecure client;
-        client.setInsecure();
-        client.setTimeout(20);
-#if defined(ESP_ARDUINO_VERSION_MAJOR) && (ESP_ARDUINO_VERSION_MAJOR >= 2)
-        client.setHandshakeTimeout(30);
-#endif
-        HTTPClient http;
-        http.setTimeout(20000);
-        http.setConnectTimeout(15000);
-        http.setReuse(false);
-        http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-        if (http.begin(client, url)) {
-            code = http.GET();
-            if (code == HTTP_CODE_OK) payload = http.getString();
-            http.end();
-        }
-    }
-
-    if (code != HTTP_CODE_OK || payload.length() < 50) {
-        delay(200);
-        char url[220];
         snprintf(url, sizeof(url), "http://api.openweathermap.org%s", path);
-        ESP_LOGI(TAG, "TRY HTTP");
         HTTPClient http;
         http.setTimeout(15000);
         http.setConnectTimeout(10000);
