@@ -231,8 +231,6 @@ bool UpdateMeteoOption::fetchAndSave() {
         localtime_r(&t, &tm_local);
 
         float temp = item["main"]["temp"] | -999.0f;
-        float tMin = item["main"]["temp_min"] | temp;
-        float tMax = item["main"]["temp_max"] | temp;
         int weatherId = item["weather"][0]["id"] | 800;
 
         if (dt + 5400 < (long)nowUtc) continue;
@@ -263,21 +261,19 @@ bool UpdateMeteoOption::fetchAndSave() {
             if (nDays >= 4) continue; // Strictly limited to 4 future days
             di = nDays++;
             days[di].yday = key;
-            days[di].tMin = tMin;
-            days[di].tMax = tMax;
+            days[di].tMin = temp;
+            days[di].tMax = temp;
             days[di].weatherId = weatherId;
             static const char* wd[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
             snprintf(days[di].desc, sizeof(days[di].desc), "%s %02d",
                      wd[tm_local.tm_wday], tm_local.tm_mday);
-            if (tm_local.tm_hour >= 11 && tm_local.tm_hour <= 15) {
-                days[di].weatherId = weatherId;
-            }
         } else {
-            if (tMin < days[di].tMin) days[di].tMin = tMin;
-            if (tMax > days[di].tMax) days[di].tMax = tMax;
-            if (tm_local.tm_hour >= 11 && tm_local.tm_hour <= 15) {
-                days[di].weatherId = weatherId;
-            }
+            if (temp < days[di].tMin) days[di].tMin = temp;
+            if (temp > days[di].tMax) days[di].tMax = temp;
+        }
+        // Representative icon: prefer the midday slot (11:00-15:00) over the first one
+        if (tm_local.tm_hour >= 11 && tm_local.tm_hour <= 15) {
+            days[di].weatherId = weatherId;
         }
     }
 
