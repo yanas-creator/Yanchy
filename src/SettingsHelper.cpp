@@ -43,6 +43,7 @@ static const char *NVS_KEY_LON   = "set_lon";
 static const char *NVS_KEY_TZ    = "set_tz";
 static const char *NVS_KEY_SLEEP_S = "set_sleep_s";
 static const char *NVS_KEY_SLEEP_E = "set_sleep_e";
+static const char *NVS_KEY_OWM   = "set_owm";    // OpenWeatherMap API key
 static const char *NVS_KEY_FLAG  = "set_ok";   // 1 if the portal has already stored something
 
 static ArduinoNvs *s_nvs = nullptr;
@@ -96,6 +97,22 @@ int SettingsHelper::getSleepEnd() {
     return SLEEP_END;
 }
 
+std::string SettingsHelper::getOWMKey() {
+    if (s_nvs) {
+        std::string s = s_nvs->getString(NVS_KEY_OWM).c_str();
+        if (!s.empty()) return s;
+    }
+    return std::string();
+}
+
+bool SettingsHelper::saveOWMKey(const std::string &key) {
+    if (!s_nvs) return false;
+    if (key.empty() || key.length() > 40) return false;
+    bool ok = s_nvs->setString(NVS_KEY_OWM, key.c_str());
+    ESP_LOGI(TAG, "OWM key saved : %s", ok ? "OK" : "FAIL");
+    return ok;
+}
+
 void SettingsHelper::applyTimezone() {
     std::string tz = getTimezone();
     setenv("TZ", tz.c_str(), 1);
@@ -137,6 +154,7 @@ void SettingsHelper::clearSettings() {
     s_nvs->setString(NVS_KEY_TZ, "");
     s_nvs->setInt(NVS_KEY_SLEEP_S,(int32_t) -1);
     s_nvs->setInt(NVS_KEY_SLEEP_E,(int32_t) -1);
+    s_nvs->setString(NVS_KEY_OWM, "");
     s_nvs->setInt(NVS_KEY_FLAG,(int32_t) 0);
     ESP_LOGI(TAG, "Settings cleared (fallback to defines_private.h)");
 }

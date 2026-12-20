@@ -120,6 +120,17 @@ static String buildPage() {
     page += "</div>";
     page += "<p class='note'>During this window the watch is considered &quot;asleep&quot; (steps paused, etc.)</p>";
 
+    page += "<label for='owm'>OpenWeatherMap API key</label>";
+    page += "<input id='owm' type='password' name='owm' maxlength='40' autocomplete='off'";
+    page += " placeholder='32-char key (leave blank to keep current)'>";
+    page += "<p class='note'>";
+    if (!SettingsHelper::getOWMKey().empty()) {
+        page += "A key is already set.";
+    } else {
+        page += "No key set yet — required for the weather fetch.";
+    }
+    page += "</p>";
+
     page += "<input type='submit' value='Save on Yanchy'></form>";
 
     if (SettingsHelper::hasStoredSettings()) {
@@ -212,12 +223,14 @@ void SettingsSetupOption::runConfigPortal() {
         String tz     = server.arg("tz");
         String ssStr  = server.arg("sleep_start");
         String seStr  = server.arg("sleep_end");
+        String owm    = server.arg("owm");
 
         latStr.trim();
         lonStr.trim();
         tz.trim();
         ssStr.trim();
         seStr.trim();
+        owm.trim();
 
         float lat = latStr.toFloat();
         float lon = lonStr.toFloat();
@@ -232,7 +245,18 @@ void SettingsSetupOption::runConfigPortal() {
             return;
         }
 
+        // OpenWeatherMap API key is optional: blank keeps the current key.
+        if (owm.length() > 40) {
+            server.send(400, "text/html",
+                        buildMessagePage("Oops", "API key too long (max 40 chars)."));
+            return;
+        }
+
         if (SettingsHelper::saveSettings(lat, lon, tz.c_str(), sleepStart, sleepEnd)) {
+            if (owm.length() > 0 && !SettingsHelper::saveOWMKey(owm.c_str())) {
+                server.send(500, "text/html", buildMessagePage("Error", "Could not save the API key."));
+                return;
+            }
             SettingsHelper::applyTimezone();
             // Reload the system alarms (SLEEP_START / SLEEP_END)
             yanchy.getAlarmHandler().reloadSystemAlarms();
@@ -242,7 +266,11 @@ void SettingsSetupOption::runConfigPortal() {
                      "Saved:<br>Lat <b>%.5f</b> Lon <b>%.5f</b><br>"
                      "TZ <b>%s</b><br>Sleep <b>%d–%d</b>",
                      lat, lon, htmlEscape(tz).c_str(), sleepStart, sleepEnd);
-            server.send(200, "text/html", buildMessagePage("OK !", String(msg)));
+            String full = String(msg);
+            if (owm.length() > 0)      full += "<br>API key <b>updated</b>";
+            else if (!SettingsHelper::getOWMKey().empty()) full += "<br>API key <b>kept</b>";
+            else                       full += "<br><i>No API key set</i>";
+            server.send(200, "text/html", buildMessagePage("OK !", full));
             saved = true;
         } else {
             server.send(500, "text/html", buildMessagePage("Error", "Could not save to the watch."));

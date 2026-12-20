@@ -6,7 +6,6 @@ Copyright 2026, Yanas [sebastien.motala@gmail.com]
 #include "Yanchy.h"
 #include "WiFiHelper.h"
 #include "SettingsHelper.h"
-#include "defines_private.h"
 #include "log.h"
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
@@ -82,13 +81,10 @@ const char* UpdateMeteoOption::weatherLabel(int id) {
 }
 
 bool UpdateMeteoOption::fetchAndSave() {
-#ifndef OPENWEATHERMAP_API_KEY
-    strncpy(_errorMsg, "No API Key", sizeof(_errorMsg) - 1);
-    return false;
-#else
-    if (strcmp(OPENWEATHERMAP_API_KEY, "VOTRE_CLE_API_ICI") == 0 ||
-        OPENWEATHERMAP_API_KEY[0] == '\0') {
-        strncpy(_errorMsg, "API key to be defined", sizeof(_errorMsg) - 1);
+    // API key comes from the Settings portal (NVS); no compile-time define.
+    const std::string apiKey = SettingsHelper::getOWMKey();
+    if (apiKey.empty()) {
+        strncpy(_errorMsg, "No API Key", sizeof(_errorMsg) - 1);
         return false;
     }
     if (!WiFiHelper::hasCredentials()) {
@@ -126,7 +122,7 @@ bool UpdateMeteoOption::fetchAndSave() {
     // This allows excluding the current day and keeping 4 full days
     snprintf(path, sizeof(path),
              "/data/2.5/forecast?lat=%.5f&lon=%.5f&appid=%s&units=metric&lang=fr&cnt=40",
-             lat, lon, OPENWEATHERMAP_API_KEY);
+             lat, lon, apiKey.c_str());
 
     String payload;
     int code = -1;
@@ -329,5 +325,4 @@ bool UpdateMeteoOption::fetchAndSave() {
     ESP_LOGI(TAG, "Saved: %d hourly, %d daily, current=%.1f at %s",
              cache.numHourly, cache.numDaily, cache.currentTemp, ts);
     return true;
-#endif
 }

@@ -44,6 +44,11 @@ public:
     static int getSleepStart();   // hour 0..23
     static int getSleepEnd();     // hour 0..24 (exclusive)
 
+    // OpenWeatherMap API key: stored via the Settings portal (NVS) only.
+    // No compile-time fallback — the key lives exclusively in NVS.
+    static std::string getOWMKey();
+    static bool saveOWMKey(const std::string &key);
+
     // True if at least one value was stored via the portal
     static bool hasStoredSettings();
 

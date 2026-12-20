@@ -16,8 +16,8 @@
 #define SLEEP_START 1
 #define SLEEP_END 9
 
-// Clé API OpenWeatherMap (https://openweathermap.org/api) – gratuit pour le forecast 5j/3h
-// #define OPENWEATHERMAP_API_KEY "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+// Clé API OpenWeatherMap : se configure depuis la montre (Menu > Yanchy > Settings,
+// portal SoftAP). La clé vit uniquement dans la NVS — pas de #define.
 
 /*
  * Button map selection. Current options are 0 and 1
