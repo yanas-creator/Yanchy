@@ -1257,8 +1257,9 @@ void Yanchy::dumpFramebuffer() {
 
 // Screenshot capture mode: stay awake, listen on the serial port, dump the
 // framebuffer on demand. Entered via the Back+Select held-2s chord (see
-// handleWakeUp). Exit on 'Q'/'X' over serial, a single Back tap, or a 2-minute
-// safety timeout; the caller then goes back to deep sleep as usual.
+// handleWakeUp). It exits right after a dump ('S') so the watch is responsive
+// again; it also exits on 'Q'/'X', a single Back tap, or a 2-minute safety
+// timeout. The caller then goes back to deep sleep as usual.
 void Yanchy::runCaptureLoop() {
     ESP_LOGI(TAG, "Capture mode: send 'S' on serial to dump, 'Q' or Back to exit");
     pinMode(BACK_BTN_PIN, INPUT);
@@ -1279,6 +1280,10 @@ void Yanchy::runCaptureLoop() {
             const char c = Serial.read();
             if (c == 'S') {
                 dumpFramebuffer();
+                // One capture per wake: return to normal right after the dump so
+                // the watch responds to buttons again (no stuck capture mode).
+                // To capture another screen, navigate then re-enter the chord.
+                break;
             } else if (c == 'Q' || c == 'X') {
                 break;
             }

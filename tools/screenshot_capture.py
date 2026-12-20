@@ -16,7 +16,7 @@ Usage:
   python3 tools/screenshot_capture.py /dev/ttyUSB0    # explicit port
   python3 tools/screenshot_capture.py --invert        # swap black/white
   python3 tools/screenshot_capture.py --flip-h        # mirror horizontally
-  python3 tools/screenshot_capture.py --scale 4       # upscale factor
+  python3 tools/screenshot_capture.py --scale 3       # upscale (default is 1 = native 200x200)
 
 If the image comes out mirrored or inverted, fix it here with --flip-h/--invert
 (not on the watch).
@@ -144,7 +144,7 @@ def main():
     ap.add_argument("port", nargs="?", default=None, help="serial port (default: auto-detect)")
     ap.add_argument("--invert", action="store_true", help="swap black and white")
     ap.add_argument("--flip-h", action="store_true", help="mirror horizontally")
-    ap.add_argument("--scale", type=int, default=4, help="nearest-neighbor upscale factor")
+    ap.add_argument("--scale", type=int, default=1, help="nearest-neighbor upscale factor (1 = native 200x200)")
     ap.add_argument("-o", "--output", default=None, help="output PNG path")
     args = ap.parse_args()
 

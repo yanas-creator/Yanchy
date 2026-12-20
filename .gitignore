@@ -12,3 +12,4 @@ tools/screenshot/out
 src.zip
 models.txt
 __pycache__/
+watchy_capture_*.png
