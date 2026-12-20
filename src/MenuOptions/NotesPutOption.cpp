@@ -20,6 +20,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
+#include <vector>
 #include "NotesPutOption.h"
 #include "PortalLogo.h"
 #include "defines.h"
@@ -53,11 +54,14 @@ static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
 <body>
 )rawliteral";
 
-static const char HTML_PAGE_B[] PROGMEM = R"rawliteral(
+// Page body split around the textarea so the current note can be pre-filled.
+static const char HTML_PAGE_B1[] PROGMEM = R"rawliteral(
  <h2>Yanchy's Notes</h2>
  <p class='hint'>Text to keep on your watch (max 15000 bytes). Empty = clear the notes.</p>
  <form action='/set' method='POST'>
-  <textarea name='text' maxlength='15000' autocomplete='off' placeholder='Type or paste your text...'></textarea>
+  <textarea name='text' maxlength='15000' autocomplete='off' placeholder='Type or paste your text...'>)rawliteral";
+
+static const char HTML_PAGE_B2[] PROGMEM = R"rawliteral(</textarea>
   <br>
   <input type='submit' value='Save on Yanchy'>
  </form>
@@ -114,6 +118,30 @@ static String pageWithLogo(const char *head, const char *tail) {
     return page;
 }
 
+// Read the currently stored note (blob, with legacy string fallback) so the
+// portal textarea can be pre-filled with the note already on the watch.
+static String loadCurrentText(ArduinoNvs *nvs) {
+    if (nvs->getBlobSize(NVS_KEY) > 0) {
+        std::vector<uint8_t> buf = nvs->getBlob(NVS_KEY);
+        if (!buf.empty()) return String((const char *)buf.data(), buf.size());
+    }
+    return nvs->getString(NVS_KEY);
+}
+
+// Escape the characters that must not appear raw inside a <textarea>.
+static String escapeHtml(const String &s) {
+    String out;
+    out.reserve(s.length() + 16);
+    for (size_t i = 0; i < s.length(); ++i) {
+        char c = s[i];
+        if (c == '&')      out += "&amp;";
+        else if (c == '<') out += "&lt;";
+        else if (c == '>') out += "&gt;";
+        else               out += c;
+    }
+    return out;
+}
+
 NotesPutOption::NotesPutOption(ArduinoNvs *nvs) : _nvs(nvs) {}
 
 std::string NotesPutOption::getTitle() {
@@ -160,8 +188,17 @@ void NotesPutOption::runConfigPortal() {
 
     WebServer server(80);
 
-    server.on("/", HTTP_GET, [&server]() {
-        server.send(200, "text/html; charset=utf-8", pageWithLogo(HTML_PAGE_A, HTML_PAGE_B));
+    server.on("/", HTTP_GET, [this, &server]() {
+        String text = escapeHtml(loadCurrentText(_nvs));
+        String page;
+        page.reserve(strlen_P(HTML_PAGE_A) + strlen_P(PORTAL_LOGO_SVG) +
+                     strlen_P(HTML_PAGE_B1) + strlen_P(HTML_PAGE_B2) + text.length() + 1);
+        page += FPSTR(HTML_PAGE_A);
+        page += FPSTR(PORTAL_LOGO_SVG);
+        page += FPSTR(HTML_PAGE_B1);
+        page += text;
+        page += FPSTR(HTML_PAGE_B2);
+        server.send(200, "text/html; charset=utf-8", page);
     });
 
     // POST only: the text must not go through the URL
