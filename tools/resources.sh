@@ -223,17 +223,23 @@ generate_header() {
 # ----------------------------------------------------------------- actions ---
 
 list_assets() {
-    local f sym count=0
+    local f sym rel count=0 ext_count=0
     printf '%sFonts:%s\n' "$FG_WHITE" "$ANSI_RESET"
     while IFS=$'\t' read -r f sym; do
-        printf '  %-45s -> %s\n' "${f#"$RES_DIR/"}" "$sym"
+        rel="${f#"$RES_DIR/fonts/"}"
+        if is_ext_font "$rel"; then
+            printf '  %-46s -> %s  %s[Latin-1]%s\n' "${f#"$RES_DIR/"}" "$sym" "$FG_GREEN" "$ANSI_RESET"
+            ext_count=$((ext_count + 1))
+        else
+            printf '  %-46s -> %s  %s[ascii]%s\n' "${f#"$RES_DIR/"}" "$sym" "$FG_GREY" "$ANSI_RESET"
+        fi
         count=$((count + 1))
     done < <(discover_fonts)
-    info "  ($count font(s))"
+    info "  ($count font(s), $ext_count extended to Latin-1)"
     printf '\n%sImages:%s\n' "$FG_WHITE" "$ANSI_RESET"
     count=0
     while IFS=$'\t' read -r f sym; do
-        printf '  %-45s -> %s\n' "${f#"$RES_DIR/"}" "$sym"
+        printf '  %-46s -> %s\n' "${f#"$RES_DIR/"}" "$sym"
         count=$((count + 1))
     done < <(discover_images)
     info "  ($count image(s))"
