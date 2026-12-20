@@ -9,7 +9,7 @@ Inside `resources/` directory there are two directories:
 - `fonts/`: Contains `ttf` fonts with various sizes
 - `images/`: Contains images
 
-In main directory there's `generate.sh` used to convert the files into code stored within `resources.h`
+The generator is `tools/resources.sh`, which converts the files into code stored within `resources.h` (a legacy wrapper `resources/generate.sh` still exists). It supports `--fonts`, `--images`, `--list` (dry run) and `--check` (verify the header is up to date).
 
 ## Adding fonts
 
@@ -17,7 +17,7 @@ To add font, place it inside `fonts/` directory. Every subdirectory has a number
 
 Font files have to follow snake_case as in words have to be separated with underscores, without whitespaces. To learn about snake_case go to [wikipedia](https://en.wikipedia.org/wiki/Snake_case)
 
-After you run `generate.sh`, you should be able to use the font. If the font name is `fonts/10/font_name.ttf` it should be available as `FONT_NAME_10`.
+After you run `tools/resources.sh`, you should be able to use the font. If the font name is `fonts/10/font_name.ttf` it should be available as `FONT_NAME_10`.
 
 ## Adding images
 
