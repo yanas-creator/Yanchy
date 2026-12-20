@@ -16,6 +16,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 RES_DIR="$PROJECT_DIR/resources"
 OUT_HEADER="$PROJECT_DIR/src/resources.h"
+# Versioned override listing the Latin-1 fonts (one path per line, relative to
+# resources/fonts/). Created/edited by the interactive picker; hand-editable.
+# When absent, the built-in EXT_FONTS defaults below are used.
+EXT_FONT_FILE="$RES_DIR/ext_fonts.txt"
 
 # Overridable from the environment: IM=magick FONTCONVERT=/path/to/fontconvert
 IM_BIN="${IM:-magick}"
@@ -51,6 +55,21 @@ EXT_FONTS=(
     "10/Roboto_Condensed_Bold.ttf"
     "12/Roboto_Condensed_Bold.ttf"
 )
+
+# Load the override file into EXT_FONTS when present (even if empty, meaning
+# "no font extended"). Otherwise the built-in defaults above are kept.
+load_ext_fonts() {
+    [[ -f "$EXT_FONT_FILE" ]] || return 0
+    EXT_FONTS=()
+    local line
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        line="${line%%#*}"
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
+        [[ -z "$line" ]] && continue
+        EXT_FONTS+=("$line")
+    done < "$EXT_FONT_FILE"
+}
 
 # --------------------------------------------------------------- helpers ---
 
@@ -95,6 +114,10 @@ Notes:
   * Requires ImageMagick (magick), xxd, and a C compiler to build fontconvert.
   * fontconvert is built on demand from .pio/libdeps/.../Adafruit GFX Library;
     run 'pio run' once first if PlatformIO dependencies are missing.
+  * Latin-1 vs ascii per font: the interactive menu has "Choose Latin-1 fonts"
+    (checkbox picker). The selection is stored in resources/ext_fonts.txt (one
+    path per line, relative to resources/fonts/); that file overrides the built-in
+    defaults and is hand-editable. --list marks each font [Latin-1] or [ascii].
   * Environment: IM (ImageMagick binary, default "magick"),
     FONTCONVERT (fontconvert binary path).
 EOF
@@ -317,6 +340,15 @@ read_key() {
             fi
             printf 'ESC'
             ;;
+        ' '|x|X|$'\t')
+            printf 'SPACE'
+            ;;
+        a|A)
+            printf 'ALL'
+            ;;
+        n|N)
+            printf 'NONE'
+            ;;
         ''|$'\r'|$'\n')
             printf 'ENTER'
             ;;
@@ -374,6 +406,117 @@ pick_single() {
     done
 }
 
+menu_height() {
+    local rows h cap="$1"
+    rows="$(tput lines 2>/dev/null || echo 24)"
+    h=$((rows - 11))
+    if (( h > cap )); then h=$cap; fi
+    if (( h < 5 )); then h=5; fi
+    echo "$h"
+}
+
+# Checkbox picker over the discovered fonts: ▣ = Latin-1, □ = ascii.
+# Toggles FONT_EXT[] in place; returns 1 if cancelled (esc).
+pick_fonts() {
+    local cursor=0 top=0 height i idx box pcolor lcolor pointer key frame
+    local render_lines first_draw=1
+    height="$(menu_height "$FONT_COUNT")"
+    render_lines=$((height + 2))
+
+    printf '%s' "$CURSOR_HIDE" >/dev/tty
+
+    while true; do
+        if (( cursor < top )); then top=$cursor; fi
+        if (( cursor >= top + height )); then top=$((cursor - height + 1)); fi
+
+        frame=""
+        if (( first_draw == 0 )); then
+            frame+=$'\033['"${render_lines}A"
+        fi
+        first_draw=0
+
+        for ((i = 0; i < height; i++)); do
+            idx=$((top + i))
+            if (( idx < FONT_COUNT )); then
+                if (( FONT_EXT[idx] == 1 )); then
+                    box="▣"; lcolor="$FG_GREEN"
+                else
+                    box="□"; lcolor="$FG_GREY"
+                fi
+                if (( idx == cursor )); then
+                    pointer=">"; pcolor="$FG_ORANGE"
+                else
+                    pointer=" "; pcolor="$FG_WHITE"
+                fi
+                frame+=$'\r'"${pcolor}${pointer} ${lcolor}${box}${ANSI_RESET} ${pcolor}${FONT_REL[$idx]}${ANSI_RESET}"$'\033[K\n'
+            else
+                frame+=$'\r\033[K\n'
+            fi
+        done
+
+        frame+=$'\r\033[K\n'
+        frame+=$'\r'"${FG_GREY}↑/↓ navigate · space/x toggle · a all · n none · enter save · esc cancel${ANSI_RESET}"$'\033[K\n'
+
+        printf '%s' "$frame" >/dev/tty
+
+        key="$(read_key)"
+        case "$key" in
+            UP)   if (( cursor > 0 )); then ((cursor--)); fi ;;
+            DOWN) if (( cursor + 1 < FONT_COUNT )); then ((cursor++)); fi ;;
+            SPACE)
+                if (( FONT_EXT[cursor] == 1 )); then FONT_EXT[cursor]=0; else FONT_EXT[cursor]=1; fi
+                ;;
+            ALL)  for ((i = 0; i < FONT_COUNT; i++)); do FONT_EXT[i]=1; done ;;
+            NONE) for ((i = 0; i < FONT_COUNT; i++)); do FONT_EXT[i]=0; done ;;
+            ENTER)
+                printf '%s' "$CURSOR_SHOW" >/dev/tty
+                return 0
+                ;;
+            ESC)
+                printf '%s' "$CURSOR_SHOW" >/dev/tty
+                return 1
+                ;;
+        esac
+    done
+}
+
+# Interactive Latin-1 selection: pick fonts, save to resources/ext_fonts.txt,
+# then regenerate the header so the choice takes effect.
+choose_ext_fonts() {
+    FONT_REL=(); FONT_EXT=(); FONT_COUNT=0
+    local f sym rel
+    while IFS=$'\t' read -r f sym; do
+        rel="${f#"$RES_DIR/fonts/"}"
+        FONT_REL+=("$rel")
+        if is_ext_font "$rel"; then FONT_EXT+=(1); else FONT_EXT+=(0); fi
+        FONT_COUNT=$((FONT_COUNT + 1))
+    done < <(discover_fonts)
+
+    if (( FONT_COUNT == 0 )); then
+        info "No fonts found under resources/fonts/."; return 0
+    fi
+
+    pick_fonts || { info "Cancelled, selection unchanged."; return 0; }
+
+    local tmp i n=0
+    tmp="$(mktemp "${EXT_FONT_FILE}.XXXXXX")"
+    {
+        printf '# Latin-1 (0x20-0xFF) fonts for Yanchy resources.\n'
+        printf '# One path per line, relative to resources/fonts/.\n'
+        printf '# Managed by ./tools/resources.sh (interactive); hand-editable.\n'
+        for ((i = 0; i < FONT_COUNT; i++)); do
+            (( FONT_EXT[i] == 1 )) && printf '%s\n' "${FONT_REL[$i]}"
+        done
+    } > "$tmp"
+    mv "$tmp" "$EXT_FONT_FILE"
+
+    load_ext_fonts
+    for ((i = 0; i < FONT_COUNT; i++)); do (( FONT_EXT[i] == 1 )) && n=$((n + 1)); done
+    ok "Saved $n Latin-1 font(s) to resources/ext_fonts.txt"
+
+    do_generate 1 1
+}
+
 interactive_mode() {
     [[ -t 0 && -t 1 ]] || die "Interactive mode needs a terminal (use --fonts/--images/--list/--check instead)."
 
@@ -385,6 +528,7 @@ interactive_mode() {
         "Generate everything (fonts + images)" \
         "Fonts only" \
         "Images only" \
+        "Choose Latin-1 fonts" \
         "List assets (dry run)" \
         "Check if header is up to date")" || { info "Cancelled."; return 0; }
 
@@ -392,6 +536,7 @@ interactive_mode() {
         "Generate everything (fonts + images)") do_generate 1 1 ;;
         "Fonts only")                           do_generate 1 0 ;;
         "Images only")                          do_generate 0 1 ;;
+        "Choose Latin-1 fonts")                 choose_ext_fonts ;;
         "List assets (dry run)")                list_assets ;;
         "Check if header is up to date")        check_up_to_date ;;
     esac
@@ -434,6 +579,9 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -d "$RES_DIR" ]] || die "resources/ directory not found at '$RES_DIR'."
+
+# Apply the versioned Latin-1 override (resources/ext_fonts.txt) when present.
+load_ext_fonts
 
 # No arguments and a terminal -> interactive menu (mirrors tools/setup.sh).
 # No arguments without a terminal -> generate everything (script-friendly).
