@@ -62,15 +62,12 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
         maxSteps = 1000;
     }
 
-    // --- 3. Position of the 10,000-step line (only when reachable) ---
-    int targetY = -1;
-    if (maxSteps >= 10000) {
-        targetY = y + HEIGHT - (10000 * HEIGHT) / maxSteps;
-        if (targetY < y) targetY = y; // avoid going above the top
+    // --- 3. Position of the 10,000-step reference line ---
+    int targetY = y + HEIGHT - (10000 * HEIGHT) / maxSteps;
+    if (targetY < y) targetY = y; // clamp at the top when the week stays under 10k
 
-        // --- 4. Draw the line ---
-        display->drawFastHLine(x-5, targetY, WIDTH+5, ink);
-    }
+    // --- 4. Draw the line ---
+    display->drawFastHLine(x-5, targetY, WIDTH+5, ink);
     
     // --- Today's weekday (0 = Sun, 1 = Mon, ...) ---
     int todayWday = yanchy.getScreenInfo().time.dayOfTheWeek;
@@ -114,10 +111,8 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
 
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
     display->setTextColor(ink);
-    if (targetY >= 0) {
-        display->setCursor(x - 20, targetY - 3);
-        display->print("10k");
-    }
+    display->setCursor(x - 20, targetY - 3);
+    display->print("10k");
     // Optional: display the title below
     // display->setCursor(x, y + HEIGHT + 5);
     // display->print(getTitle().c_str());
