@@ -1,0 +1,60 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ESP32 firmware (zero-warning gate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # PlatformIO core + ESP32 toolchain download is the slow part; cache it.
+      - name: Cache PlatformIO packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: pio-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick xxd
+          python -m pip install --upgrade platformio
+
+      # src/defines_private.h is gitignored (user credentials); the template is
+      # enough to compile (WiFi values are configured on the watch at runtime).
+      - name: Private defines
+        run: cp src/defines_private.h.template src/defines_private.h
+
+      # src/resources.h is gitignored (1.3 MB, generated); regenerate from
+      # resources/ (fonts + images) before building. Non-interactive without TTY.
+      - name: Generate resources
+        run: ./tools/resources.sh --fonts --images
+
+      # Compile only (no hardware on the runner, so no upload/flash).
+      # Third-party warnings are already suppressed by platformio.ini build
+      # flags, so any remaining "warning:" line comes from project code and
+      # fails the build (zero-warning rule, see AGENTS.md).
+      - name: Build (zero-warning gate)
+        shell: bash
+        run: |
+          set -o pipefail
+          pio run 2>&1 | tee build.log
+          if grep -qE 'warning:' build.log; then
+            echo "::error::Compiler warnings detected"
+            grep -nE 'warning:' build.log || true
+            exit 1
+          fi
