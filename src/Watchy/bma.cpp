@@ -57,8 +57,11 @@ bool BMA423::begin(bma4_com_fptr_t readCallBlack,
   __readRegisterFptr(address, BMA4_FEATURE_CONFIG_ADDR + BMA423_STEP_CNTR_OFFSET + 1,
                       &feat, 1);
   if (chipId == BMA423_CHIP_ID && (feat & BMA423_STEP_CNTR_EN_MSK) != 0) {
-    __configured = true;
-    __init       = true;
+    // bma423_init() would set chip_id, but we skip it here: the BMA423 wrappers
+    // (getCounter included) check dev->chip_id, so carry it over from the probe.
+    __devFptr.chip_id  = chipId;
+    __configured       = true;
+    __init             = true;
     return true;
   }
 
