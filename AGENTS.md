@@ -213,6 +213,7 @@ Usage:
 ./flash --erase    # erase flash first (wipes NVS) before flashing
 ./flash --push     # push master + tags after tagging
 ./flash --yes      # skip the confirmation prompt
+./flash --help     # show usage
 PORT=/dev/ttyUSB0 ./flash   # override the serial port probe
 ```
 

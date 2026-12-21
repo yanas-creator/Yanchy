@@ -39,6 +39,24 @@ ERASE=0
 PUSH=0
 YES=0
 
+usage() {
+    cat <<'EOF'
+flash — release + flash the watch: bump RELEASE, commit, flash, tag.
+
+Usage:
+  ./flash            auto-detect the bump from the last commit
+  ./flash patch      force the bump (patch | minor | major)
+  ./flash --dry      show the plan, change nothing
+  ./flash --erase    erase flash first (wipes NVS) before flashing
+  ./flash --push     push master + tags after tagging
+  ./flash --yes      skip the confirmation prompt
+  ./flash --help     show this help
+
+Environment:
+  PORT   serial port to flash (default /dev/ttyACM0; probed before flashing)
+EOF
+}
+
 for ARG in "$@"; do
     case "$ARG" in
         patch | minor | major) BUMP="$ARG" ;;
@@ -46,8 +64,9 @@ for ARG in "$@"; do
         --erase) ERASE=1 ;;
         --push) PUSH=1 ;;
         --yes | -y) YES=1 ;;
+        --help | -h) usage; exit 0 ;;
         *)
-            echo "ERROR: unknown argument '$ARG' (patch|minor|major|--dry|--erase|--push|--yes)" >&2
+            echo "ERROR: unknown argument '$ARG' (patch|minor|major|--dry|--erase|--push|--yes|--help)" >&2
             exit 1
             ;;
     esac
