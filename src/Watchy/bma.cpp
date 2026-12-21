@@ -50,13 +50,20 @@ bool BMA423::begin(bma4_com_fptr_t readCallBlack,
   // configuration (chip ID + step-counter enable bit) and keep the sensor as
   // is when found; only soft-reset + full config on a fresh sensor.
   uint8_t chipId = 0;
-  uint8_t feat   = 0;
+  uint8_t internalStat = 0;
   __readRegisterFptr(address, BMA4_CHIP_ID_ADDR, &chipId, 1);
-  // Feature-config indices are relative to BMA4_FEATURE_CONFIG_ADDR (0x5E):
-  // the step-counter enable bit lives at FEATURE_CONFIG_ADDR + STEP_CNTR_OFFSET + 1.
-  __readRegisterFptr(address, BMA4_FEATURE_CONFIG_ADDR + BMA423_STEP_CNTR_OFFSET + 1,
-                      &feat, 1);
-  if (chipId == BMA423_CHIP_ID && (feat & BMA423_STEP_CNTR_EN_MSK) != 0) {
+  // 0x2A INTERNAL_STAT: 0x01 in the low nibble means the sensor's internal
+  // firmware is loaded and running, i.e. it kept its power (USB flash with the
+  // battery connected). Its registers — step counter included — are intact, so
+  // skip the soft reset and the whole re-config. Any other value means a cold
+  // boot (battery removed, sensor unpowered): registers are empty and a full
+  // init is required.
+  __readRegisterFptr(address, BMA4_INTERNAL_STAT, &internalStat, 1);
+  DEBUG("BMA423 probe: chipId=%02X internalStat=%02X\n", chipId, internalStat);
+  // A fresh sensor reads 0x00 over the feature-config block; any bit set means
+  // our previous configuration survived (ESP32 reset, sensor powered). The step
+  // counter lives in the same registers, so keeping them keeps today's count.
+  if (chipId == BMA423_CHIP_ID && (internalStat & 0x0F) == 0x01) {
     // bma423_init() would set chip_id, but we skip it here: the BMA423 wrappers
     // (getCounter included) check dev->chip_id, so carry it over from the probe.
     __devFptr.chip_id  = chipId;
@@ -65,6 +72,7 @@ bool BMA423::begin(bma4_com_fptr_t readCallBlack,
     return true;
   }
 
+  DEBUG("BMA423: fresh sensor, soft reset + full config\n");
   softReset();
 
   __delayCallBlackFptr(20);

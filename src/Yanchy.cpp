@@ -1396,6 +1396,14 @@ void Yanchy::updateData() {
 
     _screenInfo.time = getLocalTime(time);
 
+    // Cold boot (chip reset): _lastResetDay reloads as -1 from the RTC data
+    // image. Seed it with today's day so the first end-of-sleep wake does not
+    // mistake -1 for a new day and wipe the BMA423 counter that survived the
+    // reset. On deep-sleep wakes the stored day survives and is left alone.
+    if (_lastResetDay == -1) {
+        _lastResetDay = _screenInfo.time.day;
+    }
+
     ESP_LOGD("UpdateData","localtime: %s %02d/%02d/%04d %02d:%02d:%02d"
         ,days[_screenInfo.time.dayOfTheWeek], _screenInfo.time.day,_screenInfo.time.month,2000+_screenInfo.time.year,
          _screenInfo.time.hour, _screenInfo.time.minute, _screenInfo.time.second);
@@ -1417,6 +1425,7 @@ void Yanchy::updateData() {
     // is never called on a sensor that was not begun.
     if (_accelerometerStatus) {
         _screenInfo.steps = _accelerometer.getCounter();
+        ESP_LOGI(TAG, "Steps counter: %u", _screenInfo.steps);
         updateStepHistory();
     }
 
@@ -1472,6 +1481,7 @@ void Yanchy::setupAccelerometer() {
         return;
     }
 
+    ESP_LOGI(TAG, "Accel: configured=%d", _accelerometer.wasAlreadyConfigured());
     if (_accelerometer.wasAlreadyConfigured()) {
         // ESP32 reset (flash, crash) with the BMA423 powered: its registers and
         // step counter survived. Skip the whole re-config — rewriting accel
