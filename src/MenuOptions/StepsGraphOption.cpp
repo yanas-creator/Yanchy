@@ -37,7 +37,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
     const int BAR_WIDTH = WIDTH / 7 - 2; // space between bars
     x+=50;
     y+=32;
-    const int LABEL_Y = y + HEIGHT + 4; // label band just under the bars
+    const int LABEL_Y = y + HEIGHT + 10; // label band just under the bars
 
     // Colors come from the theme, not the fg/bg arguments: faces pass them in
     // opposite order (see DefaultFace vs FluxFace), which made the graph
@@ -46,7 +46,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
     const uint16_t paper = themeBg();
     // Wipe our band first: stale pixels from a previous render would survive
     // and the day labels end up misaligned against each other.
-    display->fillRect(x - 6, y - 2, WIDTH + 12, HEIGHT + 16, paper);
+    display->fillRect(x - 6, y - 2, WIDTH + 12, HEIGHT + 18, paper);
     
     // --- 1. Find the max of the last 7 days ---
     uint32_t maxSteps = 1;
@@ -100,7 +100,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
         int barX = x + i * (BAR_WIDTH + 2);
         int textX = barX + BAR_WIDTH / 2 - 3; // center the character on the bar
         if (i == 6) {
-            display->fillRect(barX, y + HEIGHT + 2, BAR_WIDTH, 10, ink);
+            display->fillRect(barX, y + HEIGHT + 8, BAR_WIDTH, 10, ink);
             display->setTextColor(paper);
         }
         display->setCursor(textX, LABEL_Y);
