@@ -211,9 +211,9 @@ std::string WiFiSetupOption::getDescription(const StackPage &stackPage) {
     if (WiFiHelper::hasStoredCredentials()) {
         std::string ssid = WiFiHelper::getSsid();
         if (ssid.length() > 15) ssid = ssid.substr(0, 15);
-        return std::string("Net: ") + ssid;
+        return ssid;
     }
-    return "AP: Yanchy";
+    return "SoftAP: Yanchy";
 }
 
 bool WiFiSetupOption::onSelectButtonPressed(const StackPage &stackPage) {
