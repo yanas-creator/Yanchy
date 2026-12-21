@@ -52,7 +52,10 @@ bool BMA423::begin(bma4_com_fptr_t readCallBlack,
   uint8_t chipId = 0;
   uint8_t feat   = 0;
   __readRegisterFptr(address, BMA4_CHIP_ID_ADDR, &chipId, 1);
-  __readRegisterFptr(address, BMA423_STEP_CNTR_OFFSET + 1, &feat, 1);
+  // Feature-config indices are relative to BMA4_FEATURE_CONFIG_ADDR (0x5E):
+  // the step-counter enable bit lives at FEATURE_CONFIG_ADDR + STEP_CNTR_OFFSET + 1.
+  __readRegisterFptr(address, BMA4_FEATURE_CONFIG_ADDR + BMA423_STEP_CNTR_OFFSET + 1,
+                      &feat, 1);
   if (chipId == BMA423_CHIP_ID && (feat & BMA423_STEP_CNTR_EN_MSK) != 0) {
     __configured = true;
     __init       = true;
