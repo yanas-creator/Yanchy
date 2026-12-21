@@ -100,6 +100,10 @@ Analog clock face, default digital face, and the Flux face — extensible, see t
   <img src="images/photo_menu_watchface.webp" alt="Menu: watchface selection" width="180"> &nbsp; <img src="images/photo_about.webp" alt="About screen" width="180"> &nbsp; <img src="images/photo_menu_trip.webp" alt="Trip meter (speed/distance)" width="180">
   <br>
   <img src="images/photo_menu_system.webp" alt="Menu: Yanchy system options" width="180"> &nbsp; <img src="images/photo_menu_moon.webp" alt="Menu: moon phase option" width="180">
+  <br>
+  <img src="images/photo_menu_vault.webp" alt="Menu: vault option" width="180"> &nbsp; <img src="images/photo_menu_notes.webp" alt="Menu: notes option" width="180"> &nbsp; <img src="images/photo_menu_alarm.webp" alt="Menu: alarm option" width="180">
+  <br>
+  <img src="images/photo_menu_drift.webp" alt="Menu: RTC drift option" width="180">
 </p>
 
 ## Installation
