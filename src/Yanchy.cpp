@@ -1425,7 +1425,7 @@ void Yanchy::updateData() {
     // is never called on a sensor that was not begun.
     if (_accelerometerStatus) {
         _screenInfo.steps = _accelerometer.getCounter();
-        ESP_LOGI(TAG, "Steps counter: %u", _screenInfo.steps);
+        ESP_LOGI(TAG, "Steps counter: %u", (unsigned)_screenInfo.steps);
         updateStepHistory();
     }
 
