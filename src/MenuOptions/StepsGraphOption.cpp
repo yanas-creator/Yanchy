@@ -19,6 +19,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 */
 #include "StepsGraphOption.h"
 #include "Yanchy.h"
+#include "Theme.h"
 #include "resources.h"
 
 extern Yanchy yanchy;
@@ -37,6 +38,15 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
     x+=50;
     y+=32;
     const int LABEL_Y = y + HEIGHT + 4; // label band just under the bars
+
+    // Colors come from the theme, not the fg/bg arguments: faces pass them in
+    // opposite order (see DefaultFace vs FluxFace), which made the graph
+    // render inverted on some faces.
+    const uint16_t ink = themeFg();
+    const uint16_t paper = themeBg();
+    // Wipe our band first: stale pixels from a previous render would survive
+    // and the day labels end up misaligned against each other.
+    display->fillRect(x - 6, y - 2, WIDTH + 12, HEIGHT + 16, paper);
     
     // --- 1. Find the max of the last 7 days ---
     uint32_t maxSteps = 1;
@@ -59,7 +69,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
         if (targetY < y) targetY = y; // avoid going above the top
 
         // --- 4. Draw the line ---
-        display->drawFastHLine(x-5, targetY, WIDTH+5, fg);
+        display->drawFastHLine(x-5, targetY, WIDTH+5, ink);
     }
     
     // --- Today's weekday (0 = Sun, 1 = Mon, ...) ---
@@ -75,7 +85,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
 
         int barX = x + i * (BAR_WIDTH + 2);
         int barY = y + HEIGHT - barHeight;
-        display->drawRect(barX, barY, BAR_WIDTH, barHeight, fg);
+        display->drawRect(barX, barY, BAR_WIDTH, barHeight, ink);
         
         // Weekday computation for "i days ago"
         int wday = (todayWday - daysAgo + 700) % 7; // +700 to avoid negatives
@@ -85,16 +95,16 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
         // Center the initial under the bar
         int textX = barX + BAR_WIDTH / 2 - 3; // -2 to center the character
         if (i == 6) {
-           display->fillRect(x + 6 * (BAR_WIDTH + 2), y + HEIGHT + 2, BAR_WIDTH, 10, fg);
+           display->fillRect(x + 6 * (BAR_WIDTH + 2), y + HEIGHT + 2, BAR_WIDTH, 10, ink);
            display->setCursor(textX, LABEL_Y);
            display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
-           display->setTextColor(bg);
+           display->setTextColor(paper);
            display->print(initial); 
         }
         else {
            display->setCursor(textX, LABEL_Y);
            display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
-           display->setTextColor(fg);
+           display->setTextColor(ink);
            display->print(initial);
          }
     }
@@ -102,7 +112,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
     
 
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
-    display->setTextColor(fg);
+    display->setTextColor(ink);
     if (targetY >= 0) {
         display->setCursor(x - 20, targetY - 3);
         display->print("10k");
