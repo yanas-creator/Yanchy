@@ -12,6 +12,7 @@ BMA423::BMA423() {
   __writeRegisterFptr  = nullptr;
   __delayCallBlackFptr = nullptr;
   __init               = false;
+  __configured         = false;
   // __IRQ_MASK is read by isTilt()/isDoubleClick() after getINT(); if the
   // I2C read fails, getINT() leaves it untouched, so zero-init avoids
   // reading garbage (cppcheck uninitMemberVar).
@@ -43,6 +44,21 @@ bool BMA423::begin(bma4_com_fptr_t readCallBlack,
   __devFptr.resolution     = 12;
   __devFptr.feature_len    = BMA423_FEATURE_SIZE;
 
+  // An ESP32 reset (flash, crash) restarts the firmware, but the BMA423 keeps
+  // its power and its registers — step counter included. Soft-resetting it
+  // here would wipe today's step count on every flash. Detect our previous
+  // configuration (chip ID + step-counter enable bit) and keep the sensor as
+  // is when found; only soft-reset + full config on a fresh sensor.
+  uint8_t chipId = 0;
+  uint8_t feat   = 0;
+  __readRegisterFptr(address, BMA4_CHIP_ID_ADDR, &chipId, 1);
+  __readRegisterFptr(address, BMA423_STEP_CNTR_OFFSET + 1, &feat, 1);
+  if (chipId == BMA423_CHIP_ID && (feat & BMA423_STEP_CNTR_EN_MSK) != 0) {
+    __configured = true;
+    __init       = true;
+    return true;
+  }
+
   softReset();
 
   __delayCallBlackFptr(20);
@@ -71,6 +87,10 @@ bool BMA423::begin(bma4_com_fptr_t readCallBlack,
     return false;
   }
   return true;
+}
+
+bool BMA423::wasAlreadyConfigured() const {
+  return __configured;
 }
 
 void BMA423::softReset() {

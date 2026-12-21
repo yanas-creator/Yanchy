@@ -1409,7 +1409,13 @@ void Yanchy::updateData() {
 
     _screenInfo.humanInSleep = (_screenInfo.time.hour >= SettingsHelper::getSleepStart()
                                 && _screenInfo.time.hour < SettingsHelper::getSleepEnd());
-    if (!_displayFullInit && _accelerometerStatus) {
+    // Read the step counter whenever the sensor is up, including cold boots:
+    // on a chip reset (flash) the RTC statics are reloaded to their initial
+    // values (_displayFullInit = true), so the old !_displayFullInit gate made
+    // the first draw show 0 steps while the BMA423 counter lived on. Before
+    // setupAccelerometer() runs, _accelerometerStatus is false, so getCounter()
+    // is never called on a sensor that was not begun.
+    if (_accelerometerStatus) {
         _screenInfo.steps = _accelerometer.getCounter();
         updateStepHistory();
     }
@@ -1463,6 +1469,14 @@ void Yanchy::updateStepHistory() {
 
 void Yanchy::setupAccelerometer() {
     if (!_accelerometer.begin(&Yanchy::readRegisterHelper, &Yanchy::writeRegisterHelper, delay)) {
+        return;
+    }
+
+    if (_accelerometer.wasAlreadyConfigured()) {
+        // ESP32 reset (flash, crash) with the BMA423 powered: its registers and
+        // step counter survived. Skip the whole re-config — rewriting accel
+        // config / features would risk resetting the day's count.
+        _accelerometerStatus = true;
         return;
     }
 

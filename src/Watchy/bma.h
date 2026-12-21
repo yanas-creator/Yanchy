@@ -58,6 +58,10 @@ public:
   bool resetStepCounter();
   uint32_t getCounter();
 
+  // True when begin() found the sensor already powered and configured (ESP32
+  // reset with the sensor untouched) and skipped soft reset + re-config.
+  bool wasAlreadyConfigured() const;
+
   uint16_t getErrorCode();
   uint16_t getStatus();
   uint32_t getSensorTime();
@@ -80,5 +84,6 @@ private:
   uint8_t __address;
   uint16_t __IRQ_MASK;
   bool __init;
+  bool __configured;
   struct bma4_dev __devFptr;
 };
