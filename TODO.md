@@ -178,9 +178,9 @@ drive 8 / 9 frames / 72 ms / 121. Custom beats OTP on speed AND contrast.
 - ⚠️ The inversion fix needs a GxEPD2 patch (`buffer()`/`bufferSize()` in
   `.pio/libdeps/.../GxEPD2_BW.h`, gitignored, **lost on clean**). Re-apply after
   `pio run -t clean`, or vendor GxEPD2 into `lib/` for durability.
-- Commit convention: separate feat/docs/chore; `install.sh` bumps RELEASE in its own
+- Commit convention: separate feat/docs/chore; `flash` bumps RELEASE in its own
   `chore:` commit, flashes, tags only on successful flash. Verify `/dev/ttyACM0` before
-  flashing; flash via `printf 'Y\n' | ./install.sh` (timeout 300); finish with ONE
+  flashing; flash via `printf 'Y\n' | ./flash` (timeout 300); finish with ONE
   verification command. Docs-only commits → no bump, no flash.
 
 ### Architecture facts (Yanchy side)

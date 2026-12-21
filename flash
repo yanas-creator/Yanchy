@@ -14,11 +14,12 @@
 #   - everything else (fix/refactor/perf/docs/chore) -> patch
 #
 # Usage:
-#   ./install.sh              # auto-detect the bump from the last commit
-#   ./install.sh patch        # force the bump (patch | minor | major)
-#   ./install.sh --dry        # show the plan, change nothing
-#   ./install.sh --push       # push master + tags after tagging
-#   ./install.sh --yes        # skip the confirmation prompt
+#   ./flash            # auto-detect the bump from the last commit
+#   ./flash patch      # force the bump (patch | minor | major)
+#   ./flash --dry      # show the plan, change nothing
+#   ./flash --erase    # erase flash first (wipes NVS) before flashing
+#   ./flash --push     # push master + tags after tagging
+#   ./flash --yes      # skip the confirmation prompt
 #
 # Environment:
 #   PORT   serial port to flash (default /dev/ttyACM0; probed before flashing)
@@ -31,8 +32,10 @@
 set -e
 
 PORT="${PORT:-/dev/ttyACM0}"
+ESPTOOL="$HOME/.platformio/packages/tool-esptool/esptool"
 BUMP=""
 DRY=0
+ERASE=0
 PUSH=0
 YES=0
 
@@ -40,10 +43,11 @@ for ARG in "$@"; do
     case "$ARG" in
         patch | minor | major) BUMP="$ARG" ;;
         --dry) DRY=1 ;;
+        --erase) ERASE=1 ;;
         --push) PUSH=1 ;;
         --yes | -y) YES=1 ;;
         *)
-            echo "ERROR: unknown argument '$ARG' (patch|minor|major|--dry|--push|--yes)" >&2
+            echo "ERROR: unknown argument '$ARG' (patch|minor|major|--dry|--erase|--push|--yes)" >&2
             exit 1
             ;;
     esac
@@ -89,18 +93,24 @@ NEW="v${MAJOR}.${MINOR}.${PATCH}"
 command -v pio >/dev/null 2>&1 || die "pio not found in PATH (install PlatformIO first)"
 
 # A dirty tree would flash working-tree code the tag does not contain: the tag
-# must mark exactly what is on the wrist, so require a clean tree.
-if [ -n "$(git status --porcelain)" ]; then
-    die "working tree not clean — commit or stash first (the tag must match the flashed code)"
-fi
+# must mark exactly what is on the wrist, so require a clean tree. Dry run
+# changes nothing, so these two guards only apply to real releases.
+if [ "$DRY" -eq 0 ]; then
+    if [ -n "$(git status --porcelain)" ]; then
+        die "working tree not clean — commit or stash first (the tag must match the flashed code)"
+    fi
 
-if git tag -l "$NEW" | grep -q .; then
-    die "tag $NEW already exists"
+    if git tag -l "$NEW" | grep -q .; then
+        die "tag $NEW already exists"
+    fi
 fi
 
 # --- 4. dry run (preview, change nothing) ---------------------------------
 if [ "$DRY" -eq 1 ]; then
     echo "Dry run: would bump RELEASE ${CURRENT} -> ${NEW} (${BUMP}), commit the bump,"
+    if [ "$ERASE" -eq 1 ]; then
+        echo "erase flash on $PORT (wipes NVS), then"
+    fi
     echo "flash $PORT, then tag $NEW. Nothing was changed."
     exit 0
 fi
@@ -108,6 +118,9 @@ fi
 [ -e "$PORT" ] || die "serial port $PORT not found (override with PORT=/dev/ttyXXX)"
 
 # --- 5. confirm (guardrail) ----------------------------------------------
+if [ "$YES" -eq 0 ] && [ "$ERASE" -eq 1 ]; then
+    echo "Note: --erase wipes NVS (wifi / sleep / theme settings) before flashing."
+fi
 if [ "$YES" -eq 0 ]; then
     printf "Release %s -> %s (%s bump). Flash and tag? [Y/n] " "$CURRENT" "$NEW" "$BUMP"
     read -r REPLY || die "confirmation required; pass --yes for non-interactive runs"
@@ -116,15 +129,22 @@ if [ "$YES" -eq 0 ]; then
     esac
 fi
 
-# --- 6. bump RELEASE in platformio.ini -----------------------------------
+# --- 6. erase flash (optional; wipes NVS) --------------------------------
+if [ "$ERASE" -eq 1 ]; then
+    [ -x "$ESPTOOL" ] || die "esptool not found at $ESPTOOL"
+    echo "erasing flash on $PORT (NVS wiped)..."
+    "$ESPTOOL" --port "$PORT" erase_flash
+fi
+
+# --- 7. bump RELEASE in platformio.ini -----------------------------------
 sed -i "s/RELEASE=v[0-9]*\.[0-9]*\.[0-9]*/RELEASE=${NEW}/" platformio.ini
 echo "Bumped RELEASE: ${CURRENT} -> ${NEW}"
 
-# --- 7. commit the bump ---------------------------------------------------
+# --- 8. commit the bump ---------------------------------------------------
 git add platformio.ini
 git commit -m "chore: bump RELEASE to ${NEW}"
 
-# --- 8. flash the watch ---------------------------------------------------
+# --- 9. flash the watch ---------------------------------------------------
 echo "flashing device on $PORT..."
 if ! pio run --target upload -e esp32dev; then
     echo "ERROR: flash failed. $NEW was NOT tagged; the bump commit ${NEW} is left" >&2
@@ -132,7 +152,7 @@ if ! pio run --target upload -e esp32dev; then
     exit 1
 fi
 
-# --- 9. tag the flashed commit -------------------------------------------
+# --- 10. tag the flashed commit ------------------------------------------
 git tag -a "$NEW" -m "${NEW}: flashed to watch"
 echo "Tagged ${NEW} (flashed to watch)"
 
@@ -142,6 +162,3 @@ if [ "$PUSH" -eq 1 ]; then
 else
     echo "Reminder: git push origin master --follow-tags"
 fi
-
-# --- erase-flash helper (uncomment manually if needed) -------------------
-#~/.platformio/packages/tool-esptool/esptool --port /dev/ttyACM0 erase-flash

@@ -161,7 +161,7 @@ If you prefer not to use the setup script:
 # Build
 pio run
 
-# Flash (or use ./install.sh)
+# Flash (or use ./flash)
 pio run --target upload -e esp32dev
 ```
 

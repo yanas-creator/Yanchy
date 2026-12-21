@@ -52,7 +52,7 @@ pio run
 **Upload to device**:
 ```bash
 pio run --target upload -e esp32dev
-# or use: ./install.sh
+# or use: ./flash
 ```
 
 **Generate resources** (after adding/modifying fonts or images):
@@ -62,9 +62,9 @@ pio run --target upload -e esp32dev
 ```
 Latin-1 vs ascii per font is chosen in the menu and persisted in `resources/ext_fonts.txt`.
 
-**Erase flash** (commented in install.sh, uncomment manually if needed):
+**Erase flash** (wipes NVS: wifi / sleep / theme settings):
 ```bash
-~/.platformio/packages/tool-esptool/esptool --port /dev/ttyACM0 erase-flash
+./flash --erase    # erase_flash on the port, before flashing
 ```
 
 **Select features at compile time** (run without arguments for the interactive menu):
@@ -191,9 +191,9 @@ Rules:
    matters. Tags are annotated (`git tag -a`).
 3. Keep `RELEASE` in `platformio.ini` and the latest tag in sync.
 
-### Automated releases (`install.sh`)
+### Automated releases (`flash`)
 
-`./install.sh` automates the whole release workflow in one command:
+`./flash` automates the whole release workflow in one command:
 
 1. **Detects the bump** from the last commit message (conventional commits):
    - `BREAKING CHANGE` or `feat!:` / `fix!:` / `refactor!:` / `perf!:`
@@ -207,17 +207,19 @@ Rules:
 
 Usage:
 ```bash
-./install.sh            # auto-detect the bump from the last commit
-./install.sh patch      # force patch (minor / major also possible)
-./install.sh --dry      # show the plan, change nothing
-./install.sh --push     # push master + tags after tagging
-./install.sh --yes      # skip the confirmation prompt
-PORT=/dev/ttyUSB0 ./install.sh   # override the serial port probe
+./flash            # auto-detect the bump from the last commit
+./flash patch      # force patch (minor / major also possible)
+./flash --dry      # show the plan, change nothing
+./flash --erase    # erase flash first (wipes NVS) before flashing
+./flash --push     # push master + tags after tagging
+./flash --yes      # skip the confirmation prompt
+PORT=/dev/ttyUSB0 ./flash   # override the serial port probe
 ```
 
 Guards, all checked before touching the repo: `pio` installed, clean working
 tree, tag not already existing, serial port present. On flash failure the bump
-stays untagged.
+stays untagged. `--erase` runs esptool `erase_flash` on the port first (NVS
+wiped: wifi / sleep / theme settings).
 
 A confirmation prompt (`Release v1.7.2 -> v1.7.3 (patch bump). Flash and tag?
 [Y/n]`) is shown before flashing; the bump can be forced with an argument if
