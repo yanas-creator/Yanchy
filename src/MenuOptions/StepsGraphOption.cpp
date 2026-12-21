@@ -100,7 +100,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
         int barX = x + i * (BAR_WIDTH + 2);
         int textX = barX + BAR_WIDTH / 2 - 3; // center the character on the bar
         if (i == 6) {
-            display->fillRect(barX, y + HEIGHT + 8, BAR_WIDTH, 10, ink);
+            display->fillRect(barX, y + HEIGHT + 2, BAR_WIDTH, 10, ink);
             display->setTextColor(paper);
         }
         display->setCursor(textX, LABEL_Y);
