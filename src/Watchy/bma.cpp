@@ -59,7 +59,6 @@ bool BMA423::begin(bma4_com_fptr_t readCallBlack,
   // boot (battery removed, sensor unpowered): registers are empty and a full
   // init is required.
   __readRegisterFptr(address, BMA4_INTERNAL_STAT, &internalStat, 1);
-  DEBUG("BMA423 probe: chipId=%02X internalStat=%02X\n", chipId, internalStat);
   // A fresh sensor reads 0x00 over the feature-config block; any bit set means
   // our previous configuration survived (ESP32 reset, sensor powered). The step
   // counter lives in the same registers, so keeping them keeps today's count.
@@ -72,7 +71,6 @@ bool BMA423::begin(bma4_com_fptr_t readCallBlack,
     return true;
   }
 
-  DEBUG("BMA423: fresh sensor, soft reset + full config\n");
   softReset();
 
   __delayCallBlackFptr(20);

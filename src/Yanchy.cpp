@@ -1425,7 +1425,6 @@ void Yanchy::updateData() {
     // is never called on a sensor that was not begun.
     if (_accelerometerStatus) {
         _screenInfo.steps = _accelerometer.getCounter();
-        ESP_LOGI(TAG, "Steps counter: %u", (unsigned)_screenInfo.steps);
         updateStepHistory();
     }
 
@@ -1481,7 +1480,6 @@ void Yanchy::setupAccelerometer() {
         return;
     }
 
-    ESP_LOGI(TAG, "Accel: configured=%d", _accelerometer.wasAlreadyConfigured());
     if (_accelerometer.wasAlreadyConfigured()) {
         // ESP32 reset (flash, crash) with the BMA423 powered: its registers and
         // step counter survived. Skip the whole re-config — rewriting accel
