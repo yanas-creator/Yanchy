@@ -78,7 +78,7 @@ Latin-1 vs ascii per font is chosen in the menu and persisted in `resources/ext_
 ./tools/setup.sh --reset             # re-enable everything
 ```
 Selectable features: tides, QR code, vault, weather, cron jobs,
-weather cron job (cronweather), bubble level, solar compass, trip, steps graph,
+weather cron job (cronweather), bubble level, solar compass, trip, steps graph, notes,
 and each game individually (tetris, pong, snake, breakout, flappy, 2048,
 sokoban, connect4, lightsout, minesweeper, awale, blackjack). Disabling
 `--no-weather` also removes the weather cron job (it depends on

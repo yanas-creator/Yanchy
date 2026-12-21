@@ -47,6 +47,7 @@ FEATURES=(
     "SOLARCOMPASS|solar,solarcompass|Solar compass"
     "TRIP|trip|Trip computer"
     "STEPSGRAPH|steps,stepsgraph|Steps history graph"
+    "NOTES|notes|Notes submenu (view / put text)"
     "GAME_TETRIS|tetris|Game: Tetris"
     "GAME_PONG|pong|Game: Pong"
     "GAME_SNAKE|snake|Game: Snake"
