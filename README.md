@@ -53,19 +53,19 @@ A full arcade playable with a single button: **Tetris, Pong, Snake, Breakout, Fl
 <p align="center">
   <img src="images/photo_game_tetris_play.webp" alt="Tetris" width="180"> &nbsp; <img src="images/photo_game_pong_play.webp" alt="Pong" width="180"> &nbsp; <img src="images/photo_game_snake_start.webp" alt="Snake" width="180">
   <br>
-  <img src="images/photo_game_flappy_gameover.webp" alt="Flappy Bird" width="180"> &nbsp; <img src="images/photo_game_2048_play.webp" alt="2048" width="180"> &nbsp; <img src="images/photo_game_sokoban_play.webp" alt="Sokoban" width="180">
+  <img src="images/photo_game_breakout_serve.webp" alt="Breakout" width="180"> &nbsp; <img src="images/photo_game_flappy_gameover.webp" alt="Flappy Bird" width="180"> &nbsp; <img src="images/photo_game_2048_play.webp" alt="2048" width="180">
   <br>
-  <img src="images/photo_game_breakout_serve.webp" alt="Breakout" width="180"> &nbsp; <img src="images/photo_game_connect4_play.webp" alt="Connect 4" width="180"> &nbsp; <img src="images/photo_game_lightsout_play.webp" alt="Lights Out" width="180">
+  <img src="images/photo_game_sokoban_play.webp" alt="Sokoban" width="180"> &nbsp; <img src="images/photo_game_connect4_play.webp" alt="Connect 4" width="180"> &nbsp; <img src="images/photo_game_lightsout_play.webp" alt="Lights Out" width="180">
   <br>
-  <img src="images/photo_game_minesweeper_play.webp" alt="Minesweeper" width="180">
+  <img src="images/photo_game_minesweeper_play.webp" alt="Minesweeper" width="180"> &nbsp; <img src="images/photo_game_awale_play.webp" alt="Awale (mancala)" width="180"> &nbsp; <img src="images/photo_game_blackjack_play.webp" alt="Blackjack" width="180">
 </p>
 
 ## Watchfaces
 
-Analog clock face, default digital face, and more — extensible, see the docs below.
+Analog clock face, default digital face, and the Flux face — extensible, see the docs below.
 
 <p align="center">
-  <img src="images/photo_analog_face.webp" alt="Analog watchface" width="180"> &nbsp; <img src="images/photo_digital_face.webp" alt="Digital watchface" width="180">
+  <img src="images/photo_analog_face.webp" alt="Analog watchface" width="180"> &nbsp; <img src="images/photo_digital_face.webp" alt="Digital watchface" width="180"> &nbsp; <img src="images/photo_flux_face.webp" alt="Flux watchface" width="180">
 </p>
 
 ## Weather & Tides
@@ -93,7 +93,11 @@ Analog clock face, default digital face, and more — extensible, see the docs b
 ### More from the menu
 
 <p align="center">
-  <img src="images/photo_menu_trip.webp" alt="Trip meter (speed/distance)" width="180"> &nbsp; <img src="images/photo_solar_compass.webp" alt="Solar compass" width="180">
+  <img src="images/photo_solar_compass.webp" alt="Solar compass" width="180"> &nbsp; <img src="images/photo_bubble_level.webp" alt="Bubble level" width="180"> &nbsp; <img src="images/photo_menu_timer.webp" alt="Menu: countdown timer" width="180">
+  <br>
+  <img src="images/photo_menu_dice.webp" alt="Menu: dice roller" width="180"> &nbsp; <img src="images/photo_menu_qrcode.webp" alt="Menu: QR code option" width="180"> &nbsp; <img src="images/photo_qrcode.webp" alt="QR code display" width="180">
+  <br>
+  <img src="images/photo_menu_watchface.webp" alt="Menu: watchface selection" width="180"> &nbsp; <img src="images/photo_about.webp" alt="About screen" width="180"> &nbsp; <img src="images/photo_menu_trip.webp" alt="Trip meter (speed/distance)" width="180">
   <br>
   <img src="images/photo_menu_system.webp" alt="Menu: Yanchy system options" width="180"> &nbsp; <img src="images/photo_menu_moon.webp" alt="Menu: moon phase option" width="180">
 </p>
