@@ -199,7 +199,7 @@ power-off (avant : `RTC_DATA_ATTR`, survivaient deep sleep mais perdaient au pow
 - **`grep -c` sort exit 1** quand le count = 0 → casse les chaînes `&&`. Non bloquant.
 - **Port série flaky** : vérifier `ls /dev/ttyACM*` avant le flash (sinon fallback `/dev/ttyS0`
   → échec). Pattern : `PORT=$(ls /dev/ttyACM* /dev/ttyUSB* | head -1); fuser -k "$PORT"; sleep 1;
-  printf 'y\n' | ./install.sh minor`. Tuer le monitor : `pkill -x tio` (PAS `pkill -f "tio ..."`).
+  printf 'y\n' | ./flash minor`. Tuer le monitor : `pkill -x tio` (PAS `pkill -f "tio ..."`).
 - **`git tag --list | tail` trie lexicographiquement** (v1.9.x en fin) → `git tag --list 'v1.3*'
   --sort=-version:refname`.
 - **Anti-doom-loop** : 3 appels `edit` quasi identiques en 10 tool calls → BLOCKED. Contournement
@@ -213,13 +213,13 @@ power-off (avant : `RTC_DATA_ATTR`, survivaient deep sleep mais perdaient au pow
 
 ## Workflow (commit / flash / tag)
 
-- Commit **avant** flash ; `install.sh` bump `RELEASE` + commit **avant** flash, tag **après**
+- Commit **avant** flash ; `flash` bump `RELEASE` + commit **avant** flash, tag **après**
   flash réussi. Vérifier `/dev/ttyACM0` d'abord.
-- Flash : `printf 'y\n' | ./install.sh` (timeout ~300 s). Tuer le monitor d'abord (`pkill -x tio`).
-- Bump rule : `feat:` → minor, `fix:`/`perf:` → patch, `docs:`/`chore:` → pas de bump. `install.sh`
+- Flash : `printf 'y\n' | ./flash` (timeout ~300 s). Tuer le monitor d'abord (`pkill -x tio`).
+- Bump rule : `feat:` → minor, `fix:`/`perf:` → patch, `docs:`/`chore:` → pas de bump. `flash`
   auto-détecte depuis le dernier message de commit.
-- **Tag uniquement au flash** (via `install.sh`). Commit seul ne tag pas.
-- Ne pas relancer `./install.sh` si RELEASE déjà bumpé mais flash échoué → flasher directement +
+- **Tag uniquement au flash** (via `flash`). Commit seul ne tag pas.
+- Ne pas relancer `./flash` si RELEASE déjà bumpé mais flash échoué → flasher directement +
   tagger à la main.
 - Build : `pio run` via bash. **`cpp_build` ne marche pas** (`cmake failed … missing CMakeCache.txt`).
   **Jamais `pio run -t clean`** (perte patch GxEPD2).
