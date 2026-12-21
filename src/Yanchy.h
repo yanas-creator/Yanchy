@@ -106,6 +106,8 @@ private:
 
     void updateData();
     void updateStepHistory();
+    void loadStepHistory();
+    void saveStepHistory();
     void updateBatteryVoltage();
     void setupAccelerometer();
 

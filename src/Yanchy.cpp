@@ -158,6 +158,8 @@ void Yanchy::setup() {
     _nvs.begin();
     // Load persisted theme + FastWave flags from NVS (survive power-off).
     _screen.loadSettings();
+    // 7-day step history survives chip resets via NVS (the RTC copy does not).
+    loadStepHistory();
     WiFiHelper::setNvs(&_nvs);
     SettingsHelper::setNvs(&_nvs);
 #if YANCHY_FEATURE_WEATHER
@@ -1461,7 +1463,8 @@ void Yanchy::updateStepHistory() {
         _screenInfo.time.day
     );
 
-    if (today != _stepHistory.lastSavedDay) {
+    bool dayChanged = (today != _stepHistory.lastSavedDay);
+    if (dayChanged) {
         if (_stepHistory.lastSavedDay != 0) {
             for (int i = 6; i > 0; --i) {
                 _stepHistory.steps[i] = _stepHistory.steps[i-1];
@@ -1472,6 +1475,26 @@ void Yanchy::updateStepHistory() {
     }
 
     _stepHistory.steps[0] = currentSteps;
+
+    // One NVS write per day roll only (wear-safe); the current-day slot
+    // self-heals on the next wake because the BMA423 counter survives resets.
+    if (dayChanged) saveStepHistory();
+}
+
+// NVS blob "steps_hist": 7 step counts + lastSavedDay, so the graph survives
+// chip resets (flash) instead of restarting empty like the RTC copy.
+void Yanchy::loadStepHistory() {
+    uint32_t values[8];
+    if (!_nvs.getBlob("steps_hist", reinterpret_cast<uint8_t*>(values), sizeof(values))) return;
+    for (int i = 0; i < 7; ++i) _stepHistory.steps[i] = values[i];
+    _stepHistory.lastSavedDay = static_cast<uint16_t>(values[7]);
+}
+
+void Yanchy::saveStepHistory() {
+    uint32_t values[8];
+    for (int i = 0; i < 7; ++i) values[i] = _stepHistory.steps[i];
+    values[7] = _stepHistory.lastSavedDay;
+    _nvs.setBlob("steps_hist", reinterpret_cast<uint8_t*>(values), sizeof(values));
 }
 
 
