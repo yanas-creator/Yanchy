@@ -8,7 +8,7 @@ src/MenuOptions/Private
 src/Private
 .aider*
 SESSION_NOTES.md
-tools/screenshot/out
+tools/ScreenShots/
 src.zip
 models.txt
 __pycache__/

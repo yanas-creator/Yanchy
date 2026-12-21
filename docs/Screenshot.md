@@ -14,7 +14,7 @@ From any screen that is not a game loop:
 
 1. Hold **Back + Select** for 2 s. The watch enters capture mode: it stays
    awake and listens on the serial port (115200 baud).
-2. On the PC, run `python3 tools/screenshot_capture.py`. It opens the port,
+2. On the PC, run `./tools/ScreenShot.py`. It opens the port,
    sends `S`, waits for the dump and rebuilds the PNG.
 3. One dump per wake: right after the dump the watch leaves capture mode and
    goes back to deep sleep, so it stays responsive. For another screen,
@@ -40,15 +40,17 @@ mode works there too.
 
 ## PC script
 
-`tools/screenshot_capture.py` reads the port directly (no pasted string), waits
-for the `BEGIN_BMP` / `END_BMP` markers and writes a PNG.
+`tools/ScreenShot.py` reads the port directly (no pasted string), waits
+for the `BEGIN_BMP` / `END_BMP` markers and writes a PNG into `tools/ScreenShots/`
+named `Yanchy_YYYY-MM-DD_HH-MM-SS.png`.
 
 ```bash
-python3 tools/screenshot_capture.py                 # auto-detect the port, native 200x200
-python3 tools/screenshot_capture.py -o out.png      # choose the output file
-python3 tools/screenshot_capture.py --scale 4       # nearest-neighbour upscale (800x800)
-python3 tools/screenshot_capture.py --invert        # flip black/white
-python3 tools/screenshot_capture.py --flip-h        # mirror horizontally
+./tools/ScreenShot.py                 # auto-detect the port, loop, native 200x200
+./tools/ScreenShot.py --once          # capture one and exit
+./tools/ScreenShot.py -o DIR          # choose the output directory
+./tools/ScreenShot.py --scale 4       # nearest-neighbour upscale (800x800)
+./tools/ScreenShot.py --invert        # flip black/white
+./tools/ScreenShot.py --flip-h        # mirror horizontally
 ```
 
 It retries up to 6 times (5 s per attempt); on the watch, enter capture mode
