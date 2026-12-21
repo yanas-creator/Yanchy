@@ -208,10 +208,16 @@ Rules:
 Usage:
 ```bash
 ./install.sh            # auto-detect the bump from the last commit
-./install.sh patch      # force patch
-./install.sh minor      # force minor
-./install.sh major      # force major
+./install.sh patch      # force patch (minor / major also possible)
+./install.sh --dry      # show the plan, change nothing
+./install.sh --push     # push master + tags after tagging
+./install.sh --yes      # skip the confirmation prompt
+PORT=/dev/ttyUSB0 ./install.sh   # override the serial port probe
 ```
+
+Guards, all checked before touching the repo: `pio` installed, clean working
+tree, tag not already existing, serial port present. On flash failure the bump
+stays untagged.
 
 A confirmation prompt (`Release v1.7.2 -> v1.7.3 (patch bump). Flash and tag?
 [Y/n]`) is shown before flashing; the bump can be forced with an argument if
