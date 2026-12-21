@@ -86,27 +86,28 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
         int barX = x + i * (BAR_WIDTH + 2);
         int barY = y + HEIGHT - barHeight;
         display->drawRect(barX, barY, BAR_WIDTH, barHeight, ink);
-        
-        // Weekday computation for "i days ago"
+    }
+
+    // --- 6. Draw the day labels in one dedicated pass so they all share the
+    // same baseline (a single font/color setup, no per-bar state left over
+    // from the bar loop). Today gets an inverted box behind its letter.
+    display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
+    display->setTextColor(ink);
+    for (int i = 0; i < 7; ++i) {
+        int daysAgo = 6 - i;
         int wday = (todayWday - daysAgo + 700) % 7; // +700 to avoid negatives
-
         const char* initial = getDayInitialFR(wday);
-
-        // Center the initial under the bar
-        int textX = barX + BAR_WIDTH / 2 - 3; // -2 to center the character
+        int barX = x + i * (BAR_WIDTH + 2);
+        int textX = barX + BAR_WIDTH / 2 - 3; // center the character on the bar
         if (i == 6) {
-           display->fillRect(x + 6 * (BAR_WIDTH + 2), y + HEIGHT + 2, BAR_WIDTH, 10, ink);
-           display->setCursor(textX, LABEL_Y);
-           display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
-           display->setTextColor(paper);
-           display->print(initial); 
+            display->fillRect(barX, y + HEIGHT + 2, BAR_WIDTH, 10, ink);
+            display->setTextColor(paper);
         }
-        else {
-           display->setCursor(textX, LABEL_Y);
-           display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
-           display->setTextColor(ink);
-           display->print(initial);
-         }
+        display->setCursor(textX, LABEL_Y);
+        display->print(initial);
+        if (i == 6) {
+            display->setTextColor(ink);
+        }
     }
 
     
