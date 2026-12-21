@@ -50,7 +50,6 @@ public:
     // (survives a power-off); toggled by the Prev+Select chord or the >FastWave
     // menu option. Default OFF (opt-in).
     bool isFastWaveEnabled() const { return _fastWaveEnabled; }
-    void setFastWaveEnabled(bool on) { _fastWaveEnabled = on; }
     // Toggle + (re-)arm the fast differential. Screen is the source of truth for
     // the flag and the waveform; the Prev+Select chord, the >FastWave menu option
     // and the wake re-arm all go through here.

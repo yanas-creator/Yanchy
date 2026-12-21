@@ -50,7 +50,6 @@ public:
     }
 
     // Access to the underlying display if needed
-    GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT>* getDisplay() { return _display; }
 
 private:
     GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *_display;
