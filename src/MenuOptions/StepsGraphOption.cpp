@@ -36,7 +36,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
     const int BAR_WIDTH = WIDTH / 7 - 2; // space between bars
     x+=50;
     y+=32;
-    const int LABEL_Y = y + HEIGHT + 12;
+    const int LABEL_Y = y + HEIGHT + 3; // label band right under the bars
     
     // --- 1. Find the max of the last 7 days ---
     uint32_t maxSteps = 1;
@@ -79,7 +79,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
         // Center the initial under the bar
         int textX = barX + BAR_WIDTH / 2 - 3; // -2 to center the character
         if (i == 6) {
-           display->fillRect(x + 6 * (BAR_WIDTH + 2), y + HEIGHT + 2 , BAR_WIDTH, 14, fg);
+           display->fillRect(x + 6 * (BAR_WIDTH + 2), y + HEIGHT + 1, BAR_WIDTH, 11, fg);
            display->setCursor(textX, LABEL_Y);
            display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
            display->setTextColor(bg);
