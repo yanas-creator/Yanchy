@@ -36,7 +36,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
     const int BAR_WIDTH = WIDTH / 7 - 2; // space between bars
     x+=50;
     y+=32;
-    const int LABEL_Y = y + HEIGHT + 3; // label band right under the bars
+    const int LABEL_Y = y + HEIGHT + 4; // label band just under the bars
     
     // --- 1. Find the max of the last 7 days ---
     uint32_t maxSteps = 1;
@@ -45,17 +45,22 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
             maxSteps = yanchy.getStepHistory().steps[i];
     }
 
-    // --- 2. Make sure the scale shows at least 10,000 steps ---
-    if (maxSteps < 10000) {
-        maxSteps = 10000;
+    // --- 2. Scale on the real data (floor 1,000). The 10k reference line is
+    // only drawn when the week actually reaches 10,000 steps: with a 10,000
+    // floor, ordinary days render as invisible stubs.
+    if (maxSteps < 1000) {
+        maxSteps = 1000;
     }
 
-    // --- 3. Compute the position of the 10,000-step line ---
-    int targetY = y + HEIGHT - (10000 * HEIGHT) / maxSteps;
-    if (targetY < y) targetY = y; // avoid going above the top (in case maxSteps < 10000, though we prevented it)
+    // --- 3. Position of the 10,000-step line (only when reachable) ---
+    int targetY = -1;
+    if (maxSteps >= 10000) {
+        targetY = y + HEIGHT - (10000 * HEIGHT) / maxSteps;
+        if (targetY < y) targetY = y; // avoid going above the top
 
-    // --- 4. Draw the line ---
-    display->drawFastHLine(x-5, targetY, WIDTH+5, fg);
+        // --- 4. Draw the line ---
+        display->drawFastHLine(x-5, targetY, WIDTH+5, fg);
+    }
     
     // --- Today's weekday (0 = Sun, 1 = Mon, ...) ---
     int todayWday = yanchy.getScreenInfo().time.dayOfTheWeek;
@@ -65,6 +70,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
         int daysAgo = 6 - i; // from oldest to most recent
         uint32_t steps = yanchy.getStepHistory().steps[daysAgo];
         int barHeight = (steps * HEIGHT) / maxSteps;
+        if (steps > 0 && barHeight < 1) barHeight = 1; // never invisible when steps exist
         if (barHeight > HEIGHT) barHeight = HEIGHT;
 
         int barX = x + i * (BAR_WIDTH + 2);
@@ -79,7 +85,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
         // Center the initial under the bar
         int textX = barX + BAR_WIDTH / 2 - 3; // -2 to center the character
         if (i == 6) {
-           display->fillRect(x + 6 * (BAR_WIDTH + 2), y + HEIGHT + 1, BAR_WIDTH, 11, fg);
+           display->fillRect(x + 6 * (BAR_WIDTH + 2), y + HEIGHT + 2, BAR_WIDTH, 10, fg);
            display->setCursor(textX, LABEL_Y);
            display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
            display->setTextColor(bg);
@@ -97,8 +103,10 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
 
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
     display->setTextColor(fg);
-    display->setCursor(x - 20, targetY - 3);
-    display->print("10k");
+    if (targetY >= 0) {
+        display->setCursor(x - 20, targetY - 3);
+        display->print("10k");
+    }
     // Optional: display the title below
     // display->setCursor(x, y + HEIGHT + 5);
     // display->print(getTitle().c_str());
