@@ -111,7 +111,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
 
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
     display->setTextColor(ink);
-    display->setCursor(x - 20, targetY - 3);
+    display->setCursor(x - 25, targetY );
     display->print("10k");
     // Optional: display the title below
     // display->setCursor(x, y + HEIGHT + 5);
