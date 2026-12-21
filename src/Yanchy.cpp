@@ -1511,7 +1511,11 @@ void Yanchy::setupAccelerometer() {
     _accelerometer.enableFeature(BMA423_TILT, true);
     _accelerometer.enableTiltInterrupt();
 
-    _accelerometer.resetStepCounter();
+    // NOTE: no resetStepCounter() here. Re-init runs on every cold boot (flash,
+    // brownout, crash) while the BMA423 keeps its power and its step counter;
+    // clearing it here would wipe the day's steps on every flash. The counter is
+    // cleared at day change (handleWakeUp EXT0) and starts at 0 on sensor
+    // power-on (first init / battery swap) anyway.
 }
 
 DateTime Yanchy::getLocalTime(DateTime utcTime) {
