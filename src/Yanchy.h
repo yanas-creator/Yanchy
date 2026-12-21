@@ -131,6 +131,10 @@ private:
     RTC_DATA_ATTR static int _lastResetDay;
     RTC_DATA_ATTR static bool _ismenuVisibleRTC;
     RTC_DATA_ATTR static StepHistory _stepHistory;
+    // True once the NVS copy of _stepHistory has been loaded this chip-reset
+    // session; RTC data survives deep sleep, so later wakes keep the live RAM
+    // history instead of reloading the stale NVS copy.
+    RTC_DATA_ATTR static bool _stepHistoryLoaded;
     // EXT1 latch captured once in setup() (read-to-clear register); reused by
     // handleWakeUp so the button press is not lost to a second read.
     uint64_t _ext1StatusEarly = 0;

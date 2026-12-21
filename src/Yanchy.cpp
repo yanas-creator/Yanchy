@@ -88,6 +88,7 @@ bool Yanchy::_displayFullInit = true;
 int Yanchy::_lastResetDay = -1;
 bool Yanchy::_ismenuVisibleRTC = false;
 StepHistory Yanchy::_stepHistory;
+bool Yanchy::_stepHistoryLoaded = false;
 
 SmallRTC Yanchy::_smallRTC;
 static const char* TAG = "Yanchy";
@@ -159,7 +160,13 @@ void Yanchy::setup() {
     // Load persisted theme + FastWave flags from NVS (survive power-off).
     _screen.loadSettings();
     // 7-day step history survives chip resets via NVS (the RTC copy does not).
-    loadStepHistory();
+    // Load once per chip reset only: deep sleep reruns setup(), and reloading
+    // the NVS copy on every wake would clobber the live today-slot with the
+    // stale saved value, zeroing the rolled day's bar at the 8am shift.
+    if (!_stepHistoryLoaded) {
+        loadStepHistory();
+        _stepHistoryLoaded = true;
+    }
     WiFiHelper::setNvs(&_nvs);
     SettingsHelper::setNvs(&_nvs);
 #if YANCHY_FEATURE_WEATHER
