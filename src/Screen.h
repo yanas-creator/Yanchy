@@ -30,7 +30,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 class Screen {
 public:
-    explicit Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const ScreenInfo &screenInfo, ArduinoNvs *nvs);
+    explicit Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, ScreenInfo &screenInfo, ArduinoNvs *nvs);
     void update(bool partial = false);
     const std::vector<std::unique_ptr<AbstractFace>>& getFaces() const;
     void updateWithMessage(const std::string& title, const std::string& description, bool partial); 
@@ -59,7 +59,7 @@ public:
 private:
     GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *_display;
     std::vector<std::unique_ptr<AbstractFace>> _faces;
-    const ScreenInfo &_screenInfo;
+    ScreenInfo &_screenInfo;
     ArduinoNvs *_nvs;
     static bool _fastWaveEnabled; // FastWave global flag, persisted in NVS (default OFF)
     bool _forceFullRefresh = false; // force one full refresh (theme or FastWave toggle)

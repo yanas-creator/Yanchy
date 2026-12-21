@@ -182,7 +182,8 @@ void SettingsSetupOption::runConfigPortal() {
 
     extern Yanchy yanchy;
 
-    _status = "AP Started";
+    // Same on-screen hint as the Notes portal while the SoftAP is up.
+    _status = ">192.168.4.1";
     yanchy.updateMenu();
     yanchy.getScreen().update(true);
 
@@ -345,9 +346,9 @@ void SettingsSetupOption::runConfigPortal() {
     delay(100);
 
     if (saved) {
-        _status = "Settings saved";
+        _status = "Saved ! Back to exit";
     } else if (forgotten) {
-        _status = "Defaults restored";
+        _status = "Cleared ! Back to exit";
     } else {
         _status = "Cancelled";
     }

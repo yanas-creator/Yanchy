@@ -34,7 +34,7 @@ static const char *TAG = "Screen";
 // Screen::toggleFastWave). Default OFF.
 bool Screen::_fastWaveEnabled = false;
 
-Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, const ScreenInfo &screenInfo, ArduinoNvs *nvs) :
+Screen::Screen(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display, ScreenInfo &screenInfo, ArduinoNvs *nvs) :
         _display(display), _screenInfo(screenInfo), _nvs(nvs) {
     // The theme is applied per-render (see Theme.h), not as a controller bit
     // flip or a framebuffer XOR, so invertOutput stays off and the FastWave
@@ -78,11 +78,14 @@ void Screen::update(bool partial) {
     _display->fillScreen(themeBg());
 
     int watchface = _nvs->getInt("watchface", 0);
-    if (watchface >= _faces.size()) {
-        _nvs->setInt("watchface",(int32_t) 0);
+    size_t faceCount = _faces.size();
+    // NVS may hold a stale/corrupt value: guard against negative and out-of-range
+    // indices before .at() (which would throw std::out_of_range).
+    if (watchface < 0 || (size_t)watchface >= faceCount) {
+        _nvs->setInt("watchface", (int32_t) 0);
         watchface = 0;
     }
-    _faces.at(watchface)->draw(_screenInfo);
+    _faces.at((size_t)watchface)->draw(_screenInfo);
 
     // FastWave badge: the lightning-bolt icon (resources::FAST_IMAGE)
     // at the top-left, drawn while the fast differential is armed (RTC flag,
@@ -195,14 +198,10 @@ void Screen::update(bool partial) {
 
 // ./Screen.cpp
 void Screen::updateWithMessage(const std::string& title, const std::string& description, bool partial) {
-    // Save current values (optional, in case you want to restore them later)
-    std::string oldTitle = _screenInfo.title;
-    std::string oldDesc = _screenInfo.description;
-
     // Temporarily modify the fields used by the faces
-    const_cast<ScreenInfo&>(_screenInfo).title = title;
-    const_cast<ScreenInfo&>(_screenInfo).description = description;
-    const_cast<ScreenInfo&>(_screenInfo).menuVisible = true;
+    _screenInfo.title = title;
+    _screenInfo.description = description;
+    _screenInfo.menuVisible = true;
     // Refresh the screen
     update(partial);
 

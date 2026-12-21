@@ -51,6 +51,7 @@ private:
     bool _ntpError = false;
     bool _driftError = false;
     bool _waitingInfo = false;
+    bool _starting = false; // intermediate state while NTP sync runs
 };
 
 #endif //YANCHY_DRIFTOPTION_H

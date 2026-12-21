@@ -33,6 +33,7 @@ std::string DriftOption::getDescription(const StackPage& stackPage) {
     if (_wifiError) return "WiFi not set up";
     if (_ntpError)  return "NTP sync failed";
     if (_driftError) return "Drift lost, restart";
+    if (_starting) return "Starting drift...";
 
     bool correctionInProgress = (bool) _nvs->getInt("drift_status", 0);
     // "Keep measuring" is informational: only while the minimum duration is
@@ -123,7 +124,13 @@ bool DriftOption::onSelectButtonPressed(const StackPage &stackPage) {
       return false;
    }
 
+   // Intermediate message while the NTP sync runs (a few seconds)
+   _starting = true;
+   yanchy.updateMenu();
+   yanchy.getScreen().update(true);
+
    time_t ntpTime = _ntp->getTime();
+   _starting = false;
 
    // 2. Check that the NTP fetch succeeded
    if (ntpTime == 0 || ntpTime < 946684800) { // Before 01/01/2000 00:00:00

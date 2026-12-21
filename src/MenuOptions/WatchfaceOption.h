@@ -30,7 +30,11 @@ public:
 
     std::string getDescription(const StackPage& stackPage) override {
         int64_t watchface = _nvs->getInt("watchface", 0);
-        return _screen->getFaces().at(watchface)->getName();
+        uint32_t count = (uint32_t)_screen->getFaces().size();
+        // NVS may hold a stale/corrupt value: clamp before .at() (would throw
+        // std::out_of_range on a negative or out-of-range index).
+        if (watchface < 0 || (uint32_t)watchface >= count) watchface = 0;
+        return _screen->getFaces().at((uint32_t)watchface)->getName();
     }
 
     void onNextButtonPressed() override {}
@@ -39,8 +43,11 @@ public:
 
     bool onSelectButtonPressed(const StackPage &stackPage) override {
         int64_t watchface = _nvs->getInt("watchface", 0);
-        uint32_t watchFaceCount = _screen->getFaces().size();
-        _nvs->setInt("watchface", (watchface + 1) % watchFaceCount);
+        uint32_t watchFaceCount = (uint32_t)_screen->getFaces().size();
+        // Normalize a corrupt NVS value first: a negative index would otherwise
+        // propagate through the modulo and be written back.
+        if (watchface < 0 || (uint32_t)watchface >= watchFaceCount) watchface = 0;
+        _nvs->setInt("watchface", (int32_t)((watchface + 1) % watchFaceCount));
         return false;
     }
 

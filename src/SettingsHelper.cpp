@@ -60,7 +60,11 @@ bool SettingsHelper::hasStoredSettings() {
 float SettingsHelper::getLatitude() {
     if (s_nvs && hasStoredSettings()) {
         std::string s = s_nvs->getString(NVS_KEY_LAT).c_str();
-        if (!s.empty()) return strtof(s.c_str(), nullptr);
+        if (!s.empty()) {
+            char* end = nullptr;
+            float v = strtof(s.c_str(), &end);
+            if (end != s.c_str()) return v; // parsed: return even if out of range
+        }
     }
     return static_cast<float>(LATITUDE);
 }
@@ -68,7 +72,11 @@ float SettingsHelper::getLatitude() {
 float SettingsHelper::getLongitude() {
     if (s_nvs && hasStoredSettings()) {
         std::string s = s_nvs->getString(NVS_KEY_LON).c_str();
-        if (!s.empty()) return strtof(s.c_str(), nullptr);
+        if (!s.empty()) {
+            char* end = nullptr;
+            float v = strtof(s.c_str(), &end);
+            if (end != s.c_str()) return v; // parsed: return even if out of range
+        }
     }
     return static_cast<float>(LONGITUDE);
 }

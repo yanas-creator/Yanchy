@@ -487,7 +487,7 @@ bool Menu::onPrevNextPressed() {
 #if YANCHY_FEATURE_GAME_SOKOBAN && YANCHY_FEATURE_GAME_MINESWEEPER
 static_assert(static_cast<int>(SokobanOption::CHORD_UNDO) == static_cast<int>(MinesweeperOption::CHORD_FLAG) &&
               static_cast<int>(SokobanOption::CHORD_RESTART) == static_cast<int>(MinesweeperOption::CHORD_UP),
-              "Les chord values of Sokoban / Minesweeper must stay identical");
+              "Sokoban / Minesweeper chord values must stay identical");
 #endif
 
 bool Menu::onSelectChord(uint8_t chord) {

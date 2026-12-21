@@ -160,7 +160,10 @@ void AlarmHandler::loadUserAlarm() {
     if (_userAlarmLoaded) return;
 
     std::vector<uint8_t> alarmTime = _nvs->getBlob("alarm");
-    if (!alarmTime.empty()) {
+    // Need at least 2 bytes (hour, minute); guard against a truncated blob.
+    // Also reject out-of-range values: hour*100+minute must stay a unique,
+    // valid time index (hour <= 23, minute <= 59).
+    if (alarmTime.size() >= 2 && alarmTime[0] <= 23 && alarmTime[1] <= 59) {
         _alarms[alarmTimeToIndex(alarmTime[0], alarmTime[1])] = {alarmTime[0], alarmTime[1], false, MEDIC_NONE};
         _userAlarmLoaded = true;
     }

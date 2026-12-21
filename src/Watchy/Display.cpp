@@ -684,6 +684,11 @@ bool WatchyDisplay::_topupAlloc()
   {
     Serial.printf("Top-up alloc failed (ring %p mask %p scr %p) — plain differential\r\n",
                   _topupRing, _topupMask, _topupScratch);
+    // Free the buffers that did allocate: leaving them non-null while
+    // _topupAllocated stays false would leak them on a later retry.
+    if (_topupRing)    { heap_caps_free(_topupRing);    _topupRing = nullptr; }
+    if (_topupMask)    { heap_caps_free(_topupMask);    _topupMask = nullptr; }
+    if (_topupScratch) { heap_caps_free(_topupScratch); _topupScratch = nullptr; }
     return false;
   }
   memset(_topupRing, 0, TOPUP_RING * PLANE_BYTES);
