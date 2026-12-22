@@ -19,6 +19,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 */
 #include "SettingsHelper.h"
 #include "log.h"
+#include <cmath>
 
 // Compile-time fallback (optional)
 #ifndef LATITUDE
@@ -57,28 +58,31 @@ bool SettingsHelper::hasStoredSettings() {
     return s_nvs->getInt(NVS_KEY_FLAG, 0) != 0;
 }
 
-float SettingsHelper::getLatitude() {
-    if (s_nvs && hasStoredSettings()) {
-        std::string s = s_nvs->getString(NVS_KEY_LAT).c_str();
+// Parse a stored coordinate; reject NaN and out-of-range values so a corrupt
+// NVS entry can never poison the solar/tide computations. Falls back to the
+// compile-time define when invalid.
+static float parseCoordinate(const char *key, float fallback,
+                             float minV, float maxV) {
+    if (s_nvs && SettingsHelper::hasStoredSettings()) {
+        std::string s = s_nvs->getString(key).c_str();
         if (!s.empty()) {
-            char* end = nullptr;
+            char *end = nullptr;
             float v = strtof(s.c_str(), &end);
-            if (end != s.c_str()) return v; // parsed: return even if out of range
+            if (end != s.c_str() && std::isfinite(v) && v >= minV && v <= maxV) {
+                return v;
+            }
+            ESP_LOGW(TAG, "Invalid %s value '%s', using fallback", key, s.c_str());
         }
     }
-    return static_cast<float>(LATITUDE);
+    return fallback;
+}
+
+float SettingsHelper::getLatitude() {
+    return parseCoordinate(NVS_KEY_LAT, static_cast<float>(LATITUDE), -90.0f, 90.0f);
 }
 
 float SettingsHelper::getLongitude() {
-    if (s_nvs && hasStoredSettings()) {
-        std::string s = s_nvs->getString(NVS_KEY_LON).c_str();
-        if (!s.empty()) {
-            char* end = nullptr;
-            float v = strtof(s.c_str(), &end);
-            if (end != s.c_str()) return v; // parsed: return even if out of range
-        }
-    }
-    return static_cast<float>(LONGITUDE);
+    return parseCoordinate(NVS_KEY_LON, static_cast<float>(LONGITUDE), -180.0f, 180.0f);
 }
 
 std::string SettingsHelper::getTimezone() {
@@ -147,7 +151,11 @@ bool SettingsHelper::saveSettings(float latitude, float longitude,
     ok = s_nvs->setString(NVS_KEY_TZ, timezone.c_str()) && ok;
     ok = s_nvs->setInt(NVS_KEY_SLEEP_S,(int32_t) sleepStart) && ok;
     ok = s_nvs->setInt(NVS_KEY_SLEEP_E,(int32_t) sleepEnd) && ok;
-    ok = s_nvs->setInt(NVS_KEY_FLAG,(int32_t) 1) && ok;
+    // Only mark settings complete if every write succeeded; a partial save
+    // must fall back to defines_private.h instead of half-loaded NVS values.
+    if (ok) {
+        ok = s_nvs->setInt(NVS_KEY_FLAG,(int32_t) 1);
+    }
 
     ESP_LOGI(TAG, "Settings saved lat=%.5f lon=%.5f tz=%s sleep=%d-%d : %s",
              latitude, longitude, timezone.c_str(), sleepStart, sleepEnd,

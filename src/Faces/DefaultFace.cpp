@@ -24,7 +24,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "GreyStyle.h"
 #include "MenuOptions/AbstractOption.h"
 
-DefaultFace::DefaultFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display) : AbstractFace(display), _styledDisplay(new GreyStyle(display)) {
+DefaultFace::DefaultFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display) : AbstractFace(display), _styledDisplay(std::make_unique<GreyStyle>(display)) {
 
 }
 
@@ -86,14 +86,14 @@ void DefaultFace::drawTime(const DateTime &time, bool hasAlarm) {
     _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_EXTRABOLD_42);
     _styledDisplay->setTextColor(themeFg());
 
-    sprintf(buffer,"%02d:%02d",time.hour,time.minute);
+    snprintf(buffer, sizeof(buffer), "%02d:%02d", time.hour, time.minute);
     _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
     _styledDisplay->setCursor(static_cast<int16_t>(100-(w/2)), 66);
     _styledDisplay->setTextWrap(false);
     _styledDisplay->print(buffer);
 
     _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_BOLD_22);
-    sprintf(buffer, "%s", days[wday]);
+    snprintf(buffer, sizeof(buffer), "%s", days[wday]);
     _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
     _styledDisplay->setCursor(static_cast<int16_t>(100-(w/2)), 105);
     _styledDisplay->setTextWrap(false);
@@ -101,14 +101,14 @@ void DefaultFace::drawTime(const DateTime &time, bool hasAlarm) {
     _styledDisplay->print(buffer);
 
     _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_LIGHT_36);
-    sprintf(buffer, "%02d", day);
+    snprintf(buffer, sizeof(buffer), "%02d", day);
     _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
     _styledDisplay->setCursor(95-w, 163);
     _styledDisplay->setTextColor(themeFg());
     _styledDisplay->print(buffer);
 
     _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_REGULAR_16);
-    sprintf(buffer, "%s", months[month]);
+    snprintf(buffer, sizeof(buffer), "%s", months[month]);
     _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
     _styledDisplay->setCursor(110, 135);
     _styledDisplay->setTextWrap(false);
@@ -145,7 +145,7 @@ void DefaultFace::drawTime(const DateTime &time, bool hasAlarm) {
     _styledDisplay->print(weekStr);
 
     _styledDisplay->setFont(&resources::ROBOTO_CONDENSED_EXTRABOLD_16);
-    sprintf(buffer, "%04d", year);
+    snprintf(buffer, sizeof(buffer), "%04d", year);
     _styledDisplay->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
     _styledDisplay->setCursor(110, 163);
     _styledDisplay->setTextWrap(false);
@@ -166,7 +166,7 @@ void DefaultFace::drawBattery(const uint8_t &battery) {
     _styledDisplay->fillRect(155+5, 173+5, static_cast<int16_t>(std::round(static_cast<float>(battery) / 4)), 11, GREY);
     _display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_8);
     _display->setTextColor(themeFg());
-    sprintf(buffer, "%d%%", battery);
+    snprintf(buffer, sizeof(buffer), "%d%%", battery);
     _display->getTextBounds(buffer, 0, 0, &x, &y, &w, &h);
     _display->setCursor(151-w, 188);
     _display->print(buffer);

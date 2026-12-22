@@ -46,7 +46,7 @@ public:
     const ScreenInfo& getScreenInfo() const { return _screenInfo; }
     Screen& getScreen() { return _screen; }
     AlarmHandler& getAlarmHandler() { return _alarmHandler; }
-    StepHistory getStepHistory() { return _stepHistory; }
+    const StepHistory& getStepHistory() { return _stepHistory; }
     void updateMenu();
     static SmallRTC& getSmallRTC() { return _smallRTC; }
     static void displayBusyCallbackHelper(const void *ctx) {

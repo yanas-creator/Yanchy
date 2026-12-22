@@ -176,27 +176,6 @@ void Screen::toggleFastWave() {
 }
 
 
-/*
-void Screen::update(bool partial) {
-    // Hardware safety: brief SPI stabilization pause to avoid display glitches
-    // (GxEPD2 manages its own internal states; a short delay avoids saturating the buffer during fast navigation)
-    delay(15);
-
-    _display->setFullWindow();
-    _display->fillScreen(GxEPD_BLACK);
-
-    int watchface = _nvs->getInt("watchface", 0);
-    if (watchface >= _faces.size()) {
-        _nvs->setInt("watchface", 0);
-        watchface = 0;
-    }
-    _faces.at(watchface)->draw(_screenInfo);
-
-    _display->display(partial);
-}
-*/
-
-// ./Screen.cpp
 void Screen::updateWithMessage(const std::string& title, const std::string& description, bool partial) {
     // Temporarily modify the fields used by the faces
     _screenInfo.title = title;

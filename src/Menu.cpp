@@ -616,7 +616,14 @@ void Menu::backOption() {
 }
 
 const MenuPage& Menu::getCurrentPage() {
-    return _pages[getCurrentStackPage().pageIndex];
+    // pageIndex is RTC_DATA_ATTR-backed state: it may be stale after a firmware
+    // update that changed the page count, or corrupted by a brownout. Clamp it
+    // into the page vector bounds instead of reading out of range.
+    uint8_t pageIndex = getCurrentStackPage().pageIndex;
+    if (pageIndex >= _pages.size()) {
+        pageIndex = 0;
+    }
+    return _pages[pageIndex];
 }
 
 AbstractOption* Menu::getCurrentItem() {
@@ -635,6 +642,12 @@ AbstractOption* Menu::getCurrentItem() {
 }
 
 StackPage& Menu::getCurrentStackPage() {
+    // _currentStackPage is RTC_DATA_ATTR: it survives deep sleep and can hold a
+    // stale or corrupted value (brownout during retention). Clamp it into the
+    // stack bounds so a corrupt value cannot cause an out-of-bounds access.
+    if (_currentStackPage >= sizeof(_pageStack) / sizeof(_pageStack[0])) {
+        _currentStackPage = 0;
+    }
     return _pageStack[_currentStackPage];
 }
 

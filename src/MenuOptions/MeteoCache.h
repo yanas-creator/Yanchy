@@ -8,11 +8,12 @@ Copyright 2026, Yanas <sebastien.motala@gmail.com>
 #include <Arduino.h>
 #include <ArduinoNvs.h>
 #include <cstdio>
+#include <vector>
 #include <cstring>
 #include <ctime>
 
 // Shared weather cache (offline View + OpenWeatherMap Fetch).
-// Invalid temperature sentinel: -999.f (isnan broken with -ffast-math on ESP32).
+// Invalid temperature sentinel: INVALID_TEMP (isnan broken with -ffast-math on ESP32).
 
 struct MeteoHourlySlot {
     char timeStr[6];
@@ -47,6 +48,8 @@ public:
     static constexpr uint32_t MAGIC = 0x4D45544Fu; // METO
     static constexpr uint32_t VERSION = 2;
     static constexpr const char* NVS_KEY = "meteo";
+    // Sentinel for an invalid/unknown temperature (single source of truth).
+    static constexpr float INVALID_TEMP = -900.0f;
 
     static void setNvs(ArduinoNvs* nvs) { s_nvs = nvs; }
 
@@ -54,15 +57,20 @@ public:
         out = {};
         if (!s_nvs) return false;
         std::vector<uint8_t> blob = s_nvs->getBlob(NVS_KEY);
-        if (blob.size() != sizeof(MeteoCacheData)) return false;
+        if (blob.size() != sizeof(MeteoCacheData)) {
+            // Wrong-sized blob: stale or corrupt entry, drop it so NVS stays clean.
+            s_nvs->erase(NVS_KEY);
+            return false;
+        }
         memcpy(&out, blob.data(), sizeof(MeteoCacheData));
         if (out.magic != MAGIC || out.version != VERSION) {
             out = {};
+            s_nvs->erase(NVS_KEY);
             return false;
         }
         if (out.numHourly < 0 || out.numHourly > 4) out.numHourly = 0;
         if (out.numDaily < 0 || out.numDaily > 4) out.numDaily = 0;
-        return out.numHourly > 0 || out.numDaily > 0 || out.currentTemp > -900.0f;
+        return out.numHourly > 0 || out.numDaily > 0 || out.currentTemp > INVALID_TEMP;
     }
 
     static bool save(const MeteoCacheData& data) {
@@ -75,8 +83,8 @@ public:
     }
 
     static bool hasData() {
-        MeteoCacheData d;
-        return load(d);
+        // Cheap existence check: only the blob size, no deserialization.
+        return s_nvs && s_nvs->getBlobSize(NVS_KEY) == sizeof(MeteoCacheData);
     }
 
     // Local "DD/MM HH:MM" format for display

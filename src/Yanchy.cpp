@@ -94,7 +94,7 @@ SmallRTC Yanchy::_smallRTC;
 static const char* TAG = "Yanchy";
 
 // Conversion to Julian day (number of days since a fixed epoch)
-int32_t getJulianDay(int year, int month, int day) {
+static int32_t getJulianDay(int year, int month, int day) {
     // Fast algorithm (based on Howard Hinnant's)
     if (month <= 2) {
         year--;
@@ -156,7 +156,11 @@ void Yanchy::setup() {
     gpio_hold_dis((gpio_num_t)VIB_MOTOR_PIN);
 
     Wire.begin(SDA, SCL);
-    _nvs.begin();
+    // NVS failure must be visible on the monitor: every later read silently
+    // falls back to defaults, which would be impossible to diagnose.
+    if (!_nvs.begin()) {
+        ESP_LOGE(TAG, "NVS begin failed: persisted settings unavailable");
+    }
     // Load persisted theme + FastWave flags from NVS (survive power-off).
     _screen.loadSettings();
     // 7-day step history survives chip resets via NVS (the RTC copy does not).
@@ -167,7 +171,7 @@ void Yanchy::setup() {
         loadStepHistory();
         _stepHistoryLoaded = true;
     }
-    WiFiHelper::setNvs(&_nvs);
+    WiFiHelper::setNvs(_nvs);
     SettingsHelper::setNvs(&_nvs);
 #if YANCHY_FEATURE_WEATHER
     MeteoCache::setNvs(&_nvs);
@@ -574,6 +578,39 @@ static void waitButtonsReleased() {
         delay(10);
     }
 }
+
+// Shared button polling helpers for the awake game loops: reading the four
+// pins and latching rising edges used to be duplicated in every loop.
+struct ButtonLevels {
+    bool right;
+    bool left;
+    bool select;
+    bool back;
+};
+
+static ButtonLevels readButtons() {
+    return {
+        digitalRead(RIGHT_BTN_PIN)  == HIGH,
+        digitalRead(LEFT_BTN_PIN)   == HIGH,
+        digitalRead(SELECT_BTN_PIN) == HIGH,
+        digitalRead(BACK_BTN_PIN)   == HIGH,
+    };
+}
+
+// Rising-edge latch: mask of low->high transitions since the previous call.
+struct ButtonLatch {
+    ButtonLevels prev{false, false, false, false};
+
+    uint64_t risingEdges(const ButtonLevels& b) {
+        uint64_t bits = 0;
+        if (b.right  && !prev.right)  bits |= RIGHT_BTN_MASK;
+        if (b.left   && !prev.left)   bits |= LEFT_BTN_MASK;
+        if (b.select && !prev.select) bits |= SELECT_BTN_MASK;
+        if (b.back   && !prev.back)   bits |= BACK_BTN_MASK;
+        prev = b;
+        return bits;
+    }
+};
 #endif // YANY_GAME || LEVEL || VAULT
 
 #if YANCHY_FEATURE_GAME_SNAKE
@@ -587,10 +624,7 @@ void Yanchy::runSnakeLoop() {
     pinMode(SELECT_BTN_PIN, INPUT);
     pinMode(BACK_BTN_PIN, INPUT);
 
-    bool prevSelect = false;
-    bool prevBack = false;
-    bool prevLeft = false;
-    bool prevRight = false;
+    ButtonLatch latch{readButtons()};
     uint32_t lastMs = millis();
 
     ESP_LOGE("Yanchy", "Snake loop start (no deep-sleep)");
@@ -603,32 +637,18 @@ void Yanchy::runSnakeLoop() {
     _screen.update(true); // partial seed (FastWave entry needs no full refresh)
 
     while (SnakeOption::isActive()) {
-        const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
-        const bool left   = digitalRead(LEFT_BTN_PIN)   == HIGH;
-        const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
-        const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
+        const ButtonLevels btn = readButtons();
         const uint32_t now = millis();
         // Back+Select held >= 2 s: dump the framebuffer, the game continues.
-        if (back && select) {
+        if (btn.back && btn.select) {
             captureChordHeld(_display);
             lastMs = millis(); // refresh dt anchor so the hold does not jump gravity
             continue;
         }
-        uint64_t bits = 0;
-
-        // Left/right: rising edge + latch (each tap counts). The old repeat-
-        // while-held missed short taps whenever the differential's ~120 ms BUSY
-        // spin overlapped the press; rising-edge latch is timing-robust like
-        // Select/Back. Snake queues turns (_pendingDir), so no auto-repeat needed.
-        if (left && !prevLeft)  bits |= LEFT_BTN_MASK;
-        if (right && !prevRight) bits |= RIGHT_BTN_MASK;
-
-        if (select && !prevSelect) bits |= SELECT_BTN_MASK;
-        if (back   && !prevBack)   bits |= BACK_BTN_MASK;
-        prevSelect = select;
-        prevBack   = back;
-        prevLeft   = left;
-        prevRight  = right;
+        // Rising edge + latch: each tap counts once (timing-robust against the
+        // differential's ~120 ms BUSY spin). Snake queues turns (_pendingDir),
+        // so no auto-repeat needed.
+        const uint64_t bits = latch.risingEdges(btn);
 
         bool needRedraw = false;
         if (bits != 0) {
@@ -666,35 +686,19 @@ void Yanchy::runVaultLoop() {
     pinMode(SELECT_BTN_PIN, INPUT);
     pinMode(BACK_BTN_PIN, INPUT);
 
-    bool prevSelect = digitalRead(SELECT_BTN_PIN) == HIGH;
-    bool prevLeft   = digitalRead(LEFT_BTN_PIN)   == HIGH;
-    bool prevRight  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
-    bool prevBack   = digitalRead(BACK_BTN_PIN)   == HIGH;
+    ButtonLatch latch{readButtons()};
 
     ESP_LOGE("Yanchy", "Vault loop start (no deep-sleep)");
 
     while (VaultViewOption::isActive() && !VaultViewOption::isUnlocked()) {
-        const bool right  = digitalRead(RIGHT_BTN_PIN)  == HIGH;
-        const bool left   = digitalRead(LEFT_BTN_PIN)   == HIGH;
-        const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
-        const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
+        const ButtonLevels btn = readButtons();
         // Back+Select held >= 2 s: dump the framebuffer, the game continues.
-        if (back && select) {
+        if (btn.back && btn.select) {
             captureChordHeld(_display);
             continue;
         }
 
-        uint64_t bits = 0;
-
-        if (right  && !prevRight)  bits |= RIGHT_BTN_MASK;
-        if (left   && !prevLeft)   bits |= LEFT_BTN_MASK;
-        if (select && !prevSelect) bits |= SELECT_BTN_MASK;
-        if (back   && !prevBack)   bits |= BACK_BTN_MASK;
-
-        prevRight  = right;
-        prevLeft   = left;
-        prevSelect = select;
-        prevBack   = back;
+        const uint64_t bits = latch.risingEdges(btn);
 
         if (bits != 0) {
             _menu.handleButtonPress(bits);
@@ -921,10 +925,9 @@ void Yanchy::runBubbleLevelLoop() {
     pinMode(SELECT_BTN_PIN, INPUT);
     pinMode(BACK_BTN_PIN, INPUT);
 
-    bool prevBack = false;
-    bool prevSelect = false;
+    ButtonLatch latch{readButtons()};
 
-    ESP_LOGE("Yanchy", "BubbleLevel loop start (no deep-sleep)");
+    ESP_LOGE(TAG, "BubbleLevel loop start (no deep-sleep)");
 
     // Initial screen via a partial seed (no full refresh needed). FastWave is
     // controlled globally (applyFastWave), not per-game.
@@ -933,24 +936,20 @@ void Yanchy::runBubbleLevelLoop() {
     _screen.update(true); // partial seed (FastWave entry needs no full refresh)
 
     while (BubbleLevelOption::isActive()) {
-        const bool back   = digitalRead(BACK_BTN_PIN) == HIGH;
-        const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
+        const ButtonLevels btn = readButtons();
         // Back+Select held >= 2 s: dump the framebuffer, the game continues.
-        if (back && select) {
+        if (btn.back && btn.select) {
             captureChordHeld(_display);
             continue;
         }
 
-        // Select : Start / Stop
-        if (select && !prevSelect) {
-            _menu.handleButtonPress(SELECT_BTN_MASK);
+        const uint64_t bits = latch.risingEdges(btn);
+        if (bits & SELECT_BTN_MASK) {
+            _menu.handleButtonPress(SELECT_BTN_MASK); // Start / Stop
         }
-        // Back : quitter
-        if (back && !prevBack) {
-            _menu.handleButtonPress(BACK_BTN_MASK);
+        if (bits & BACK_BTN_MASK) {
+            _menu.handleButtonPress(BACK_BTN_MASK); // quit
         }
-        prevSelect = select;
-        prevBack = back;
 
         updateMenu();
         _screenInfo.menuVisible = true;
@@ -1440,6 +1439,15 @@ void Yanchy::updateData() {
     if (_displayFullInit) {
         int64_t drift = _nvs.getInt("drift", 0);
         bool driftFast = _nvs.getInt("drift_fast", 0);
+        // NVS may hold a stale/corrupt value (bad flash, partial write): reject
+        // anything outside a sane range (|drift| <= 3600 centiseconds/hour is
+        // ~15 sec/day, far beyond any real crystal drift) instead of feeding a
+        // bogus value to SmallRTC::setDrift.
+        if (drift < -3600 || drift > 3600) {
+            ESP_LOGW(TAG, "Ignoring corrupt drift in NVS: %lld", (long long)drift);
+            _nvs.setInt("drift", (int32_t) 0);
+            drift = 0;
+        }
         if (drift != 0) {
             _smallRTC.setDrift(drift, driftFast, false);
             // NVS stores centiseconds per HOUR (SmallRTC::getDrift): x24 -> sec/day.
@@ -1501,7 +1509,11 @@ void Yanchy::saveStepHistory() {
     uint32_t values[8];
     for (int i = 0; i < 7; ++i) values[i] = _stepHistory.steps[i];
     values[7] = _stepHistory.lastSavedDay;
-    _nvs.setBlob("steps_hist", reinterpret_cast<uint8_t*>(values), sizeof(values));
+    // Log failures: a silent write failure means the history is lost on the
+    // next chip reset with no way to diagnose it from the monitor.
+    if (!_nvs.setBlob("steps_hist", reinterpret_cast<uint8_t*>(values), sizeof(values))) {
+        ESP_LOGE(TAG, "NVS setBlob 'steps_hist' failed: step history not persisted");
+    }
 }
 
 

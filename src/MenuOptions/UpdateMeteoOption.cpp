@@ -156,7 +156,9 @@ bool UpdateMeteoOption::fetchAndSave() {
     filter["list"][0]["main"]["temp_max"] = true;
     filter["list"][0]["weather"][0]["id"] = true;
 
-    const size_t docCap = payload.length() / 3 + 2048;
+    // Cap the document size: the filtered tree is ~4 KB, but a large or
+    // corrupt payload must never ask the heap for an unbounded allocation.
+    const size_t docCap = std::min(payload.length() / 3 + 2048, (size_t)16384);
     DynamicJsonDocument doc(docCap);
     DeserializationError err = deserializeJson(doc, payload,
                                                DeserializationOption::Filter(filter));

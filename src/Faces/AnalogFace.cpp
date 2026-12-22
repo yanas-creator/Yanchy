@@ -40,7 +40,7 @@ static void drawCenteredText(Adafruit_GFX *display, const GFXfont *font, const c
 
 
 AnalogFace::AnalogFace(GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *display)
-    : AbstractFace(display), _styledDisplay(new GreyStyle(display)) {
+    : AbstractFace(display), _styledDisplay(std::make_unique<GreyStyle>(display)) {
 }
 
 // Day of week, 0 = Sunday (computed: does not depend on the dayOfTheWeek field)

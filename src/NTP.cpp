@@ -34,6 +34,11 @@ bool NTP::isDriftInProgress() const {
 bool NTP::sync() {
     const char* days[] = {"sun", "mon", "tue", "wed", "thu", "fri", "sat"};
 
+    if (!_smallRTC) {
+        ESP_LOGE(TAG, "NTP sync refused: no RTC available");
+        return false;
+    }
+
     // Refuse to write the RTC while a drift measurement is in progress:
     // SmallRTC::set() invalidates the measurement (begin = 0), which would
     // silently destroy days of calibration. The user must end (or let the

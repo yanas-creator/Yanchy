@@ -30,8 +30,9 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 class WiFiHelper {
 public:
-    // Call once, right after _nvs.begin()
-    static void setNvs(ArduinoNvs *nvs);
+    // Call once, right after _nvs.begin(). Reference: WiFiHelper never holds
+    // a dangling/null NVS pointer.
+    static void setNvs(ArduinoNvs &nvs);
 
     // Credentials stored via the portal (NVS), otherwise fallback to
     // WIFI_SSID / WIFI_PASS from defines_private.h if defined.
