@@ -77,6 +77,11 @@ void FluxFace::drawStepsFill(const ScreenInfo &screenInfo) {
         barSteps = 10000;
     }
     int16_t fillHeight = static_cast<int16_t>((static_cast<uint32_t>(barSteps) * WatchyDisplay::HEIGHT) / 10000);
+    // Never cover the top date/battery band.
+    const int16_t maxHeight = WatchyDisplay::HEIGHT - TOP_BAND_HEIGHT;
+    if (fillHeight > maxHeight) {
+        fillHeight = maxHeight;
+    }
     if (fillHeight <= 0) {
         return;
     }
