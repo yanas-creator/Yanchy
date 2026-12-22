@@ -82,7 +82,8 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
 
         int barX = x + i * (BAR_WIDTH + 2);
         int barY = y + HEIGHT - barHeight;
-        display->drawRect(barX, barY, BAR_WIDTH, barHeight, ink);
+       // display->drawRect(barX, barY, BAR_WIDTH, barHeight, ink);
+        display->fillRect(barX, barY, BAR_WIDTH, barHeight, ink);
     }
 
     // --- 6. Draw the day labels in one dedicated pass so they all share the
