@@ -262,11 +262,16 @@ bool BMA423::resetStepCounter() {
                                     BMA423_FEATURE_SIZE, &__devFptr) == BMA4_OK);
     uint32_t count = 0;
     bool readOk = (bma423_step_counter_output(&count, &__devFptr) == BMA4_OK);
-    ESP_LOGI("BMA423", "RST writeback=0x%02X (RST bit=%d) count=%lu readOk=%d windowOk=%d",
+    // The output register may update with a delay: wait and read again.
+    __delayCallBlackFptr(10);
+    uint32_t count2 = 0;
+    bool readOk2 = (bma423_step_counter_output(&count2, &__devFptr) == BMA4_OK);
+    ESP_LOGI("BMA423", "RST writeback=0x%02X (RST bit=%d) count=%lu/%lu readOk=%d/%d windowOk=%d",
              windowOk ? feature_cfg[idx] : 0xFF,
              (windowOk && (feature_cfg[idx] & BMA423_STEP_CNTR_RST_MSK)) ? 1 : 0,
-             (unsigned long)count, readOk ? 1 : 0);
-    if (readOk && count == 0) {
+             (unsigned long)count, (unsigned long)count2, readOk ? 1 : 0,
+             readOk2 ? 1 : 0, windowOk ? 1 : 0);
+    if ((readOk && count == 0) || (readOk2 && count2 == 0)) {
       return true;
     }
   } else {
