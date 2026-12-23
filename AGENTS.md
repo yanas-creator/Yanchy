@@ -168,7 +168,6 @@ Local library: `lib/GxEPD2/` — vendored copy of zinggjm/GxEPD2 1.6.9 (git-trac
 ## Testing Notes
 
 - **No automated test suite**: Manual testing on hardware required
-- **Test file**: `tests/TestPCF8563Timer.cpp` exists but no runner configured
 - **Debug logs**: ANSI color codes enabled (`ANSI_LOGS_COLORS`)
 - **Monitor baud rate**: 115200
 
