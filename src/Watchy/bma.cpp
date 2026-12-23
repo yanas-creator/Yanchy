@@ -1,4 +1,6 @@
 #include "bma.h"
+#include "log.h"  // project ESP_LOGx -> Serial.printf (without it, the real
+                  // ESP-IDF macros apply and get compiled out by the log level)
 
 #define DEBUGPORT Serial
 #ifdef DEBUGPORT
