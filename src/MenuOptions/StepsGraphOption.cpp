@@ -64,17 +64,13 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
     }
 
     // --- 3. Position of the 10,000-step reference line ---
-    // Only meaningful when the week actually reaches 10k: below that the line
-    // would be clamped to the top and the tallest bar would touch it, making a
-    // sub-10k day look like it hit 10,000 steps.
+    // Always shown. When the week stays under 10k the line sits at the top of
+    // the band (clamped) as a ceiling reference.
     int targetY = y + HEIGHT - (10000 * HEIGHT) / maxSteps;
-    const bool show10k = (maxSteps >= 10000);
     if (targetY < y) targetY = y;
 
-    // --- 4. Draw the line (and its label) only when it is meaningful ---
-    if (show10k) {
-        display->drawFastHLine(x-5, targetY, WIDTH+5, ink);
-    }
+    // --- 4. Draw the line ---
+    display->drawFastHLine(x-5, targetY, WIDTH+5, ink);
     
     // --- Today's weekday (0 = Sun, 1 = Mon, ...) ---
     int todayWday = yanchy.getScreenInfo().time.dayOfTheWeek;
@@ -117,12 +113,10 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
 
     
 
-    if (show10k) {
-        display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
-        display->setTextColor(ink);
-        display->setCursor(x - 25, targetY);
-        display->print("10k");
-    }
+    display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
+    display->setTextColor(ink);
+    display->setCursor(x - 25, targetY);
+    display->print("10k");
     // Optional: display the title below
     // display->setCursor(x, y + HEIGHT + 5);
     // display->print(getTitle().c_str());
