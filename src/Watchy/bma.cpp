@@ -249,7 +249,8 @@ bool BMA423::resetStepCounter() {
   // Fast path: Bosch RST bit in the step counter feature config. Verified by
   // reading the counter back: on some sensors/registers the RST bit does not
   // zero the output register, so fall back to the reliable (slow) full reset.
-  if (bma423_reset_step_counter(&__devFptr) == BMA4_OK) {
+  uint16_t rstRslt = bma423_reset_step_counter(&__devFptr);
+  if (rstRslt == BMA4_OK) {
     // Diagnostic: read the feature config window back (full 64-byte read,
     // the driver handles the ASIC window) to tell "bit did not stick"
     // (write corrupted/ignored) from "bit set but DSP ignored it".
@@ -266,6 +267,8 @@ bool BMA423::resetStepCounter() {
     if (readOk && count == 0) {
       return true;
     }
+  } else {
+    ESP_LOGI("BMA423", "RST API failed: 0x%04X (falling back to full reset)", rstRslt);
   }
 
   // Reliable path: soft-reset the chip (all registers back to 0, counter
