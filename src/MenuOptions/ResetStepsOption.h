@@ -22,6 +22,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 #include "AbstractOption.h"
 #include "Watchy/bma.h"
+#include "log.h"
 
 // Manual reset of the BMA423 step counter, independent of the daily
 // end-of-sleep reset done in Yanchy::updateData().
@@ -45,7 +46,15 @@ public:
     void onPrevButtonPressed() override {}
 
     bool onSelectButtonPressed(const StackPage& stackPage) override {
-        _resetDone = (_accelerometer != nullptr) && _accelerometer->resetStepCounter();
+        if (_accelerometer == nullptr) {
+            ESP_LOGW("ResetSteps", "No accelerometer");
+            return false;
+        }
+        uint32_t before = _accelerometer->getCounter();
+        bool ok = _accelerometer->resetStepCounter();
+        uint32_t after = _accelerometer->getCounter();
+        ESP_LOGI("ResetSteps", "reset=%d before=%lu after=%lu", ok, before, after);
+        _resetDone = ok;
         return false; // action option: no page change, screen redraws the line
     }
 
