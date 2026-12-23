@@ -246,12 +246,20 @@ bool BMA423::applyWatchConfiguration() {
 }
 
 bool BMA423::resetStepCounter() {
-  // Hardware reset of the BMA423: soft-reset the chip (all registers back to
-  // 0, counter included), then re-init and re-apply the watch configuration.
-  // NOTE: the Bosch "reset step counter" API (RST bit in feature config) does
-  // NOT zero the counter output registers on this sensor — tested on hardware.
-  // The counter lives in the sensor, which keeps its power across an ESP32
-  // reset, so zeroing it here survives a chip reset / reflash.
+  // Fast path: Bosch RST bit in the step counter feature config. Verified by
+  // reading the counter back: on some sensors/registers the RST bit does not
+  // zero the output register, so fall back to the reliable (slow) full reset.
+  if (bma423_reset_step_counter(&__devFptr) == BMA4_OK) {
+    uint32_t count = 0;
+    if (bma423_step_counter_output(&count, &__devFptr) == BMA4_OK && count == 0) {
+      return true;
+    }
+  }
+
+  // Reliable path: soft-reset the chip (all registers back to 0, counter
+  // included), then re-init and re-apply the watch configuration. The counter
+  // lives in the sensor, which keeps its power across an ESP32 reset, so
+  // zeroing it here survives a chip reset / reflash.
   softReset();
   __delayCallBlackFptr(20);
 

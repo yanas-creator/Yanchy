@@ -156,6 +156,9 @@ void Yanchy::setup() {
     gpio_hold_dis((gpio_num_t)VIB_MOTOR_PIN);
 
     Wire.begin(SDA, SCL);
+    // 400 kHz fast mode: both bus devices (PCF8563 RTC, BMA423) support it.
+    // Divides I2C transaction time by ~4 (sensor reads, config writes).
+    Wire.setClock(400000);
     // NVS failure must be visible on the monitor: every later read silently
     // falls back to defaults, which would be impossible to diagnose.
     if (!_nvs.begin()) {
