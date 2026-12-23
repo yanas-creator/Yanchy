@@ -36,4 +36,9 @@
  */
 #define BUTTON_MAP 0
 
+// Vault unlock code (Menu > View Vault). CHANGE THIS to your own secret sequence.
+// Must use only S/P/N (Select/Prev/Next); any other letter can never be entered.
+// With 3 buttons, an N-key code has 3^N combinations (6 keys = 729).
+#define VAULT_CODE "SPN"
+
 #endif //YANCHY_DEFINES_PRIVATE_H

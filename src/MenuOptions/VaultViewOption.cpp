@@ -21,6 +21,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <GxEPD2_BW.h>
 #include <vector>
 #include "VaultViewOption.h"
+#include "defines_private.h"
 #include "resources.h"
 #include "log.h"
 
@@ -40,9 +41,11 @@ static String loadStoredText(ArduinoNvs *nvs, const char *key) {
 }
 
 // Unlock sequence: S = Select, P = Prev, N = Next (only these letters).
-// The longer it is, the better: 4 keys among 3 = only 81 combinations.
-// Back is never part of it: it always leaves the screen.
-static const char *VAULT_CODE = "PPNPSP";
+// The code itself lives in defines_private.h (VAULT_CODE), so it is per-user
+// and not baked into the tracked source. With 3 buttons, an N-key code has
+// 3^N combinations (6 keys = 729). Back is never part of it: it leaves the
+// screen. NOTE: the code must use only S/P/N — any other letter can never be
+// entered and would lock the vault forever.
 
 // Layout (200x200 screen, font without accents: ASCII 0x20-0x7E)
 static const int16_t MARGIN_X       = 4;
