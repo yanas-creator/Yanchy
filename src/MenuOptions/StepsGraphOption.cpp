@@ -39,11 +39,12 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
     y+=32;
     const int LABEL_Y = y + HEIGHT + 10; // label band just under the bars
 
-    // Colors come from the theme, not the fg/bg arguments: faces pass them in
-    // opposite order (see DefaultFace vs FluxFace), which made the graph
-    // render inverted on some faces.
-    const uint16_t ink = themeFg();
-    const uint16_t paper = themeBg();
+    // Use the fg/bg the face passed: each face draws its menu box with its own
+    // ink/paper polarity (Flux passes themeFg/themeBg, Default & Analog pass the
+    // reverse), so honoring the arguments keeps the graph consistent everywhere.
+    // Falling back to the global theme inverts the graph on half the faces.
+    const uint16_t ink = fg;
+    const uint16_t paper = bg;
     // Wipe our band first: stale pixels from a previous render would survive
     // and the day labels end up misaligned against each other.
     display->fillRect(x - 6, y - 2, WIDTH + 12, HEIGHT + 18, paper);
