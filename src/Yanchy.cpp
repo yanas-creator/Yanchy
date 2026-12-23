@@ -1537,56 +1537,10 @@ void Yanchy::setupAccelerometer() {
         return;
     }
 
-    // Power audit (docs/Power_Audit.md, lead 1): LOW_POWER_MODE @ 50 Hz
-    // instead of CONTINUOUS_MODE @ 200 Hz. The BMA423 step counter requires
-    // ODR >= 25 Hz; 50 Hz keeps step/tilt/wakeup reliable while cutting the
-    // accelerometer current from ~130-200 uA to ~30-50 uA. If step counting
-    // proves inaccurate on hardware, retry at 100 Hz before giving up.
-    Acfg cfg = {
-        .odr = BMA4_OUTPUT_DATA_RATE_50HZ,
-        .bandwidth = BMA4_ACCEL_OSR4_AVG1,
-        .perf_mode = BMA4_LOW_POWER_MODE,
-        .range = BMA4_ACCEL_RANGE_2G,
-    };
-
-    _accelerometer.setAccelConfig(cfg);
-    _accelerometer.wakeUp();
-    _accelerometer.enableAccel();
+    // Full watch sensor configuration lives in BMA423::applyWatchConfiguration()
+    // (single source of truth, also re-applied after a hard reset).
+    _accelerometer.applyWatchConfiguration();
     _accelerometerStatus = true;
-
-    struct bma4_int_pin_config config = {
-        .edge_ctrl = BMA4_EDGE_TRIGGER,
-        .lvl       = BMA4_ACTIVE_HIGH,
-        .od        = BMA4_PUSH_PULL,
-        .output_en = BMA4_OUTPUT_ENABLE,
-        .input_en  = BMA4_INPUT_DISABLE,
-    };
-
-    _accelerometer.setINTPinConfig(config, BMA4_INTR1_MAP);
-
-    struct bma423_axes_remap remap_data = {
-            .x_axis      = 1,
-            .x_axis_sign = 0,
-            .y_axis      = 0,
-            .y_axis_sign = 0,
-            .z_axis      = 2,
-            .z_axis_sign = 1,
-    };
-
-    _accelerometer.setRemapAxes(&remap_data);
-    _accelerometer.enableFeature(BMA423_STEP_CNTR, true);
-
-    _accelerometer.enableFeature(BMA423_WAKEUP, true);
-    _accelerometer.enableWakeupInterrupt();
-
-    _accelerometer.enableFeature(BMA423_TILT, true);
-    _accelerometer.enableTiltInterrupt();
-
-    // NOTE: no resetStepCounter() here. Re-init runs on every cold boot (flash,
-    // brownout, crash) while the BMA423 keeps its power and its step counter;
-    // clearing it here would wipe the day's steps on every flash. The counter is
-    // cleared at day change (handleWakeUp EXT0) and starts at 0 on sensor
-    // power-on (first init / battery swap) anyway.
 }
 
 DateTime Yanchy::getLocalTime(DateTime utcTime) {

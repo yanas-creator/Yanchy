@@ -71,10 +71,7 @@ bool BMA423::begin(bma4_com_fptr_t readCallBlack,
     return true;
   }
 
-  // Fresh sensor (battery swap): hardware counter starts at 0, drop any
-  // stale software offset.
-  __stepOffset = 0;
-
+  // Fresh sensor (battery swap): hardware counter starts at 0.
   softReset();
 
   __delayCallBlackFptr(20);
@@ -206,21 +203,71 @@ bool BMA423::setRemapAxes(struct bma423_axes_remap *remap_data) {
   return (BMA4_OK == bma423_set_remap_axes(remap_data, &__devFptr));
 }
 
-RTC_DATA_ATTR uint32_t BMA423::__stepOffset = 0;
+bool BMA423::applyWatchConfiguration() {
+  // Power audit (docs/Power_Audit.md, lead 1): LOW_POWER_MODE @ 50 Hz instead
+  // of CONTINUOUS_MODE @ 200 Hz. The step counter requires ODR >= 25 Hz; 50 Hz
+  // keeps step/tilt/wakeup reliable while cutting current.
+  Acfg cfg = {
+      .odr       = BMA4_OUTPUT_DATA_RATE_50HZ,
+      .bandwidth = BMA4_ACCEL_OSR4_AVG1,
+      .perf_mode = BMA4_LOW_POWER_MODE,
+      .range     = BMA4_ACCEL_RANGE_2G,
+  };
+  setAccelConfig(cfg);
+  wakeUp();
+  enableAccel();
+
+  struct bma4_int_pin_config config = {
+      .edge_ctrl = BMA4_EDGE_TRIGGER,
+      .lvl       = BMA4_ACTIVE_HIGH,
+      .od        = BMA4_PUSH_PULL,
+      .output_en = BMA4_OUTPUT_ENABLE,
+      .input_en  = BMA4_INPUT_DISABLE,
+  };
+  setINTPinConfig(config, BMA4_INTR1_MAP);
+
+  struct bma423_axes_remap remap_data = {
+      .x_axis      = 1,
+      .x_axis_sign = 0,
+      .y_axis      = 0,
+      .y_axis_sign = 0,
+      .z_axis      = 2,
+      .z_axis_sign = 1,
+  };
+  setRemapAxes(&remap_data);
+  enableFeature(BMA423_STEP_CNTR, true);
+
+  enableFeature(BMA423_WAKEUP, true);
+  enableWakeupInterrupt();
+
+  enableFeature(BMA423_TILT, true);
+  enableTiltInterrupt();
+  return true;
+}
 
 bool BMA423::resetStepCounter() {
-  // Hardware RST bit proven unreliable (writes report OK, counter unchanged).
-  // Subtract the current raw count instead: getCounter() returns raw - offset.
-  uint32_t raw = 0;
-  bma423_step_counter_output(&raw, &__devFptr); // ignore errors: best effort
-  __stepOffset = raw;
-  return true;
+  // Hard reset: soft-reset the sensor so its registers (step counter included)
+  // physically return to 0, then re-init and re-apply the watch configuration.
+  // The BMA423 keeps its power across an ESP32 reset, so the zeroed counter
+  // survives a chip reset / reflash — no software offset to persist.
+  softReset();
+  __delayCallBlackFptr(20);
+
+  if (bma423_init(&__devFptr) != BMA4_OK) {
+    DEBUG("BMA423 reset init FAIL\n");
+    return false;
+  }
+  if (bma423_write_config_file(&__devFptr) != BMA4_OK) {
+    DEBUG("BMA423 reset config FAIL\n");
+    return false;
+  }
+  return applyWatchConfiguration();
 }
 
 uint32_t BMA423::getCounter() {
   uint32_t stepCount;
   if (bma423_step_counter_output(&stepCount, &__devFptr) == BMA4_OK) {
-    return stepCount >= __stepOffset ? stepCount - __stepOffset : 0;
+    return stepCount;
   }
   return 0;
 }

@@ -55,8 +55,15 @@ public:
   bool isActivity();
   bool isAnyNoMotion();
 
+  // Hard reset: soft-resets the sensor (physically zeroes the step counter)
+  // then re-initializes and re-applies the full watch configuration.
   bool resetStepCounter();
   uint32_t getCounter();
+
+  // Applies the standard watch sensor configuration (accel ODR/range, INT pin,
+  // axis remap, step/wakeup/tilt features and interrupts). Single source of
+  // truth, used by Yanchy::setupAccelerometer() and by resetStepCounter().
+  bool applyWatchConfiguration();
 
   // True when begin() found the sensor already powered and configured (ESP32
   // reset with the sensor untouched) and skipped soft reset + re-config.
@@ -83,10 +90,6 @@ private:
 
   uint8_t __address;
   uint16_t __IRQ_MASK;
-  // Software step offset: the BMA423 RST bit is unreliable (writes report OK
-  // but the counter keeps counting), so reset() subtracts instead. Survives
-  // deep sleep via RTC data.
-  static uint32_t __stepOffset; // RTC_DATA_ATTR at definition in bma.cpp
   bool __init;
   bool __configured;
   struct bma4_dev __devFptr;

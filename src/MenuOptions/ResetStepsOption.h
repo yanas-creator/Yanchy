@@ -31,14 +31,14 @@ public:
     explicit ResetStepsOption(BMA423* accelerometer) : _accelerometer(accelerometer) {}
 
     std::string getTitle() override {
-        return "Reset steps";
+        return ">Reset steps";
     }
 
     std::string getDescription(const StackPage& stackPage) override {
         if (_resetDone) {
-            return "Counter reset!";
+            return "Counter reseted !";
         }
-        return "SELECT: zero counter";
+        return "Press SELECT";
     }
 
     void onNextButtonPressed() override {}
