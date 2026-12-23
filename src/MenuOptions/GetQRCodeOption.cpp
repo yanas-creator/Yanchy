@@ -29,6 +29,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 static const char *TAG = "QR-CODE";
 static const char *AP_SSID  = "Yanchy";
 static const char *NVS_KEY  = "qrcode";
+static const uint32_t PORTAL_TIMEOUT_MS = 5UL * 60UL * 1000UL; // avoids draining the battery if forgotten
 
 static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
@@ -217,6 +218,10 @@ void GetQRCodeOption::runConfigPortal() {
                     break;
                 }
             }
+        }
+        if (millis() - startMs > PORTAL_TIMEOUT_MS) {
+            ESP_LOGW(TAG, "Timeout portal");
+            break;
         }
         delay(2);
     }

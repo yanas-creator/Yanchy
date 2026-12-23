@@ -35,6 +35,7 @@ static const char *NVS_KEY = "vault";
 // NVS blobs: up to ~15 KB on the 20 KB nvs partition (ESP-IDF formula: 97.6%
 // of the partition minus 4000 bytes of overhead). Keep a safe margin below.
 static const size_t MAX_TEXT_BYTES = 15000;
+static const uint32_t PORTAL_TIMEOUT_MS = 5UL * 60UL * 1000UL; // avoids draining the battery if forgotten
 
 static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
@@ -219,6 +220,10 @@ void VaultPutOption::runConfigPortal() {
                     break;
                 }
             }
+        }
+        if (millis() - startMs > PORTAL_TIMEOUT_MS) {
+            ESP_LOGW(TAG, "Timeout portal");
+            break;
         }
         delay(2);
     }

@@ -245,6 +245,9 @@ void NotesPutOption::runConfigPortal() {
     const uint32_t startMs = millis();
     pinMode(BACK_BTN_PIN, INPUT);
 
+    // No portal timeout here on purpose: this portal is the browser-based
+    // notes editor (join the "Yanchy" AP, open 192.168.4.1) and a timeout
+    // would cut an editing session. VaultPut/GetQRCode do expire after 5 min.
     while (true) {
         server.handleClient();
 
