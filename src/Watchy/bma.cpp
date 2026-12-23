@@ -71,6 +71,10 @@ bool BMA423::begin(bma4_com_fptr_t readCallBlack,
     return true;
   }
 
+  // Fresh sensor (battery swap): hardware counter starts at 0, drop any
+  // stale software offset.
+  __stepOffset = 0;
+
   softReset();
 
   __delayCallBlackFptr(20);
@@ -202,19 +206,21 @@ bool BMA423::setRemapAxes(struct bma423_axes_remap *remap_data) {
   return (BMA4_OK == bma423_set_remap_axes(remap_data, &__devFptr));
 }
 
+RTC_DATA_ATTR uint32_t BMA423::__stepOffset = 0;
+
 bool BMA423::resetStepCounter() {
-  // The BMA423 ignores the STEP_CNTR RST bit while the step detector is
-  // running: disable it, reset, then re-enable.
-  bma423_step_detector_enable(BMA4_DISABLE, &__devFptr);
-  uint16_t rslt = bma423_reset_step_counter(&__devFptr);
-  bma423_step_detector_enable(BMA4_ENABLE, &__devFptr);
-  return BMA4_OK == rslt;
+  // Hardware RST bit proven unreliable (writes report OK, counter unchanged).
+  // Subtract the current raw count instead: getCounter() returns raw - offset.
+  uint32_t raw = 0;
+  bma423_step_counter_output(&raw, &__devFptr); // ignore errors: best effort
+  __stepOffset = raw;
+  return true;
 }
 
 uint32_t BMA423::getCounter() {
   uint32_t stepCount;
   if (bma423_step_counter_output(&stepCount, &__devFptr) == BMA4_OK) {
-    return stepCount;
+    return stepCount >= __stepOffset ? stepCount - __stepOffset : 0;
   }
   return 0;
 }

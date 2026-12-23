@@ -83,6 +83,10 @@ private:
 
   uint8_t __address;
   uint16_t __IRQ_MASK;
+  // Software step offset: the BMA423 RST bit is unreliable (writes report OK
+  // but the counter keeps counting), so reset() subtracts instead. Survives
+  // deep sleep via RTC data.
+  static uint32_t __stepOffset; // RTC_DATA_ATTR at definition in bma.cpp
   bool __init;
   bool __configured;
   struct bma4_dev __devFptr;
