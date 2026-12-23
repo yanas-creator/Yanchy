@@ -203,7 +203,12 @@ bool BMA423::setRemapAxes(struct bma423_axes_remap *remap_data) {
 }
 
 bool BMA423::resetStepCounter() {
-  return BMA4_OK == bma423_reset_step_counter(&__devFptr);
+  // The BMA423 ignores the STEP_CNTR RST bit while the step detector is
+  // running: disable it, reset, then re-enable.
+  bma423_step_detector_enable(BMA4_DISABLE, &__devFptr);
+  uint16_t rslt = bma423_reset_step_counter(&__devFptr);
+  bma423_step_detector_enable(BMA4_ENABLE, &__devFptr);
+  return BMA4_OK == rslt;
 }
 
 uint32_t BMA423::getCounter() {
