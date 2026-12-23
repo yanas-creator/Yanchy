@@ -32,6 +32,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "MenuOptions/SubMenuOption.h"
 #include "MenuOptions/NTPOption.h"
 #include "MenuOptions/AccelerometerOption.h"
+#include "MenuOptions/ResetStepsOption.h"
 #include "MenuOptions/AboutOption.h"
 #include "MenuOptions/UptimeOption.h"
 #include "MenuOptions/RebootOption.h"
@@ -203,6 +204,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
     MenuEntry* rebootOption = add([smallRTC, nvs]{ return std::make_unique<RebootOption>(smallRTC, nvs); });
     MenuEntry* voltageOption = add([]{ return std::make_unique<VoltageOption>(); });
     MenuEntry* accelerometerOption = add([accelerometer]{ return std::make_unique<AccelerometerOption>(accelerometer); });
+    MenuEntry* resetStepsOption = add([accelerometer]{ return std::make_unique<ResetStepsOption>(accelerometer); });
     MenuEntry* watchfaceOption = add([screen, nvs]{ return std::make_unique<WatchfaceOption>(screen, nvs); });
     MenuEntry* themeOption = add([screen]{ return std::make_unique<ThemeOption>(screen); });
     MenuEntry* fastWaveToggleOption = add([screen]{ return std::make_unique<FastWaveToggleOption>(screen); });
@@ -335,7 +337,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
     });
     _pages.push_back({ // page 1 - Watchy
         { aboutOption, uptimeOption, ntpOption, wifiSetupOption, settingsSetupOption,
-          themeOption, fastWaveToggleOption, rebootOption }
+          themeOption, fastWaveToggleOption, resetStepsOption, rebootOption }
     });
     _pages.push_back({ // page 2 - Alarm
         { alarmSetOption, alarmClearOption, remindMedicOption }

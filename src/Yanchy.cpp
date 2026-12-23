@@ -361,13 +361,9 @@ void Yanchy::setup() {
 void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
     switch (reason) {
         case ESP_SLEEP_WAKEUP_EXT0:
-            // === END-OF-SLEEP DETECTION ===
-            if (_screenInfo.time.hour == SettingsHelper::getSleepEnd() && _screenInfo.time.minute == 0) {
-                if (_lastResetDay != _screenInfo.time.day) {
-                    _accelerometer.resetStepCounter();
-                    _lastResetDay = _screenInfo.time.day;
-                }
-            }
+            // Step reset moved to updateData(): it must run on every wake
+            // (button presses included), not only on the RTC alarm at the exact
+            // end-of-sleep minute. See the daily reset check in updateData().
             _menu.tick(); // external RTC wake-up: no timer time to add
             updateData();
             updateMenu(); // Always show the menu on RTC wake-up (optional)
@@ -1410,6 +1406,17 @@ void Yanchy::updateData() {
     // reset. On deep-sleep wakes the stored day survives and is left alone.
     if (_lastResetDay == -1) {
         _lastResetDay = _screenInfo.time.day;
+    }
+
+    // Daily step reset at end-of-sleep, independent of wake reason: the RTC
+    // alarm can miss the exact end-of-sleep minute, and button wakes never hit
+    // it. Reset on the first wake after both midnight (day changed) and the
+    // configured sleep end, so steps before sleep end are never wiped.
+    if (_accelerometerStatus && _lastResetDay != _screenInfo.time.day &&
+        _screenInfo.time.hour >= SettingsHelper::getSleepEnd()) {
+        _accelerometer.resetStepCounter();
+        _lastResetDay = _screenInfo.time.day;
+        ESP_LOGI(TAG, "Step counter reset (day %d, after sleep end)", _screenInfo.time.day);
     }
 
     ESP_LOGD("UpdateData","localtime: %s %02d/%02d/%04d %02d:%02d:%02d"
