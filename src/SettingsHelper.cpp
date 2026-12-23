@@ -109,6 +109,11 @@ int SettingsHelper::getSleepEnd() {
     return SLEEP_END;
 }
 
+bool SettingsHelper::isBeforeSleepEnd(int hour) {
+    const int end = getSleepEnd();
+    return end < 24 && hour < end;
+}
+
 std::string SettingsHelper::getOWMKey() {
     if (s_nvs) {
         std::string s = s_nvs->getString(NVS_KEY_OWM).c_str();

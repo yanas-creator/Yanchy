@@ -44,6 +44,13 @@ public:
     static int getSleepStart();   // hour 0..23
     static int getSleepEnd();     // hour 0..24 (exclusive)
 
+    // True while the local clock is still inside the sleep window. The BMA423
+    // step counter belongs to the previous day until sleep end (it resets on
+    // the first wake at/after sleep end), so step-history consumers use this
+    // to tell "yesterday is still counting" from "today has started".
+    // sleepEnd=24 puts the boundary at midnight: never before sleep end.
+    static bool isBeforeSleepEnd(int hour);
+
     // OpenWeatherMap API key: stored via the Settings portal (NVS) only.
     // No compile-time fallback — the key lives exclusively in NVS.
     static std::string getOWMKey();

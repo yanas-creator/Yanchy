@@ -19,6 +19,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 */
 #include "StepsGraphOption.h"
 #include "Yanchy.h"
+#include "SettingsHelper.h"
 #include "Theme.h"
 #include "resources.h"
 
@@ -72,8 +73,14 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
     // --- 4. Draw the line ---
     display->drawFastHLine(x-5, targetY, WIDTH+5, ink);
     
-    // --- Today's weekday (0 = Sun, 1 = Mon, ...) ---
+    // --- Latest bar's weekday (0 = Sun, 1 = Mon, ...) ---
+    // The step counter's day ends at sleep end: before sleep end the latest
+    // bar is still yesterday, so shift the labels one day back (same rule as
+    // Yanchy::updateStepHistory / SettingsHelper::isBeforeSleepEnd).
     int todayWday = yanchy.getScreenInfo().time.dayOfTheWeek;
+    if (SettingsHelper::isBeforeSleepEnd(yanchy.getScreenInfo().time.hour)) {
+        todayWday = (todayWday + 6) % 7;
+    }
 
     // --- 5. Draw the bars (normalized with the same maxSteps) ---
     for (int i = 0; i < 7; ++i) {
@@ -91,7 +98,7 @@ void StepsGraphOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y
 
     // --- 6. Draw the day labels in one dedicated pass so they all share the
     // same baseline (a single font/color setup, no per-bar state left over
-    // from the bar loop). Today gets an inverted box behind its letter.
+    // from the bar loop). The latest bar gets an inverted box behind its letter.
     display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_6);
     display->setTextColor(ink);
     for (int i = 0; i < 7; ++i) {

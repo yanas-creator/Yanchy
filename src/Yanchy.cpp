@@ -1423,8 +1423,10 @@ void Yanchy::updateData() {
     // alarm can miss the exact end-of-sleep minute, and button wakes never hit
     // it. Reset on the first wake after both midnight (day changed) and the
     // configured sleep end, so steps before sleep end are never wiped.
+    // sleepEnd=24 puts the boundary at midnight: the day change alone resets
+    // (hour >= 24 could never fire).
     if (_accelerometerStatus && _lastResetDay != _screenInfo.time.day &&
-        _screenInfo.time.hour >= SettingsHelper::getSleepEnd()) {
+        !SettingsHelper::isBeforeSleepEnd(_screenInfo.time.hour)) {
         _accelerometer.resetStepCounter();
         _lastResetDay = _screenInfo.time.day;
         ESP_LOGI(TAG, "Step counter reset (day %d, after sleep end)", _screenInfo.time.day);
@@ -1497,11 +1499,19 @@ void Yanchy::updateStepHistory() {
 
     uint32_t currentSteps = 0;
     bool readOk = _accelerometer.getCounter(currentSteps);
+    // Roll on the step counter's own day boundary (sleep end), not midnight:
+    // before sleep end the BMA423 still holds the previous day's steps, so a
+    // midnight roll stamps them into a fresh "today" slot and the graph
+    // double-counts yesterday all morning. Julian days are consecutive, so
+    // "today - 1" is exactly yesterday.
     int32_t today = getJulianDay(
         _screenInfo.time.year + 2000,
         _screenInfo.time.month,
         _screenInfo.time.day
     );
+    if (SettingsHelper::isBeforeSleepEnd(_screenInfo.time.hour)) {
+        today--;
+    }
 
     bool dayChanged = (today != _stepHistory.lastSavedDay);
     if (dayChanged) {

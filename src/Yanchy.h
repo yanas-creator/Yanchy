@@ -34,7 +34,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "CronScheduler.h"
 
 struct StepHistory {
-    uint32_t steps[7] = {0}; // [0] = today, [1] = yesterday, ..., [6] = 6 days ago
+    uint32_t steps[7] = {0}; // [0] = current step-counter day (yesterday until sleep end), [1] = day before, ..., [6] = 6 days ago
     uint16_t lastSavedDay = 0; // Julian day of the last save (for day-change detection)
 };
 
