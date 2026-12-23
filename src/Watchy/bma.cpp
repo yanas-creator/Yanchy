@@ -260,50 +260,44 @@ bool BMA423::applyWatchConfiguration() {
 }
 
 bool BMA423::resetStepCounter() {
-  // Fast path: Bosch RST bit in step counter feature config (datasheet:
-  // "only interpreted if step counter enabled", "flag automatically reset").
-  // Key: verify EN bit before writing RST (garbage read would corrupt config).
+  // Fast path: Bosch RST bit in the step-counter feature config. Per the
+  // datasheet the reset_counter flag is "only interpreted if the step counter
+  // is enabled" and is "automatically reset" once the DSP consumes it. We check
+  // the EN bit before writing RST so a bad feature-config read can never corrupt
+  // the configuration; any surprise falls back to the reliable full reset.
   uint8_t featureCfg[BMA423_FEATURE_SIZE] = {0};
-  uint8_t rstByteIdx = BMA423_STEP_CNTR_OFFSET + 1; // 0x37
+  const uint8_t rstByteIdx = BMA423_STEP_CNTR_OFFSET + 1; // 0x37
   bool fastPathDone = false;
 
-  // Read current feature config (window-managed, chunked 8-byte bursts)
-  uint16_t readRslt = bma4_read_regs(BMA4_FEATURE_CONFIG_ADDR, featureCfg, BMA423_FEATURE_SIZE, &__devFptr);
+  uint16_t readRslt =
+      bma4_read_regs(BMA4_FEATURE_CONFIG_ADDR, featureCfg, BMA423_FEATURE_SIZE, &__devFptr);
   if (readRslt != BMA4_OK) {
-    ESP_LOGE("BMA423", "Fast path: feature read failed (0x%04X), fallback", readRslt);
+    ESP_LOGW("BMA423", "Step reset: feature read failed 0x%04X, full reset", readRslt);
   } else if (!(featureCfg[rstByteIdx] & BMA423_STEP_CNTR_EN_MSK)) {
-    // Sanity check: EN bit (bit 4) must be set (counter enabled)
-    ESP_LOGW("BMA423", "Fast path: EN bit missing (0x%02X at 0x37), read may be garbage. Fallback.",
+    ESP_LOGW("BMA423", "Step reset: counter not enabled (0x%02X @0x37), full reset",
              featureCfg[rstByteIdx]);
   } else {
-    // Set RST bit, write back (preserve EN)
-    featureCfg[rstByteIdx] |= BMA423_STEP_CNTR_RST_MSK;
-    uint16_t writeRslt = bma4_write_regs(BMA4_FEATURE_CONFIG_ADDR, featureCfg, BMA423_FEATURE_SIZE, &__devFptr);
+    featureCfg[rstByteIdx] |= BMA423_STEP_CNTR_RST_MSK; // set RST, keep EN
+    uint16_t writeRslt =
+        bma4_write_regs(BMA4_FEATURE_CONFIG_ADDR, featureCfg, BMA423_FEATURE_SIZE, &__devFptr);
     if (writeRslt != BMA4_OK) {
-      ESP_LOGE("BMA423", "Fast path: feature write failed (0x%04X), fallback", writeRslt);
+      ESP_LOGW("BMA423", "Step reset: feature write failed 0x%04X, full reset", writeRslt);
     } else {
-      // Poll counter: DSP consumes RST flag, output updates. Wait up to 150ms.
-      shutDown(); // APS off: DSP awake
-      bool resetOk = false;
+      // The DSP consumes the RST flag while awake; keep APS off and poll the
+      // counter (15 x 10 ms) until it reads 0.
+      shutDown();
       uint32_t count = 0;
-      for (int i = 0; i < 15; i++) { // 15 × 10ms = 150ms max
+      for (int i = 0; i < 15; i++) {
         __delayCallBlackFptr(10);
         if (bma423_step_counter_output(&count, &__devFptr) == BMA4_OK && count == 0) {
-          resetOk = true;
+          fastPathDone = true;
           break;
         }
       }
-      wakeUp(); // APS back on (power save)
-
-      // Read back feature config for diagnostic
-      uint8_t verifyCfg[BMA423_FEATURE_SIZE] = {0};
-      bma4_read_regs(BMA4_FEATURE_CONFIG_ADDR, verifyCfg, BMA423_FEATURE_SIZE, &__devFptr);
-      ESP_LOGI("BMA423", "Fast path: count=%lu rst=%d (0x%02X), reset=%d",
-               (unsigned long)count, (verifyCfg[rstByteIdx] & BMA423_STEP_CNTR_RST_MSK) ? 1 : 0,
-               verifyCfg[rstByteIdx], resetOk ? 1 : 0);
-
-      if (resetOk) {
-        fastPathDone = true;
+      wakeUp();
+      if (!fastPathDone) {
+        ESP_LOGW("BMA423", "Step reset: RST not consumed (count=%lu), full reset",
+                 (unsigned long)count);
       }
     }
   }
