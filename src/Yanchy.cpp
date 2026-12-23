@@ -1229,7 +1229,8 @@ void Yanchy::runMenuScrollLoop() {
     ESP_LOGE("Yanchy", "Menu scroll loop end -> deep sleep");
 }
 
-// Alarm ringing: stay awake showing the static bell until any button is pressed.
+// Alarm ringing: stay awake showing the static bell until a button is pressed or
+// the auto-dismiss window expires (a watch left in a bag must not drain the battery).
 // The bell image is drawn once by the wake-up render (handleWakeUp); the loop only
 // polls for a button press (no animation, no repeated refresh). On any button press
 // the vibration motor is stopped (mirroring the boot path) and the loop returns;
@@ -1253,16 +1254,27 @@ void Yanchy::runAlarmLoop() {
 
     ESP_LOGI(TAG, "Alarm loop start (static bell, wait for a button press)");
 
+    // Safety cap: if nobody dismisses the alarm, stop the held vibration motor
+    // and go back to sleep instead of draining the battery. Alarms are
+    // time-based, so a daily user/medic alarm simply re-fires next day.
+    const uint32_t ALARM_AUTO_DISMISS_MS = 5UL * 60UL * 1000UL;
+    const uint32_t loopStartMs = millis();
+
     while (_screenInfo.alarmRinging) {
         const bool anyButton = digitalRead(RIGHT_BTN_PIN) == HIGH ||
                                digitalRead(LEFT_BTN_PIN) == HIGH ||
                                digitalRead(SELECT_BTN_PIN) == HIGH ||
                                digitalRead(BACK_BTN_PIN) == HIGH;
-        if (anyButton) {
-            // Stop the vibration motor (same as the boot path) and dismiss.
+        if (anyButton || millis() - loopStartMs > ALARM_AUTO_DISMISS_MS) {
+            // Stop the vibration motor (same as the boot path) and dismiss —
+            // on a button press or once the auto-dismiss window expires.
             digitalWrite(VIB_MOTOR_PIN, LOW);
             gpio_hold_dis((gpio_num_t)VIB_MOTOR_PIN);
             _screenInfo.alarmRinging = false;
+            if (!anyButton) {
+                ESP_LOGW(TAG, "Alarm not dismissed in %lu s, motor stopped, sleeping",
+                         (unsigned long)(ALARM_AUTO_DISMISS_MS / 1000));
+            }
             break;
         }
         delay(50); // idle poll; the static bell is already on screen
