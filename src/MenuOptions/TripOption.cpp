@@ -78,7 +78,10 @@ void TripOption::startTrip() {
     _running = true;
     _startEpoch = epochNow;
     _lastUpdateEpoch = epochNow;
-    _lastStepCount = _accelerometer->getCounter(); 
+    _lastStepCount = 0;
+    if (!_accelerometer->getCounter(_lastStepCount)) {
+        ESP_LOGW("Trip", "Step counter read failed at trip start, baseline=0");
+    }
     _totalSteps = 0;
     _lastSpeed = 0.0f;
 
@@ -119,16 +122,22 @@ void TripOption::updateTripData() {
 
     if (epochNow - _lastUpdateEpoch < SAMPLE_INTERVAL_S) return;
 
-    uint32_t currentSteps = _accelerometer->getCounter();
-    uint32_t deltaSteps = (currentSteps >= _lastStepCount)
-                            ? currentSteps - _lastStepCount
-                            : 0;
+    uint32_t currentSteps = _lastStepCount;
+    bool readOk = _accelerometer->getCounter(currentSteps);
+    uint32_t deltaSteps = 0;
+    if (readOk) {
+        if (currentSteps >= _lastStepCount) {
+            deltaSteps = currentSteps - _lastStepCount;
+        }
+        _lastStepCount = currentSteps;
+    } else {
+        ESP_LOGW("Trip", "Step counter read failed, sample skipped");
+    }
 
     float distance_m = deltaSteps * STEP_LENGTH_M;
     _lastSpeed = (distance_m / (epochNow - _lastUpdateEpoch)) * KMH_FACTOR;
 
     _totalSteps += deltaSteps;
-    _lastStepCount = currentSteps;
     _lastUpdateEpoch = epochNow;
 
     ESP_LOGI("Trip", "Δsteps=%lu Δt=%ld speed=%.2f km/h",

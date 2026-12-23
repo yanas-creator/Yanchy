@@ -324,12 +324,13 @@ bool BMA423::resetStepCounter() {
   return applyWatchConfiguration();
 }
 
-uint32_t BMA423::getCounter() {
-  uint32_t stepCount;
+bool BMA423::getCounter(uint32_t &out) {
+  uint32_t stepCount = 0;
   if (bma423_step_counter_output(&stepCount, &__devFptr) == BMA4_OK) {
-    return stepCount;
+    out = stepCount;
+    return true;
   }
-  return 0;
+  return false;
 }
 
 bool BMA423::setINTPinConfig(struct bma4_int_pin_config config,

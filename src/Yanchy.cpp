@@ -1450,7 +1450,13 @@ void Yanchy::updateData() {
     // setupAccelerometer() runs, _accelerometerStatus is false, so getCounter()
     // is never called on a sensor that was not begun.
     if (_accelerometerStatus) {
-        _screenInfo.steps = _accelerometer.getCounter();
+        uint32_t steps;
+        if (_accelerometer.getCounter(steps)) {
+            _screenInfo.steps = steps;
+        } else {
+            // Failed read: keep the previous step count instead of showing 0.
+            ESP_LOGW(TAG, "Step counter read failed, keeping previous value");
+        }
         updateStepHistory();
     }
 
@@ -1489,7 +1495,8 @@ void Yanchy::updateMenu() {
 void Yanchy::updateStepHistory() {
     if (!_accelerometerStatus) return;
 
-    uint32_t currentSteps = _accelerometer.getCounter();
+    uint32_t currentSteps = 0;
+    bool readOk = _accelerometer.getCounter(currentSteps);
     int32_t today = getJulianDay(
         _screenInfo.time.year + 2000,
         _screenInfo.time.month,
@@ -1507,7 +1514,13 @@ void Yanchy::updateStepHistory() {
         _stepHistory.lastSavedDay = today;
     }
 
-    _stepHistory.steps[0] = currentSteps;
+    // On a failed read keep the previous count instead of stamping 0 into the
+    // current-day slot (a new day already starts at 0 via the roll above).
+    if (readOk) {
+        _stepHistory.steps[0] = currentSteps;
+    } else {
+        ESP_LOGW(TAG, "Step history read failed, keeping previous count");
+    }
 
     // One NVS write per day roll only (wear-safe); the current-day slot
     // self-heals on the next wake because the BMA423 counter survives resets.

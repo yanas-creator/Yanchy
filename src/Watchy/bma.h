@@ -58,7 +58,10 @@ public:
   // Hard reset: soft-resets the sensor (physically zeroes the step counter)
   // then re-initializes and re-applies the full watch configuration.
   bool resetStepCounter();
-  uint32_t getCounter();
+  // Reads the step counter. Returns true and sets `out` on success; returns
+  // false and leaves `out` untouched on a read error, so a failed read is never
+  // confused with a genuinely zero counter.
+  bool getCounter(uint32_t &out);
 
   // Applies the standard watch sensor configuration (accel ODR/range, INT pin,
   // axis remap, step/wakeup/tilt features and interrupts). Single source of

@@ -52,14 +52,18 @@ public:
             ESP_LOGW("ResetSteps", "No accelerometer");
             return false;
         }
-        uint32_t before = _accelerometer->getCounter();
+        // Best-effort diagnostic snapshot; 0 if the read fails (the reset
+        // result `ok` below is the authoritative outcome).
+        uint32_t before = 0;
+        _accelerometer->getCounter(before);
         // The reset re-inits the sensor and takes a few hundred ms: show a
         // message first so the user knows something is happening.
         if (_screen != nullptr) {
             _screen->updateWithMessage(getTitle(), "Resetting...", true);
         }
         bool ok = _accelerometer->resetStepCounter();
-        uint32_t after = _accelerometer->getCounter();
+        uint32_t after = 0;
+        _accelerometer->getCounter(after);
         ESP_LOGI("ResetSteps", "reset=%d before=%lu after=%lu", ok, before, after);
         _resetDone = ok;
         return false; // action option: no page change, screen redraws the line
