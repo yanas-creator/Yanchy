@@ -68,6 +68,18 @@ bool BMA423::begin(bma4_com_fptr_t readCallBlack,
     // bma423_init() would set chip_id, but we skip it here: the BMA423 wrappers
     // (getCounter included) check dev->chip_id, so carry it over from the probe.
     __devFptr.chip_id  = chipId;
+    // Restore the feature-config window base address. The fresh-sensor path gets
+    // it from bma4_write_config_file() -> get_feature_config_start_addr(); this
+    // early-return path skips that, leaving dev->asic_data at 0. Without it, any
+    // windowed feature access (resetStepCounter fast path) targets ASIC address
+    // 0 instead of the real base and reads garbage. The sensor kept its power,
+    // so reserved regs 0x5B/0x5C still hold the base; read them back.
+    uint8_t asicLsb = 0;
+    uint8_t asicMsb = 0;
+    __readRegisterFptr(address, BMA4_RESERVED_REG_5B_ADDR, &asicLsb, 1);
+    __readRegisterFptr(address, BMA4_RESERVED_REG_5C_ADDR, &asicMsb, 1);
+    __devFptr.asic_data.asic_lsb = asicLsb & 0x0F;
+    __devFptr.asic_data.asic_msb = asicMsb;
     __configured       = true;
     __init             = true;
     return true;
