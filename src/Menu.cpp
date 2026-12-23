@@ -204,7 +204,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
     MenuEntry* rebootOption = add([smallRTC, nvs]{ return std::make_unique<RebootOption>(smallRTC, nvs); });
     MenuEntry* voltageOption = add([]{ return std::make_unique<VoltageOption>(); });
     MenuEntry* accelerometerOption = add([accelerometer]{ return std::make_unique<AccelerometerOption>(accelerometer); });
-    MenuEntry* resetStepsOption = add([accelerometer]{ return std::make_unique<ResetStepsOption>(accelerometer); });
+    MenuEntry* resetStepsOption = add([accelerometer, screen]{ return std::make_unique<ResetStepsOption>(accelerometer, screen); });
     MenuEntry* watchfaceOption = add([screen, nvs]{ return std::make_unique<WatchfaceOption>(screen, nvs); });
     MenuEntry* themeOption = add([screen]{ return std::make_unique<ThemeOption>(screen); });
     MenuEntry* fastWaveToggleOption = add([screen]{ return std::make_unique<FastWaveToggleOption>(screen); });

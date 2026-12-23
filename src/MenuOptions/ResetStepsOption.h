@@ -22,13 +22,15 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 
 #include "AbstractOption.h"
 #include "Watchy/bma.h"
+#include "Screen.h"
 #include "log.h"
 
 // Manual reset of the BMA423 step counter, independent of the daily
 // end-of-sleep reset done in Yanchy::updateData().
 class ResetStepsOption : public AbstractOption {
 public:
-    explicit ResetStepsOption(BMA423* accelerometer) : _accelerometer(accelerometer) {}
+    ResetStepsOption(BMA423* accelerometer, Screen* screen)
+        : _accelerometer(accelerometer), _screen(screen) {}
 
     std::string getTitle() override {
         return ">Reset steps";
@@ -51,6 +53,11 @@ public:
             return false;
         }
         uint32_t before = _accelerometer->getCounter();
+        // The reset re-inits the sensor and takes a few hundred ms: show a
+        // message first so the user knows something is happening.
+        if (_screen != nullptr) {
+            _screen->updateWithMessage(getTitle(), "Resetting...", true);
+        }
         bool ok = _accelerometer->resetStepCounter();
         uint32_t after = _accelerometer->getCounter();
         ESP_LOGI("ResetSteps", "reset=%d before=%lu after=%lu", ok, before, after);
@@ -62,6 +69,7 @@ public:
 
 private:
     BMA423* _accelerometer;
+    Screen* _screen;
     bool _resetDone = false;
 };
 
