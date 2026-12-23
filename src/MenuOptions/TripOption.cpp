@@ -126,9 +126,14 @@ void TripOption::updateTripData() {
     bool readOk = _accelerometer->getCounter(currentSteps);
     uint32_t deltaSteps = 0;
     if (readOk) {
-        if (currentSteps >= _lastStepCount) {
-            deltaSteps = currentSteps - _lastStepCount;
+        if (currentSteps < _lastStepCount) {
+            // The BMA423 counter was reset by the daily end-of-sleep reset
+            // (Yanchy::updateData). Rebaseline to 0 so steps counted after the
+            // reset are kept; the steps between the last sample and the reset
+            // are unrecoverable (bounded by one sample interval).
+            _lastStepCount = 0;
         }
+        deltaSteps = currentSteps - _lastStepCount;
         _lastStepCount = currentSteps;
     } else {
         ESP_LOGW("Trip", "Step counter read failed, sample skipped");
