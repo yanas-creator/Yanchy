@@ -253,25 +253,18 @@ bool BMA423::resetStepCounter() {
   // zero the output register, so fall back to the reliable (slow) full reset.
   uint16_t rstRslt = bma423_reset_step_counter(&__devFptr);
   if (rstRslt == BMA4_OK) {
-    // Diagnostic: read the feature config window back (full 64-byte read,
-    // the driver handles the ASIC window) to tell "bit did not stick"
-    // (write corrupted/ignored) from "bit set but DSP ignored it".
-    uint8_t feature_cfg[BMA423_FEATURE_SIZE] = {0};
-    uint8_t idx = BMA423_STEP_CNTR_OFFSET + 1;
-    bool windowOk = (bma4_read_regs(BMA4_FEATURE_CONFIG_ADDR, feature_cfg,
-                                    BMA423_FEATURE_SIZE, &__devFptr) == BMA4_OK);
+    // The sensor runs in advance power save (APS): the DSP only consumes the
+    // RST bit while awake, and the output register updates on the next
+    // processing cycle. Keep APS off for one ODR period (25 ms > 20 ms at
+    // 50 Hz) so the DSP processes the reset, then read the counter back.
+    shutDown(); // APS off: DSP awake now
+    __delayCallBlackFptr(25);
     uint32_t count = 0;
     bool readOk = (bma423_step_counter_output(&count, &__devFptr) == BMA4_OK);
-    // The output register may update with a delay: wait and read again.
-    __delayCallBlackFptr(10);
-    uint32_t count2 = 0;
-    bool readOk2 = (bma423_step_counter_output(&count2, &__devFptr) == BMA4_OK);
-    ESP_LOGI("BMA423", "RST writeback=0x%02X (RST bit=%d) count=%lu/%lu readOk=%d/%d windowOk=%d",
-             windowOk ? feature_cfg[idx] : 0xFF,
-             (windowOk && (feature_cfg[idx] & BMA423_STEP_CNTR_RST_MSK)) ? 1 : 0,
-             (unsigned long)count, (unsigned long)count2, readOk ? 1 : 0,
-             readOk2 ? 1 : 0, windowOk ? 1 : 0);
-    if ((readOk && count == 0) || (readOk2 && count2 == 0)) {
+    ESP_LOGI("BMA423", "RST fast path: count=%lu readOk=%d", (unsigned long)count,
+             readOk ? 1 : 0);
+    wakeUp(); // APS back on (power save)
+    if (readOk && count == 0) {
       return true;
     }
   } else {
