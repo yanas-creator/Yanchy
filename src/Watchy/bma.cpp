@@ -2,13 +2,6 @@
 #include "log.h"  // project ESP_LOGx -> Serial.printf (without it, the real
                   // ESP-IDF macros apply and get compiled out by the log level)
 
-#define DEBUGPORT Serial
-#ifdef DEBUGPORT
-#define DEBUG(...) DEBUGPORT.printf(__VA_ARGS__)
-#else
-#define DEBUG(...)
-#endif
-
 BMA423::BMA423() {
   __readRegisterFptr   = nullptr;
   __writeRegisterFptr  = nullptr;
@@ -91,12 +84,12 @@ bool BMA423::begin(bma4_com_fptr_t readCallBlack,
   __delayCallBlackFptr(20);
 
   if (bma423_init(&__devFptr) != BMA4_OK) {
-    DEBUG("BMA423 FAIL\n");
+    ESP_LOGE("BMA423", "init failed");
     return false;
   }
 
   if (bma423_write_config_file(&__devFptr) != BMA4_OK) {
-    DEBUG("BMA423 Write Config FAIL\n");
+    ESP_LOGE("BMA423", "config file write failed");
     return false;
   }
 
@@ -110,7 +103,7 @@ bool BMA423::begin(bma4_com_fptr_t readCallBlack,
   config.input_en  = BMA4_INPUT_DISABLE;
 
   if (bma4_set_int_pin_config(&config, BMA4_INTR1_MAP, &__devFptr) != BMA4_OK) {
-    DEBUG("BMA423 SET INT FAIL\n");
+    ESP_LOGE("BMA423", "INT pin config failed");
     return false;
   }
   return true;
@@ -314,11 +307,11 @@ bool BMA423::resetStepCounter() {
   __delayCallBlackFptr(20);
 
   if (bma423_init(&__devFptr) != BMA4_OK) {
-    DEBUG("BMA423 reset init FAIL\n");
+    ESP_LOGE("BMA423", "reset init failed");
     return false;
   }
   if (bma423_write_config_file(&__devFptr) != BMA4_OK) {
-    DEBUG("BMA423 reset config FAIL\n");
+    ESP_LOGE("BMA423", "reset config write failed");
     return false;
   }
   return applyWatchConfiguration();
