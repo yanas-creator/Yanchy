@@ -239,6 +239,14 @@ void Yanchy::setup() {
     // the refresh inside handleWakeUp runs through the fast differential when on.
     _screen.applyFastWave();
 
+    // Initialize the accelerometer on every boot, not only on the default
+    // wake path: button (EXT1) wakes reach the menu options that call
+    // BMA423 methods directly, and after a chip reset the object is fresh
+    // (function pointers null) until begin() runs. Idempotent: begin()
+    // early-returns when already initialized, and wasAlreadyConfigured()
+    // skips the re-config so the step counter survives.
+    setupAccelerometer();
+
     handleWakeUp(wakeupReason);
 
     // During a game, the bubble level or the Vault: stay awake (button polling
