@@ -250,8 +250,20 @@ bool BMA423::resetStepCounter() {
   // reading the counter back: on some sensors/registers the RST bit does not
   // zero the output register, so fall back to the reliable (slow) full reset.
   if (bma423_reset_step_counter(&__devFptr) == BMA4_OK) {
+    // Diagnostic: read the feature config window back (full 64-byte read,
+    // the driver handles the ASIC window) to tell "bit did not stick"
+    // (write corrupted/ignored) from "bit set but DSP ignored it".
+    uint8_t feature_cfg[BMA423_FEATURE_SIZE] = {0};
+    uint8_t idx = BMA423_STEP_CNTR_OFFSET + 1;
+    bool windowOk = (bma4_read_regs(BMA4_FEATURE_CONFIG_ADDR, feature_cfg,
+                                    BMA423_FEATURE_SIZE, &__devFptr) == BMA4_OK);
     uint32_t count = 0;
-    if (bma423_step_counter_output(&count, &__devFptr) == BMA4_OK && count == 0) {
+    bool readOk = (bma423_step_counter_output(&count, &__devFptr) == BMA4_OK);
+    ESP_LOGI("BMA423", "RST writeback=0x%02X (RST bit=%d) count=%lu readOk=%d windowOk=%d",
+             windowOk ? feature_cfg[idx] : 0xFF,
+             (windowOk && (feature_cfg[idx] & BMA423_STEP_CNTR_RST_MSK)) ? 1 : 0,
+             (unsigned long)count, readOk ? 1 : 0);
+    if (readOk && count == 0) {
       return true;
     }
   }
