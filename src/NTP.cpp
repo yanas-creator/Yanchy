@@ -63,8 +63,7 @@ bool NTP::sync() {
 
     ESP_LOGI(TAG,"NTP time received : %llu", epochTime);
     tmElements_t tm;
-    breakTime(epochTime, tm);
-//    _smallRTC->doBreakTime(epochTime, tm);
+    doBreakTime(epochTime, tm);
 
      ESP_LOGI(TAG,"RTC synchronized (UTC) : %s %02d/%02d/20%02d %02d:%02d:%02d",
         days[tm.Wday], tm.Day, tm.Month, tm.Year, tm.Hour, tm.Minute, tm.Second);
@@ -138,45 +137,6 @@ time_t NTP::getTime() {
         ESP_LOGE(TAG,"[NTP] All NTP servers failed.");
         return 0;
     }
-}
-
-// Conversion fiable : time_t (UTC) → tmElements_t
-void NTP::breakTime(time_t timeInput, tmElements_t &tm) {
-    uint32_t seconds = timeInput % SECS_PER_DAY;
-    tm.Second = seconds % 60;
-    tm.Minute = (seconds / 60) % 60;
-    tm.Hour = seconds / 3600;
-
-    uint32_t days = timeInput / SECS_PER_DAY;
-
-    const uint8_t daysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-
-    uint16_t year = 1970;
-    while (true) {
-        uint16_t yearDays = 365;
-        if ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)) {
-            yearDays = 366;
-        }
-        if (days < yearDays) break;
-        days -= yearDays;
-        year++;
-    }
-
-    uint8_t month = 0;
-    while (month < 12) {
-        uint8_t dim = daysInMonth[month];
-        if (month == 1 && ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0))) {
-            dim = 29;
-        }
-        if (days < dim) break;
-        days -= dim;
-        month++;
-    }
-
-    tm.Year = year - 2000;   // ex: 2025 → 55
-    tm.Month = month + 1;    // 1–12
-    tm.Day = days + 1;       // 1–31
-    tm.Wday = (timeInput / SECS_PER_DAY + 4) % 7; // 0 = dimanche
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////

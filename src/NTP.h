@@ -34,7 +34,6 @@ public:
     bool isDriftInProgress() const;
 
     time_t getTime();
-    void   breakTime(time_t timeInput, tmElements_t &tm);
     void   doBreakTime(time_t timeInput, tmElements_t &tm);
     time_t doMakeTime(const tmElements_t &tm);
 
