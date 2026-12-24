@@ -412,6 +412,11 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
 
             if (wakeupBit & ACC_INT_MASK) {
                 _accelerometer.getINT(); // reads AND clears the interrupt
+                // TEMP(diag): log which gesture feature fired (tilt 0x08 vs wakeup 0x20)
+                // to pick the right sensitivity knob. Remove once identified.
+                ESP_LOGE("Accel", "irqMask=0x%02X tilt=%d dbl=%d",
+                         _accelerometer.getIRQMASK(), _accelerometer.isTilt(),
+                         _accelerometer.isDoubleClick());
                 // A button press takes priority: the press shock often also
                 // triggers the accelerometer; don't lose the button event.
                 if (!wokeByButton && (_accelerometer.isTilt() || _accelerometer.isDoubleClick())) {
