@@ -428,8 +428,10 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
                         }
                         return;
                     }
+                    const uint32_t t_wake = micros(); // TEMP(diag): wake refresh total
                     updateData();
                     _screen.update(true);
+                    Serial.printf("TEMP(diag) wake tilt update total=%uus\r\n", (unsigned)(micros() - t_wake));
                     return;
                 }
             }
