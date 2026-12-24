@@ -1578,11 +1578,7 @@ void Yanchy::setupAccelerometer() {
     if (_accelerometer.wasAlreadyConfigured()) {
         // ESP32 reset (flash, crash) with the BMA423 powered: its registers and
         // step counter survived. Skip the whole re-config — rewriting accel
-        // config / features would risk resetting the day's count. The wake-up
-        // arming is a targeted read-modify-write of the wake-up feature-config
-        // byte only (guarded), so it does not touch the step counter; it repairs
-        // a lost double-tap config without a full re-config.
-        _accelerometer.armWakeupGesture();
+        // config / features would risk resetting the day's count.
         _accelerometerStatus = true;
         return;
     }
