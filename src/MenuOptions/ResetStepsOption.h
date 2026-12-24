@@ -61,7 +61,7 @@ public:
         if (_screen != nullptr) {
             _screen->updateWithMessage(getTitle(), "Resetting...", true);
         }
-        bool ok = _accelerometer->resetStepCounter();
+        bool ok = _accelerometer->hardReset();
         uint32_t after = 0;
         _accelerometer->getCounter(after);
         ESP_LOGI("ResetSteps", "reset=%d before=%lu after=%lu", ok, before, after);

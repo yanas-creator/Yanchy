@@ -56,7 +56,11 @@ public:
   bool isAnyNoMotion();
 
   // Hard reset: soft-resets the sensor (physically zeroes the step counter)
-  // then re-initializes and re-applies the full watch configuration.
+  // then re-initializes and re-applies the full watch configuration. Used by
+  // the manual "Reset steps" option, and as the resetStepCounter() fallback.
+  bool hardReset();
+  // Reset the step counter: fast RST-bit path when the counter is enabled,
+  // falls back to hardReset() otherwise.
   bool resetStepCounter();
   // Reads the step counter. Returns true and sets `out` on success; returns
   // false and leaves `out` untouched on a read error, so a failed read is never

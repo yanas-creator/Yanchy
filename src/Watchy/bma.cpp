@@ -299,19 +299,26 @@ bool BMA423::resetStepCounter() {
     return true;
   }
 
-  // Reliable path: soft-reset the chip (all registers back to 0, counter
-  // included), then re-init and re-apply the watch configuration. The counter
-  // lives in the sensor, which keeps its power across an ESP32 reset, so
-  // zeroing it here survives a chip reset / reflash.
+  // Fast path did not complete: fall back to the reliable full reset.
+  return hardReset();
+}
+
+bool BMA423::hardReset() {
+  // Soft-reset the chip (all registers back to 0, counter included), then
+  // re-init and re-apply the watch configuration. Used by the manual "Reset
+  // steps" option to also rebuild a sensor whose configuration was lost, and
+  // as the resetStepCounter() fallback. The counter lives in the sensor, which
+  // keeps its power across an ESP32 reset, so zeroing it here survives a chip
+  // reset / reflash.
   softReset();
   __delayCallBlackFptr(20);
 
   if (bma423_init(&__devFptr) != BMA4_OK) {
-    ESP_LOGE("BMA423", "reset init failed");
+    ESP_LOGE("BMA423", "hard reset init failed");
     return false;
   }
   if (bma423_write_config_file(&__devFptr) != BMA4_OK) {
-    ESP_LOGE("BMA423", "reset config write failed");
+    ESP_LOGE("BMA423", "hard reset config write failed");
     return false;
   }
   return applyWatchConfiguration();
