@@ -72,6 +72,7 @@ void Screen::update(bool partial) {
         _forceFullRefresh = false;
     }
 
+    const uint32_t t_draw = micros(); // TEMP(diag): draw time
     _display->setFullWindow();
     // Base canvas colour follows the theme (dark: black, light: white). Faces
     // draw their text/icons on top via themeFg(); GREY dither stays grey.
@@ -136,7 +137,10 @@ void Screen::update(bool partial) {
     // The theme is applied per-render (themeBg()/themeFg()), so no framebuffer
     // XOR is needed here. The controller receives the image in normal encoding
     // and the FastWave differential classifies and drives correctly.
+    Serial.printf("TEMP(diag) Screen::update draw=%uus\r\n", (unsigned)(micros() - t_draw));
+    const uint32_t t_disp = micros(); // TEMP(diag): display(partial) time
     _display->display(partial);
+    Serial.printf("TEMP(diag) Screen::update display=%uus\r\n", (unsigned)(micros() - t_disp));
 }
 
 void Screen::loadSettings() {
