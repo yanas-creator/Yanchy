@@ -1575,6 +1575,16 @@ void Yanchy::setupAccelerometer() {
         return;
     }
 
+    // Log the live accel ODR every boot: the register survives deep sleep, so
+    // this is the sensor's real configured rate (0x07=50Hz, 0x08=100Hz, 0x09=200Hz).
+    {
+        Acfg cur;
+        if (_accelerometer.getAccelConfig(cur)) {
+            ESP_LOGI(TAG, "BMA423 accel ODR=0x%02X (0x07=50Hz, 0x08=100Hz, 0x09=200Hz)",
+                     (unsigned)cur.odr);
+        }
+    }
+
     if (_accelerometer.wasAlreadyConfigured()) {
         // ESP32 reset (flash, crash) with the BMA423 powered: its registers and
         // step counter survived. Skip the whole re-config — rewriting accel

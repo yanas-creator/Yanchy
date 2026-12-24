@@ -211,16 +211,26 @@ bool BMA423::setRemapAxes(struct bma423_axes_remap *remap_data) {
 }
 
 bool BMA423::applyWatchConfiguration() {
-  // Power audit (docs/Power_Audit.md, lead 1): LOW_POWER_MODE @ 50 Hz instead
-  // of CONTINUOUS_MODE @ 200 Hz. The step counter requires ODR >= 25 Hz; 50 Hz
-  // keeps step/tilt/wakeup reliable while cutting current.
+  // Accel config. ACC_CONF.acc_perf_mode is a 1-bit field (0=CIC_AVG, 1=
+  // CONTINUOUS); BMA4_LOW_POWER_MODE (=2) is NOT a valid register value, and the
+  // driver's validate_bandwidth_perfmode() rejects it, so setAccelConfig() used
+  // to fail silently and the ODR/bandwidth/perf_mode were never written. Per the
+  // datasheet, low power = adv_power_save=1 (set by wakeUp() below) +
+  // acc_perf_mode=0 (CIC_AVG). ODR 50 Hz: the BMA423 TILT stabilization is
+  // ODR-independent (measured: 100 vs 200 Hz identical raise-to-wake), so pick
+  // the ODR for power — 50 Hz per the power audit; step counter needs ODR >= 25 Hz.
   Acfg cfg = {
       .odr       = BMA4_OUTPUT_DATA_RATE_50HZ,
       .bandwidth = BMA4_ACCEL_OSR4_AVG1,
-      .perf_mode = BMA4_LOW_POWER_MODE,
+      .perf_mode = BMA4_CIC_AVG_MODE,
       .range     = BMA4_ACCEL_RANGE_2G,
   };
-  setAccelConfig(cfg);
+  if (!setAccelConfig(cfg)) {
+    ESP_LOGE("BMA423", "setAccelConfig FAILED (ODR=0x%02X)", (unsigned)cfg.odr);
+  } else {
+    ESP_LOGI("BMA423", "Accel config written: ODR=0x%02X bw=0x%X perf=0x%X",
+             (unsigned)cfg.odr, (unsigned)cfg.bandwidth, (unsigned)cfg.perf_mode);
+  }
   wakeUp();
   enableAccel();
 
