@@ -138,7 +138,6 @@ Yanchy::Yanchy() : _display(WatchyDisplay(DISPLAY_CS, DISPLAY_DC, DISPLAY_RES, D
 
 
 void Yanchy::setup() {
-    const uint32_t t_boot = micros(); // TEMP(diag): boot+setup time
     esp_sleep_wakeup_cause_t wakeupReason = esp_sleep_get_wakeup_cause();
 
     Serial.begin(115200);
@@ -251,7 +250,6 @@ void Yanchy::setup() {
     // skips the re-config so the step counter survives.
     setupAccelerometer();
 
-    ESP_LOGI(TAG, "TEMP(diag) boot+setup to handleWakeUp=%uus", (unsigned)(micros() - t_boot));
     handleWakeUp(wakeupReason);
 
     // During a game, the bubble level or the Vault: stay awake (button polling
@@ -414,11 +412,6 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
 
             if (wakeupBit & ACC_INT_MASK) {
                 _accelerometer.getINT(); // reads AND clears the interrupt
-                // TEMP(diag): log which gesture feature fired (tilt 0x08 vs wakeup 0x20)
-                // to pick the right sensitivity knob. Remove once identified.
-                ESP_LOGE("Accel", "irqMask=0x%02X tilt=%d dbl=%d",
-                         _accelerometer.getIRQMASK(), _accelerometer.isTilt(),
-                         _accelerometer.isDoubleClick());
                 // A button press takes priority: the press shock often also
                 // triggers the accelerometer; don't lose the button event.
                 if (!wokeByButton && (_accelerometer.isTilt() || _accelerometer.isDoubleClick())) {
@@ -430,10 +423,8 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
                         }
                         return;
                     }
-                    const uint32_t t_wake = micros(); // TEMP(diag): wake refresh total
                     updateData();
                     _screen.update(true);
-                    Serial.printf("TEMP(diag) wake tilt update total=%uus\r\n", (unsigned)(micros() - t_wake));
                     return;
                 }
             }

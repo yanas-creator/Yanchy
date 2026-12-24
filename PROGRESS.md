@@ -5,7 +5,8 @@ commité puis flashé + tagué + pushé sur la montre.
 
 ## État actuel
 
-- **Version sur le poignet : `v1.62.16`** (tag git poussé, firmware flashé).
+- **Version sur le poignet : `v1.62.24`** (tag git poussé, firmware flashé,
+  logs de diagnostic retirés).
 - Build : 0 warning, RAM 24.9 %, Flash 57.4 %.
 - Working tree propre.
 
@@ -54,6 +55,45 @@ commité puis flashé + tagué + pushé sur la montre.
 - Faiblesses connues (non corrigées, optionnelles) : le code est en clair dans le
   firmware (`strings firmware.bin`) ; pas de verrouillage après échecs (`_fails`
   compté mais inutilisé).
+
+## Accéléromètre — cap « mort » puis latence de réveil (post-lots)
+
+### Cap BMA423 « mort » (résolu, `v1.62.19`)
+- Symptôme : plus de pas **et** plus de double-tap. Cause racine : la config du
+  cap était perdue alors que `BMA4_INTERNAL_STAT` (0x2A) lisait encore `0x01`,
+  donc le chemin « skip » (batterie branchée) croyait le cap configuré et ne
+  réparait jamais — aucun reflash ne pouvait réparer.
+- Fix : `BMA423::hardReset()` extrait de `resetStepCounter()` (softReset +
+  `bma422_init` + config file + `applyWatchConfiguration`). L'option menu
+  « Reset steps » (`ResetStepsOption`, header-only) appelle maintenant
+  `hardReset()` instead of `resetStepCounter()`. → reset utilisateur déclenché,
+  pas de re-config auto au boot (préserve le pas du jour).
+- Confirmé sur la montre : pas + double-tap revenus après menu → Reset steps.
+
+### Latence du geste « lever devant les yeux » (tilt) — conclusion : plancher physique
+- Le geste déclenche **TILT** (`irqMask=0x08`, `tilt=1`, `dbl=0`) — confirmé par
+  log temporaire. **Le tilt n'a aucun registre de sensibilité** (seul le bit EN à
+  0x3A) ; `bma423_wakeup_set_sensitivity()` ne vise que le wake-up. Donc pas de
+  knob de sensibilité pour le tilt.
+- Mesures de latence wake→écran (logs temporaires, puis retirés) :
+
+  | Poste | Durée |
+  |---|---|
+  | boot+setup ESP32 | ~168 ms |
+  | dessin du watchface | ~51 ms |
+  | `display(partial)` | ~216 ms dont differential **103 ms** + `writeImage` ~113 ms |
+  | **total firmware** | **~450 ms** |
+  | + reboot ESP32 (deep-sleep→setup) | ~100–300 ms |
+  | + settling physique e-paper | ~0,5–1 s |
+  | **total perçu** | **~1–1,5 s** |
+
+- Le « lent » est **majoritairement physique** : settling e-paper + reboot ESP32.
+  Le firmware (~450 ms) est déjà optimisé — le FastWave differential (81 ms busy)
+  est la waveform la plus rapide possible. Leviers restants tous marginaux
+  (`writeImage` 113 ms via `GxEPD2_BW.h:364 display()` qui réécrit la frame si
+  `hasFastPartialUpdate` ; boot+setup 168 ms). **Décision utilisateur : accepter
+  le plancher e-paper, pas d'optimisation.**
+- Les logs TEMP(diag) ajoutés pour ces mesures ont été **retirés** (ménage).
 
 ## Reste (optionnel, hors lots)
 

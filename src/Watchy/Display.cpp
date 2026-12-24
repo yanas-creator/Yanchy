@@ -789,19 +789,16 @@ void WatchyDisplay::_writePlaneMasked(uint8_t command, const uint8_t *fb, const 
 
 void WatchyDisplay::_fastDifferential()
 {
-  const uint32_t t_diff_start = micros(); // TEMP(diag): total differential time
   // Rails must be up for the 0x0C activate (no b6 ramp). _PowerOn would use
   // 0xF8, which carries b4 and reloads the OTP LUT, discarding the RAM one —
   // so raise them with 0xC0 instead.
   if (!_power_is_on)
   {
-    const uint32_t t_rails = micros(); // TEMP(diag)
     _writeCommand(0x22);
     _writeData((uint8_t)0xC0);
     _writeCommand(0x20);
     _waitWhileBusy("_FastRailsUp", 2000);
     _power_is_on = true;
-    Serial.printf("TEMP(diag) rails-up=%uus\r\n", (unsigned)(micros() - t_rails));
   }
 
   bool topup = false;
@@ -885,6 +882,6 @@ void WatchyDisplay::_fastDifferential()
   _fastDiffUsed = true; // writeImageAgain becomes a no-op this cycle
   // The glass now shows the new frame: it becomes the shadow for next time.
   memcpy(_prevFrame, _newFrame, sizeof(_prevFrame));
-  Serial.printf("Fast differential%s: busy %u us, total %uus\r\n", topup ? " (top-up)" : "",
-                (unsigned)busy_us, (unsigned)(micros() - t_diff_start));
+  Serial.printf("Fast differential%s: busy %u us\r\n", topup ? " (top-up)" : "",
+                (unsigned)busy_us);
 }
