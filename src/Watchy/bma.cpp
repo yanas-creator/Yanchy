@@ -246,10 +246,25 @@ bool BMA423::applyWatchConfiguration() {
 
   enableFeature(BMA423_WAKEUP, true);
   enableWakeupInterrupt();
+  armWakeupGesture();
 
   enableFeature(BMA423_TILT, true);
   enableTiltInterrupt();
   return true;
+}
+
+void BMA423::armWakeupGesture() {
+  // enableFeature()/enableWakeupInterrupt() only turn the wake-up feature on and
+  // map its interrupt; the double-tap selection and the sensitivity are separate
+  // feature-config bits that nothing else writes. Without them the feature runs
+  // on whatever the chip last held, so after a soft reset (battery pull, step
+  // counter full reset) the double-tap stays unconfigured and dead. Both writes
+  // are read-modify-write of the feature config guarded by a successful read, so
+  // the step counter and the other features are preserved.
+  if (bma423_tap_selection(0x00, &__devFptr) != BMA4_OK)
+    ESP_LOGE("BMA423", "tap selection failed");        // 0x00 = double tap
+  if (bma423_wakeup_set_sensitivity(0x03, &__devFptr) != BMA4_OK)
+    ESP_LOGE("BMA423", "wakeup sensitivity failed");  // 0x00 most .. 0x07 least
 }
 
 bool BMA423::resetStepCounter() {

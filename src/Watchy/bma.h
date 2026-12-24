@@ -83,6 +83,10 @@ public:
   bool enableStepCountInterrupt(bool en = true);
   bool enableTiltInterrupt(bool en = true);
   bool enableWakeupInterrupt(bool en = true);
+  // Arm the wake-up gesture: double-tap selection + sensitivity. Separate from
+  // enableWakeupInterrupt() so it can also run on the already-configured path
+  // (read-modify-write of the wake-up byte only, step counter preserved).
+  void armWakeupGesture();
   bool enableAnyNoMotionInterrupt(bool en = true);
   bool enableActivityInterrupt(bool en = true);
 
