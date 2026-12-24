@@ -138,6 +138,7 @@ Yanchy::Yanchy() : _display(WatchyDisplay(DISPLAY_CS, DISPLAY_DC, DISPLAY_RES, D
 
 
 void Yanchy::setup() {
+    const uint32_t t_boot = micros(); // TEMP(diag): boot+setup time
     esp_sleep_wakeup_cause_t wakeupReason = esp_sleep_get_wakeup_cause();
 
     Serial.begin(115200);
@@ -250,6 +251,7 @@ void Yanchy::setup() {
     // skips the re-config so the step counter survives.
     setupAccelerometer();
 
+    ESP_LOGI(TAG, "TEMP(diag) boot+setup to handleWakeUp=%uus", (unsigned)(micros() - t_boot));
     handleWakeUp(wakeupReason);
 
     // During a game, the bubble level or the Vault: stay awake (button polling
