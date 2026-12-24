@@ -1578,7 +1578,11 @@ void Yanchy::setupAccelerometer() {
     if (_accelerometer.wasAlreadyConfigured()) {
         // ESP32 reset (flash, crash) with the BMA423 powered: its registers and
         // step counter survived. Skip the whole re-config — rewriting accel
-        // config / features would risk resetting the day's count.
+        // config / features would risk resetting the day's count. Clearing the
+        // INT1 mapping is independent of the step counter, so drop a stray
+        // any-motion wake mapping here (a test build enabled it and the sensor
+        // kept it across resets, waking on every arm movement).
+        _accelerometer.enableAnyNoMotionInterrupt(false);
         _accelerometerStatus = true;
         return;
     }
