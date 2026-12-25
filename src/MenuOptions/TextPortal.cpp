@@ -46,6 +46,12 @@ static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
  textarea{width:90%;height:220px;padding:12px;font-size:14px;margin-bottom:15px;border:1px solid #ccc;border-radius:6px;font-family:monospace;}
  input[type=submit]{background:#007BFF;color:white;border:0;padding:14px 24px;font-size:16px;border-radius:6px;cursor:pointer;}
  .hint{color:#666;font-size:13px;margin-bottom:12px;}
+ .mdex{width:90%;margin:0 auto 15px;text-align:left;font-size:13px;color:#444;}
+ .mdex div{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e5ec;padding:3px 0;}
+ .mdex code{font-family:monospace;color:#888;}
+ .mdex .t1{font-size:17px;font-weight:700;}
+ .mdex .t2{font-size:14px;font-weight:700;}
+ .mdex .sep{flex:1;margin-left:12px;border-top:2px solid #aaa;}
 </style>
 </head>
 <body>
@@ -110,8 +116,15 @@ static String buildEditPage(const TextPortalConfig &cfg) {
     page += cfg.displayName;
     page += F("</h2>\n <p class='hint'>Text to keep on your watch (max 15000 bytes). Empty = clear the ");
     page += cfg.displayName;
-    page += F(".</p>\n <p class='hint'>Markdown supported: # title, ## subtitle, "
-              "**bold**, *italic*, ***bold+italic***, --- separator.</p>\n"
+    page += F(".</p>\n <p class='hint'>Markdown examples:</p>\n"
+              " <div class='mdex'>"
+              "<div><code># Title</code><span class='t1'>Title</span></div>"
+              "<div><code>## Subtitle</code><span class='t2'>Subtitle</span></div>"
+              "<div><code>**bold**</code><span><b>bold</b></span></div>"
+              "<div><code>*italic*</code><span><i>italic</i></span></div>"
+              "<div><code>***bold+italic***</code><span><b><i>bold italic</i></b></span></div>"
+              "<div><code>---</code><span class='sep'></span></div>"
+              "</div>\n"
               " <form action='/set' method='POST'>\n  <textarea name='text' maxlength='15000' autocomplete='off' placeholder='Type or paste your text...'>");
     if (cfg.prefill) page += escapeHtml(loadCurrentText(cfg.nvs, cfg.nvsKey));
     page += F("</textarea>\n  <br>\n  <input type='submit' value='Save on Yanchy'>\n </form>\n</body>\n</html>\n");
