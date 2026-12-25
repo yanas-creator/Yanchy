@@ -115,14 +115,31 @@ void TimerOption::finish() {
     stopTimer();
     _minutes = 0;
 
-    // Notification vibration
+    // Alarm-style notification: Timer_done window (drawn by Screen::update)
+    // plus continuous vibration for 5 s, then wait for a button press.
+    yanchy.getScreenInfo().timerDone = true;
+    yanchy.getScreen().update(true); // full refresh: window on screen
+
     pinMode(VIB_MOTOR_PIN, OUTPUT);
-    for (int i = 0; i < 5; i++) {
-        digitalWrite(VIB_MOTOR_PIN, HIGH);
-        delay(200);
-        digitalWrite(VIB_MOTOR_PIN, LOW);
-        delay(150);
+    digitalWrite(VIB_MOTOR_PIN, HIGH);
+    delay(5000);
+    digitalWrite(VIB_MOTOR_PIN, LOW);
+
+    // Dismiss on any button press (alarm-style), 60 s safety cap so an
+    // unattended watch does not stay awake draining the battery.
+    pinMode(RIGHT_BTN_PIN, INPUT);
+    pinMode(LEFT_BTN_PIN, INPUT);
+    pinMode(SELECT_BTN_PIN, INPUT);
+    pinMode(BACK_BTN_PIN, INPUT);
+    const uint32_t startMs = millis();
+    while (millis() - startMs < 60000) {
+        if (digitalRead(RIGHT_BTN_PIN) == HIGH || digitalRead(LEFT_BTN_PIN) == HIGH ||
+            digitalRead(SELECT_BTN_PIN) == HIGH || digitalRead(BACK_BTN_PIN) == HIGH) break;
+        delay(50);
     }
+
+    yanchy.getScreenInfo().timerDone = false;
+    yanchy.getScreen().update(false); // full refresh: window erased, menu back
 }
 
 // === Computations and formatting ===

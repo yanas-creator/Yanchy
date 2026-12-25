@@ -44,6 +44,7 @@ public:
 
     void setup();
     const ScreenInfo& getScreenInfo() const { return _screenInfo; }
+    ScreenInfo& getScreenInfo() { return _screenInfo; }
     Screen& getScreen() { return _screen; }
     AlarmHandler& getAlarmHandler() { return _alarmHandler; }
     const StepHistory& getStepHistory() { return _stepHistory; }

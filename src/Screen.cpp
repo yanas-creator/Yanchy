@@ -133,6 +133,21 @@ void Screen::update(bool partial) {
         }
     }
 
+    // Timer-done window: alarm-style rounded box with the Timer_done image,
+    // shown while TimerOption::finish() waits for a button press.
+    if (_screenInfo.timerDone) {
+        constexpr uint16_t pad = 10;
+        constexpr uint16_t tw = TIMER_DONE_IMAGE_WIDTH;
+        constexpr uint16_t th = TIMER_DONE_IMAGE_HEIGHT;
+        constexpr uint16_t bw = tw + 2 * pad;
+        constexpr uint16_t bh = th + 2 * pad;
+        const int16_t bx = static_cast<int16_t>((WatchyDisplay::WIDTH - bw) / 2);
+        const int16_t by = static_cast<int16_t>((WatchyDisplay::HEIGHT - bh) / 2);
+        _display->fillRoundRect(bx, by, bw, bh, 5, themeFg());
+        _display->fillRoundRect(bx + 1, by + 1, bw - 2, bh - 2, 4, themeBg());
+        _display->drawBitmap(bx + pad, by + pad, resources::TIMER_DONE_IMAGE, tw, th, themeFg());
+    }
+
     // The theme is applied per-render (themeBg()/themeFg()), so no framebuffer
     // XOR is needed here. The controller receives the image in normal encoding
     // and the FastWave differential classifies and drives correctly.
