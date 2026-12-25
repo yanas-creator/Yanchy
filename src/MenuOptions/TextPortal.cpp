@@ -53,9 +53,46 @@ static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
  .syntax .t1{font-size:15px;font-weight:700;}
  .syntax .t2{font-size:13px;font-weight:700;}
  .syntax .sep{display:inline-block;width:22px;border-top:2px solid #aaa;vertical-align:middle;margin-right:0;}
+ .syntax a{color:#007BFF;text-decoration:none;}
 </style>
 </head>
 <body>
+)rawliteral";
+
+// Full markdown reference, opened from the "Basic Syntax" title link.
+static const char HTML_SYNTAX[] PROGMEM = R"rawliteral(
+<!DOCTYPE html>
+<html lang='fr'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Cheatsheet Markdown</title>
+<style>
+ body{font-family:system-ui,-apple-system,sans-serif;max-width:700px;margin:24px auto;padding:0 16px;color:#222;background:#f4f4f9;}
+ table{width:100%;border-collapse:collapse;margin-top:16px;background:#fff;}
+ th,td{border:1px solid #ccc;padding:8px 12px;text-align:left;}
+ th{background:#f5f5f5;font-weight:600;}
+ code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-family:monospace;}
+ h1{margin-bottom:0.2em;font-size:1.4em;}
+ .back{display:inline-block;margin-top:16px;color:#007BFF;text-decoration:none;}
+</style>
+</head>
+<body>
+<h1>Cheatsheet Markdown</h1>
+<table>
+<thead><tr><th>Élément</th><th>Syntaxe</th><th>Rendu</th></tr></thead>
+<tbody>
+<tr><td>Titre 1</td><td><code># Titre 1</code></td><td><span style='font-size:1.5em;font-weight:700;'>Titre 1</span></td></tr>
+<tr><td>Titre 2</td><td><code>## Titre 2</code></td><td><span style='font-size:1.25em;font-weight:700;'>Titre 2</span></td></tr>
+<tr><td>Gras</td><td><code>**texte**</code></td><td><strong>texte</strong></td></tr>
+<tr><td>Italique</td><td><code>*texte*</code></td><td><em>texte</em></td></tr>
+<tr><td>Gras + Italique</td><td><code>***texte***</code></td><td><strong><em>texte</em></strong></td></tr>
+<tr><td>Ligne séparatrice</td><td><code>---</code></td><td><span style='display:inline-block;width:60px;border-top:1px solid #999;'></span></td></tr>
+</tbody>
+</table>
+<a class='back' href='/'>← Retour à l'édition</a>
+</body>
+</html>
 )rawliteral";
 
 static const char HTML_OK_A[] PROGMEM = R"rawliteral(
@@ -121,7 +158,7 @@ static String buildEditPage(const TextPortalConfig &cfg) {
               " <form action='/set' method='POST'>\n  <textarea name='text' maxlength='15000' autocomplete='off' placeholder='Type or paste your text...'>");
     if (cfg.prefill) page += escapeHtml(loadCurrentText(cfg.nvs, cfg.nvsKey));
     page += F("</textarea>\n"
-              " <div class='syntax'><b class='t'>Basic Syntax</b>"
+              " <div class='syntax'><b class='t'><a href='/syntax'>Basic Syntax</a></b>"
               "<div><code>#</code><span class='t1'>Title</span><code>##</code><span class='t2'>Subtitle</span><code>**</code><b>bold</b><code>*</code><i>italic</i><code>***</code><b><i>bold+italic</i></b><code>---</code><span class='sep'></span></div></div>\n"
               " <br>\n  <input type='submit' value='Save on Yanchy'>\n </form>\n</body>\n</html>\n");
     return page;
@@ -172,6 +209,10 @@ void runTextPortal(const TextPortalConfig &cfg) {
 
     server.on("/", HTTP_GET, [&server, &cfg]() {
         server.send(200, "text/html; charset=utf-8", buildEditPage(cfg));
+    });
+
+    server.on("/syntax", HTTP_GET, [&server]() {
+        server.send(200, "text/html; charset=utf-8", FPSTR(HTML_SYNTAX));
     });
 
     // POST only: the text must not go through the URL
