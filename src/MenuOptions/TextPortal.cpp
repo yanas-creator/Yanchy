@@ -48,11 +48,6 @@ static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
  .hint{color:#666;font-size:13px;margin-bottom:12px;}
  .syntax{width:90%;margin:0 auto 12px;border:1px solid #ccc;border-radius:6px;padding:5px 10px;text-align:center;font-size:12px;color:#444;white-space:nowrap;overflow-x:auto;}
  .syntax .t{display:block;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:3px;}
- .syntax code{font-family:monospace;color:#888;margin-right:2px;}
- .syntax span,.syntax b,.syntax i{margin-right:9px;}
- .syntax .t1{font-size:15px;font-weight:700;}
- .syntax .t2{font-size:13px;font-weight:700;}
- .syntax .sep{display:inline-block;width:22px;border-top:2px solid #aaa;vertical-align:middle;margin-right:0;}
  .syntax a{color:#007BFF;text-decoration:none;}
 </style>
 </head>
@@ -62,7 +57,7 @@ static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
 // Full markdown reference, opened from the "Basic Syntax" title link.
 static const char HTML_SYNTAX[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
-<html lang='fr'>
+<html lang='en'>
 <head>
 <meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
@@ -80,17 +75,17 @@ static const char HTML_SYNTAX[] PROGMEM = R"rawliteral(
 <body>
 <h1>Cheatsheet Markdown</h1>
 <table>
-<thead><tr><th>Élément</th><th>Syntaxe</th><th>Rendu</th></tr></thead>
+<thead><tr><th>Element</th><th>Syntax</th><th>Render</th></tr></thead>
 <tbody>
-<tr><td>Titre 1</td><td><code># Titre 1</code></td><td><span style='font-size:1.5em;font-weight:700;'>Titre 1</span></td></tr>
-<tr><td>Titre 2</td><td><code>## Titre 2</code></td><td><span style='font-size:1.25em;font-weight:700;'>Titre 2</span></td></tr>
-<tr><td>Gras</td><td><code>**texte**</code></td><td><strong>texte</strong></td></tr>
-<tr><td>Italique</td><td><code>*texte*</code></td><td><em>texte</em></td></tr>
-<tr><td>Gras + Italique</td><td><code>***texte***</code></td><td><strong><em>texte</em></strong></td></tr>
-<tr><td>Ligne séparatrice</td><td><code>---</code></td><td><span style='display:inline-block;width:60px;border-top:1px solid #999;'></span></td></tr>
+<tr><td>Heading 1</td><td><code># Heading 1</code></td><td><span style='font-size:1.5em;font-weight:700;'>Heading 1</span></td></tr>
+<tr><td>Heading 2</td><td><code>## Heading 2</code></td><td><span style='font-size:1.25em;font-weight:700;'>Heading 2</span></td></tr>
+<tr><td>Bold</td><td><code>**text**</code></td><td><strong>text</strong></td></tr>
+<tr><td>Italic</td><td><code>*text*</code></td><td><em>text</em></td></tr>
+<tr><td>Bold + Italic</td><td><code>***text***</code></td><td><strong><em>text</em></strong></td></tr>
+<tr><td>Separator</td><td><code>---</code></td><td><span style='display:inline-block;width:60px;border-top:1px solid #999;'></span></td></tr>
 </tbody>
 </table>
-<a class='back' href='/'>← Retour à l'édition</a>
+<a class='back' href='/'>← Back to editing</a>
 </body>
 </html>
 )rawliteral";
@@ -158,8 +153,7 @@ static String buildEditPage(const TextPortalConfig &cfg) {
               " <form action='/set' method='POST'>\n  <textarea name='text' maxlength='15000' autocomplete='off' placeholder='Type or paste your text...'>");
     if (cfg.prefill) page += escapeHtml(loadCurrentText(cfg.nvs, cfg.nvsKey));
     page += F("</textarea>\n"
-              " <div class='syntax'><b class='t'><a href='/syntax'>Basic Syntax</a></b>"
-              "<div><code>#</code><span class='t1'>Title</span><code>##</code><span class='t2'>Subtitle</span><code>**</code><b>bold</b><code>*</code><i>italic</i><code>***</code><b><i>bold+italic</i></b><code>---</code><span class='sep'></span></div></div>\n"
+              " <div class='syntax'><b class='t'><a href='/syntax'>Basic Syntax</a></b></div>\n"
               " <br>\n  <input type='submit' value='Save on Yanchy'>\n </form>\n</body>\n</html>\n");
     return page;
 }
