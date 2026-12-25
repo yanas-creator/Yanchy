@@ -46,34 +46,21 @@ static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
  textarea{width:90%;height:220px;padding:12px;font-size:14px;margin-bottom:15px;border:1px solid #ccc;border-radius:6px;font-family:monospace;}
  input[type=submit]{background:#007BFF;color:white;border:0;padding:14px 24px;font-size:16px;border-radius:6px;cursor:pointer;}
  .hint{color:#666;font-size:13px;margin-bottom:12px;}
- .syntax{width:90%;margin:0 auto 12px;border:1px solid #ccc;border-radius:6px;padding:5px 10px;text-align:center;font-size:12px;color:#444;white-space:nowrap;overflow-x:auto;}
- .syntax .t{display:block;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:3px;}
- .syntax a{color:#007BFF;text-decoration:none;}
+ details.syntax{width:90%;margin:0 auto 12px;border:1px solid #ccc;border-radius:6px;padding:6px 10px;text-align:left;font-size:12px;color:#444;background:#fff;}
+ .syntax summary{cursor:pointer;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;}
+ .syntax table{width:100%;border-collapse:collapse;margin-top:8px;}
+ .syntax th,.syntax td{border:1px solid #ccc;padding:6px 8px;text-align:left;}
+ .syntax th{background:#f5f5f5;font-weight:600;}
+ .syntax code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-family:monospace;}
 </style>
 </head>
 <body>
 )rawliteral";
 
-// Full markdown reference, opened from the "Basic Syntax" title link.
+// Markdown cheatsheet, unfolded inline by the "Basic Syntax" summary.
 static const char HTML_SYNTAX[] PROGMEM = R"rawliteral(
-<!DOCTYPE html>
-<html lang='en'>
-<head>
-<meta charset='utf-8'>
-<meta name='viewport' content='width=device-width, initial-scale=1'>
-<title>Cheatsheet Markdown</title>
-<style>
- body{font-family:system-ui,-apple-system,sans-serif;max-width:700px;margin:24px auto;padding:0 16px;color:#222;background:#f4f4f9;}
- table{width:100%;border-collapse:collapse;margin-top:16px;background:#fff;}
- th,td{border:1px solid #ccc;padding:8px 12px;text-align:left;}
- th{background:#f5f5f5;font-weight:600;}
- code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-family:monospace;}
- h1{margin-bottom:0.2em;font-size:1.4em;}
- .back{display:inline-block;margin-top:16px;color:#007BFF;text-decoration:none;}
-</style>
-</head>
-<body>
-<h1>Cheatsheet Markdown</h1>
+<details class='syntax'>
+<summary>Basic Syntax</summary>
 <table>
 <thead><tr><th>Element</th><th>Syntax</th><th>Render</th></tr></thead>
 <tbody>
@@ -85,9 +72,7 @@ static const char HTML_SYNTAX[] PROGMEM = R"rawliteral(
 <tr><td>Separator</td><td><code>---</code></td><td><span style='display:inline-block;width:60px;border-top:1px solid #999;'></span></td></tr>
 </tbody>
 </table>
-<a class='back' href='/'>← Back to editing</a>
-</body>
-</html>
+</details>
 )rawliteral";
 
 static const char HTML_OK_A[] PROGMEM = R"rawliteral(
@@ -152,9 +137,9 @@ static String buildEditPage(const TextPortalConfig &cfg) {
     page += F(".</p>\n"
               " <form action='/set' method='POST'>\n  <textarea name='text' maxlength='15000' autocomplete='off' placeholder='Type or paste your text...'>");
     if (cfg.prefill) page += escapeHtml(loadCurrentText(cfg.nvs, cfg.nvsKey));
-    page += F("</textarea>\n"
-              " <div class='syntax'><b class='t'><a href='/syntax'>Basic Syntax</a></b></div>\n"
-              " <br>\n  <input type='submit' value='Save on Yanchy'>\n </form>\n</body>\n</html>\n");
+    page += F("</textarea>\n");
+    page += FPSTR(HTML_SYNTAX);
+    page += F(" <br>\n  <input type='submit' value='Save on Yanchy'>\n </form>\n</body>\n</html>\n");
     return page;
 }
 
@@ -203,10 +188,6 @@ void runTextPortal(const TextPortalConfig &cfg) {
 
     server.on("/", HTTP_GET, [&server, &cfg]() {
         server.send(200, "text/html; charset=utf-8", buildEditPage(cfg));
-    });
-
-    server.on("/syntax", HTTP_GET, [&server]() {
-        server.send(200, "text/html; charset=utf-8", FPSTR(HTML_SYNTAX));
     });
 
     // POST only: the text must not go through the URL
