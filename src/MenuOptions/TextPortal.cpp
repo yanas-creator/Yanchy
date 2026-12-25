@@ -46,12 +46,12 @@ static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
  textarea{width:90%;height:220px;padding:12px;font-size:14px;margin-bottom:15px;border:1px solid #ccc;border-radius:6px;font-family:monospace;}
  input[type=submit]{background:#007BFF;color:white;border:0;padding:14px 24px;font-size:16px;border-radius:6px;cursor:pointer;}
  .hint{color:#666;font-size:13px;margin-bottom:12px;}
- .syntax{width:90%;margin:0 auto 12px;border:1px solid #ccc;border-radius:6px;padding:5px 10px;text-align:left;font-size:11px;color:#444;white-space:nowrap;overflow-x:auto;}
+ .syntax{width:90%;margin:0 auto 12px;border:1px solid #ccc;border-radius:6px;padding:5px 10px;text-align:center;font-size:12px;color:#444;white-space:nowrap;overflow-x:auto;}
  .syntax .t{display:block;text-align:center;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#888;margin-bottom:3px;}
  .syntax code{font-family:monospace;color:#888;margin-right:2px;}
  .syntax span,.syntax b,.syntax i{margin-right:9px;}
- .syntax .t1{font-size:14px;font-weight:700;}
- .syntax .t2{font-size:12px;font-weight:700;}
+ .syntax .t1{font-size:15px;font-weight:700;}
+ .syntax .t2{font-size:13px;font-weight:700;}
  .syntax .sep{display:inline-block;width:22px;border-top:2px solid #aaa;vertical-align:middle;margin-right:0;}
 </style>
 </head>
