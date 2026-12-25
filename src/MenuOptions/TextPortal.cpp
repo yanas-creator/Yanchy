@@ -110,7 +110,9 @@ static String buildEditPage(const TextPortalConfig &cfg) {
     page += cfg.displayName;
     page += F("</h2>\n <p class='hint'>Text to keep on your watch (max 15000 bytes). Empty = clear the ");
     page += cfg.displayName;
-    page += F(".</p>\n <form action='/set' method='POST'>\n  <textarea name='text' maxlength='15000' autocomplete='off' placeholder='Type or paste your text...'>");
+    page += F(".</p>\n <p class='hint'>Markdown supported: # title, ## subtitle, "
+              "**bold**, *italic*, ***bold+italic***, --- separator.</p>\n"
+              " <form action='/set' method='POST'>\n  <textarea name='text' maxlength='15000' autocomplete='off' placeholder='Type or paste your text...'>");
     if (cfg.prefill) page += escapeHtml(loadCurrentText(cfg.nvs, cfg.nvsKey));
     page += F("</textarea>\n  <br>\n  <input type='submit' value='Save on Yanchy'>\n </form>\n</body>\n</html>\n");
     return page;
