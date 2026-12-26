@@ -29,7 +29,7 @@ static const char *TAG = "Vault-View";
 static const char *NVS_KEY = "vault";
 
 // Read the stored text. Current storage is a blob (unlike NVS strings capped
-// at ~4000 bytes, a blob holds up to ~15 KB on the 20 KB nvs partition).
+// at ~4000 bytes, a blob holds far more on the 128 KB nvs partition).
 // Older firmware stored a plain NVS string: fall back to it so existing data
 // keeps rendering; the next save migrates the key to a blob.
 static String loadStoredText(ArduinoNvs *nvs, const char *key) {

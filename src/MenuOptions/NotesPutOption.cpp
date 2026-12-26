@@ -37,7 +37,11 @@ bool NotesPutOption::onSelectButtonPressed(const StackPage &stackPage) {
 }
 
 void NotesPutOption::runConfigPortal() {
-    // No portal timeout on purpose: this is the browser-based notes editor and
-    // a timeout would cut an editing session. VaultPut expires after 5 min.
+    // shortcut: no timeout + prefill on purpose — this portal doubles as the
+    // browser-based notes editor (a timeout would cut an editing session;
+    // prefill is needed to edit an existing note). Accepted residuals: an
+    // abandoned portal (no Back press) keeps the watch awake, and the open AP
+    // exposes the prefilled note via GET /. VaultPut (view-only) expires after
+    // 5 min.
     runTextPortal({_nvs, "notes", "Notes", "NOTES-PUT", true, 0, &_status});
 }

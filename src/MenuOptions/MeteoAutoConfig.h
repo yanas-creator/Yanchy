@@ -27,8 +27,10 @@ inline void loadMeteoAuto(ArduinoNvs *nvs, MeteoAutoConfig &cfg) {
     std::vector<uint8_t> blob = nvs->getBlob(METEO_AUTO_NVS_KEY);
     if (blob.size() == METEO_AUTO_BLOB_BYTES) {
         cfg.enabled = blob[0] != 0;
-        cfg.hour = blob[1];
-        cfg.minute = blob[2];
+        // Clamp to valid ranges: a corrupt/future blob must not kill the cron
+        // registration or render an impossible time (e.g. 25:99).
+        cfg.hour = blob[1] > 23 ? 23 : blob[1];
+        cfg.minute = blob[2] > 59 ? 59 : blob[2];
     }
 }
 

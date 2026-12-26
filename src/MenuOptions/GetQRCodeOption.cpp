@@ -119,7 +119,7 @@ bool GetQRCodeOption::onSelectButtonPressed(const StackPage &stackPage) {
 void GetQRCodeOption::runConfigPortal() {
     extern Yanchy yanchy;
 
-    ESP_LOGI(TAG, "=== Demarrage portail QR ===");
+    ESP_LOGI(TAG, "=== QR portal starting ===");
 
     // 1. Show the message BEFORE touching the Wi-Fi
     _status = ">192.168.4.1";
@@ -127,7 +127,7 @@ void GetQRCodeOption::runConfigPortal() {
     yanchy.getScreen().update(true);   // partial update
 
     // 2. Simple SoftAP (like the working version)
-    ESP_LOGI(TAG, "Demarrage SoftAP '%s'...", AP_SSID);
+    ESP_LOGI(TAG, "Starting SoftAP '%s'...", AP_SSID);
     WiFi.mode(WIFI_AP);
     bool apOk = WiFi.softAP(AP_SSID);
     delay(300);
@@ -194,7 +194,7 @@ void GetQRCodeOption::runConfigPortal() {
     });
 
     server.begin();
-    ESP_LOGI(TAG, "WebServer pret — reseau '%s' visible", AP_SSID);
+    ESP_LOGI(TAG, "WebServer ready — network '%s' visible", AP_SSID);
 
     const uint32_t startMs = millis();
     pinMode(BACK_BTN_PIN, INPUT);

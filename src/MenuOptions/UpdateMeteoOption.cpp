@@ -127,6 +127,10 @@ bool UpdateMeteoOption::fetchAndSave() {
     int code = -1;
     {
         char url[220];
+        // shortcut: plaintext HTTP because HTTPS/TLS does not work reliably on
+        // this hardware; the API key and location travel in cleartext. Upgrade
+        // path: WiFiClientSecure (setInsecure() at minimum) if TLS ever works
+        // reliably on the watch.
         snprintf(url, sizeof(url), "http://api.openweathermap.org%s", path);
         HTTPClient http;
         http.setTimeout(15000);

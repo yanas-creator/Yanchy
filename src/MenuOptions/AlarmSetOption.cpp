@@ -96,20 +96,6 @@ void AlarmSetOption::onPrevButtonPressed() {
     adjustStep(-1);
     saveAlarm();
 }
-/*
-bool AlarmSetOption::onSelectButtonPressed(const StackPage &stackPage) {
-    loadAlarm();
-
-    if (!stackPage.selected) {
-        _currentStep = HOURS_FIRST;
-        return true;
-    } else {
-        _currentStep = static_cast<STEPS>((_currentStep + 1) % 4);
-        return false;
-    }
-}
-*/
-
 bool AlarmSetOption::onSelectButtonPressed(const StackPage &stackPage) {
     loadAlarm();
 

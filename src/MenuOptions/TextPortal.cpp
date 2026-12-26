@@ -30,8 +30,8 @@ static const char *AP_SSID = "Yanchy";
 // nullptr = open network (like GetQRCode). Set an 8-character password
 // minimum to encrypt the link with WPA2 (recommended: the text travels over HTTP).
 static const char *AP_PASSWORD = nullptr;
-// NVS blobs: up to ~15 KB on the 20 KB nvs partition (ESP-IDF formula: 97.6%
-// of the partition minus 4000 bytes of overhead). Keep a safe margin below.
+// NVS blobs: the nvs partition is 128 KB (partitions.csv), so a blob can hold
+// ~120 KB; MAX_TEXT_BYTES is a conservative self-cap, not a hard limit.
 static const size_t MAX_TEXT_BYTES = 15000;
 
 static const char HTML_PAGE_A[] PROGMEM = R"rawliteral(
@@ -159,7 +159,7 @@ static String buildOkPage(const char *head, const char *name, const char *verb) 
 void runTextPortal(const TextPortalConfig &cfg) {
     extern Yanchy yanchy;
 
-    ESP_LOGI(cfg.tag, "=== Demarrage portail %s ===", cfg.displayName);
+    ESP_LOGI(cfg.tag, "=== %s portal starting ===", cfg.displayName);
 
     // 1. Show the message BEFORE touching the Wi-Fi
     *cfg.status = ">192.168.4.1";
@@ -229,7 +229,7 @@ void runTextPortal(const TextPortalConfig &cfg) {
     });
 
     server.begin();
-    ESP_LOGI(cfg.tag, "WebServer pret — reseau '%s' visible", AP_SSID);
+    ESP_LOGI(cfg.tag, "WebServer ready — network '%s' visible", AP_SSID);
 
     const uint32_t startMs = millis();
     pinMode(BACK_BTN_PIN, INPUT);
