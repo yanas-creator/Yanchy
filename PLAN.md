@@ -74,9 +74,11 @@ anglais, règle AGENTS.md) — les audits futurs ne re-flaguent plus.
 **Résidus assumés (non couverts par l'argument éditeur) :**
 (a) un portail abandonné (pas d'appui Back) garde la montre éveillée + l'AP
 actif **indéfiniment** → usure batterie ;
-(b) l'AP ouvert expose la note pré-remplie en `GET /` à quiconque à portée.
-**Option restante (ne casse pas le flux éditeur) :** mot de passe AP —
-`TextPortal` le supporte déjà (`AP_PASSWORD`). À décisionner.
+(b) l'AP ouvert expose la note pré-remplie en `GET /` — **mitigé : portée WiFi
+faible, l'accès exige une proximité physique**.
+**Décision AP :** pas de mot de passe — la portée du softAP est faible, donc
+l'exposition requiert une proximité physique. `AP_PASSWORD` reste disponible
+si jamais voulu (WPA2, 8+ caractères).
 
 ### 4. Sunrise/Sunset ignore le fuseau configuré et la DST **[FAIT]**
 **Ce que c'est :** `SunsetOption.cpp:37` :
@@ -205,9 +207,9 @@ branches interactives de `tools/resources.sh` et `tools/setup.sh`, exactitude de
 - timeout + préfill = design éditeur assumé (décision mainteneur) → pas de fix.
   Marqueur `shortcut:` ajouté sur `runConfigPortal()`.
 - Résidus assumés : portail abandonné = éveil infini ; AP ouvert expose le
-  préfill en `GET /`.
-- Option restante : mot de passe AP (`TextPortal` le supporte déjà) — à
-  décisionner, ne casse pas le flux éditeur.
+  préfill en `GET /` (mitigé : portée WiFi faible → proximité physique requise).
+- Décision AP : **pas de mot de passe** (portée softAP faible). `AP_PASSWORD`
+  disponible si jamais voulu.
 - Commit : `docs(notes): document editor tradeoff (no timeout, prefill)`
 
 **4. Sunrise/Sunset ignore le fuseau** (`SunsetOption.cpp:37`) — **FAIT ✅**

@@ -40,8 +40,8 @@ void NotesPutOption::runConfigPortal() {
     // shortcut: no timeout + prefill on purpose — this portal doubles as the
     // browser-based notes editor (a timeout would cut an editing session;
     // prefill is needed to edit an existing note). Accepted residuals: an
-    // abandoned portal (no Back press) keeps the watch awake, and the open AP
-    // exposes the prefilled note via GET /. VaultPut (view-only) expires after
-    // 5 min.
+    // abandoned portal (no Back press) keeps the watch awake; the open AP
+    // exposes the prefilled note via GET / (low softAP range keeps this to
+    // physical proximity). VaultPut (view-only) expires after 5 min.
     runTextPortal({_nvs, "notes", "Notes", "NOTES-PUT", true, 0, &_status});
 }

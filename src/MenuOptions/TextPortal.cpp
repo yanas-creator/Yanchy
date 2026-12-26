@@ -27,8 +27,9 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "log.h"
 
 static const char *AP_SSID = "Yanchy";
-// nullptr = open network (like GetQRCode). Set an 8-character password
-// minimum to encrypt the link with WPA2 (recommended: the text travels over HTTP).
+// Open network by design: the softAP range is short, so reaching it needs
+// physical proximity. AP_PASSWORD can be set (8+ chars, WPA2) if ever wanted,
+// but the text travels over HTTP regardless.
 static const char *AP_PASSWORD = nullptr;
 // NVS blobs: the nvs partition is 128 KB (partitions.csv), so a blob can hold
 // ~120 KB; MAX_TEXT_BYTES is a conservative self-cap, not a hard limit.
