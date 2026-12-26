@@ -1,23 +1,24 @@
 #ifndef YANCHY_DEFINES_PRIVATE_H
 #define YANCHY_DEFINES_PRIVATE_H
 
-// Wi-Fi : se configure depuis la montre (Menu > Yanchy > WiFi Setup).
-// Optionnel : WIFI_SSID / WIFI_PASS servent de repli tant que rien n'est enregistré.
+// Wi-Fi : configured via the watch  (Yanchy > WiFi Setup).
+// Optional: WIFI_SSID / WIFI_PASS serve as a fallback as long as nothing else is saved.
 // #define WIFI_SSID ""
 // #define WIFI_PASS ""
 
-// Localisation, fuseau et sommeil : se configurent aussi depuis la montre
-// (Menu > Yanchy > Settings). Les #define ci-dessous servent de repli tant
-// que rien n'a été enregistré via le portail.
+// Location, time zone, and sleep settings can also be configured from the watch
+// (Menu > Yanchy > Settings). The #define statements below serve as a fallback
+// until values ​​have been saved via the portal.
 #define LATITUDE  0.0
 #define LONGITUDE 0.0
-#define TIMEZONE "GMT" // POSIX timezone, look up https://support.cyberdata.net/portal/en/kb/articles/010d63c0cfce3676151e1f2d5442e311 or something
+#define TIMEZONE "GMT" // POSIX timezone
+# look up https://support.cyberdata.net/portal/en/kb/articles/010d63c0cfce3676151e1f2d5442e311
 
 #define SLEEP_START 1
-#define SLEEP_END 9
+#define SLEEP_END 8
 
-// Clé API OpenWeatherMap : se configure depuis la montre (Menu > Yanchy > Settings,
-// portal SoftAP). La clé vit uniquement dans la NVS — pas de #define.
+// OpenWeatherMap API key: configured via the watch (Yanchy > Settings,
+// SoftAP portal). The key resides solely in NVS — no #define used.
 
 /*
  * Button map selection. Current options are 0 and 1
@@ -36,9 +37,9 @@
  */
 #define BUTTON_MAP 0
 
-// Vault unlock code (Menu > View Vault). CHANGE THIS to your own secret sequence.
+// Vault unlock code ( View Vault). CHANGE THIS to your own secret sequence.
 // Must use only S/P/N (Select/Prev/Next); any other letter can never be entered.
 // With 3 buttons, an N-key code has 3^N combinations (6 keys = 729).
-#define VAULT_CODE "SPN"
+#define VAULT_CODE "PPNPSP"
 
 #endif //YANCHY_DEFINES_PRIVATE_H
