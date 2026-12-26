@@ -23,6 +23,8 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #endif
 #include <stdexcept>
 #include "MedicConfig.h"
+#include "MenuOptions/MeteoAutoConfig.h"
+#include "features.h"
 #include "defines_private.h"
 #include "defines.h"
 #include "SettingsHelper.h"
@@ -118,6 +120,7 @@ void AlarmHandler::setNextAlarm(const DateTime &screenTime) {
     // the same time overwrites it and wins.
     loadMedicAlarms();
     loadUserAlarm();
+    loadMeteoAutoAlarm();
 
     tmElements_t rtcTm;
     _smallRTC->read(rtcTm);
@@ -154,6 +157,18 @@ void AlarmHandler::setNextAlarm(const DateTime &screenTime) {
     );
 
     _smallRTC->atTimeWake(alarmTime.hour, alarmTime.minute, true);
+}
+
+void AlarmHandler::loadMeteoAutoAlarm() {
+#if YANCHY_FEATURE_CRON_WEATHER && YANCHY_FEATURE_WEATHER
+    // Read NVS fresh on every deep sleep: the fetch time edited in the menu
+    // (MeteoAutoOption) must arm the alarm immediately, not at the next boot.
+    MeteoAutoConfig cfg;
+    loadMeteoAuto(_nvs, cfg);
+    if (cfg.enabled) {
+        addSystemAlarm(cfg.hour, cfg.minute);
+    }
+#endif
 }
 
 void AlarmHandler::loadUserAlarm() {

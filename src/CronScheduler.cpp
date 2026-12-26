@@ -17,7 +17,8 @@ bool CronScheduler::addDailyJob(const char *name,
                                 uint8_t hour,
                                 uint8_t minute,
                                 uint8_t minBattery,
-                                JobCallback callback) {
+                                JobCallback callback,
+                                bool armAlarm) {
     if (!name || !callback || hour > 23 || minute > 59 ||
         _jobs.size() >= CRON_MAX_JOBS) {
         ESP_LOGW("CronScheduler", "Job registration rejected");
@@ -25,7 +26,7 @@ bool CronScheduler::addDailyJob(const char *name,
     }
 
     const uint8_t slot = static_cast<uint8_t>(_jobs.size());
-    _jobs.push_back({name, hour, minute, minBattery, callback, slot});
+    _jobs.push_back({name, hour, minute, minBattery, callback, slot, armAlarm});
 
     ESP_LOGI("CronScheduler", "Registered daily job '%s' at %02u:%02u (battery >= %u%%)",
              name, hour, minute, minBattery);
@@ -34,7 +35,9 @@ bool CronScheduler::addDailyJob(const char *name,
 
 void CronScheduler::registerAlarms(AlarmHandler &alarmHandler) const {
     for (const Job &job : _jobs) {
-        alarmHandler.addSystemAlarm(job.hour, job.minute);
+        if (job.armAlarm) {
+            alarmHandler.addSystemAlarm(job.hour, job.minute);
+        }
     }
 }
 

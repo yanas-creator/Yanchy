@@ -25,11 +25,15 @@ class CronScheduler {
 public:
     using JobCallback = std::function<bool()>;
 
+    // `armAlarm` false when the wake-up alarm is armed elsewhere from NVS
+    // (meteo auto-fetch: the time is user-editable, AlarmHandler re-reads it
+    // on every deep sleep).
     bool addDailyJob(const char *name,
                      uint8_t hour,
                      uint8_t minute,
                      uint8_t minBattery,
-                     JobCallback callback);
+                     JobCallback callback,
+                     bool armAlarm = true);
 
     void registerAlarms(AlarmHandler &alarmHandler) const;
 
@@ -44,6 +48,7 @@ private:
         uint8_t minBattery;
         JobCallback callback;
         uint8_t slot;
+        bool armAlarm;
     };
 
     std::vector<Job> _jobs;

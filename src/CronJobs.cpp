@@ -34,7 +34,9 @@ void configureCronJobs(CronScheduler &scheduler, ArduinoNvs *nvs) {
                 MeteoAutoConfig cfg;
                 loadMeteoAuto(nvs, cfg);
                 return cfg.enabled && UpdateMeteoOption::autoFetch();
-            });
+            },
+            false); // alarm armed from NVS on every sleep (AlarmHandler::loadMeteoAutoAlarm),
+                    // so a menu time edit takes effect immediately
     }
 #endif
 

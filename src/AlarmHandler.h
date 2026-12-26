@@ -53,6 +53,11 @@ public:
     // Load the enabled medication reminders (NVS "medicSlots" blob) into _alarms.
     void loadMedicAlarms();
 
+    // Arm the daily weather auto-fetch alarm from NVS "meteoAuto" (enabled +
+    // hour/minute). Called from setNextAlarm() on every deep sleep so a time
+    // edited in the menu takes effect immediately, like the medic alarms.
+    void loadMeteoAutoAlarm();
+
 private:
     static uint16_t alarmTimeToIndex(uint8_t hour, uint8_t minute = 0);
 
