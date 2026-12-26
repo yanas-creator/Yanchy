@@ -664,8 +664,13 @@ StackPage& Menu::getCurrentStackPage() {
     return _pageStack[_currentStackPage];
 }
 
-uint8_t Menu::currentPageIndex() {
-    return getCurrentStackPage().pageIndex;
+bool Menu::isOnAutoFetchOption() {
+    // Identify by title (">AutoFetch" is unique) rather than page/item index:
+    // page indices shift when optional pages (QR, Games) are compiled out.
+    // getCurrentItem() lazily instantiates the current option; MeteoAutoOption's
+    // constructor is trivial (stores the NVS pointer), so this is side-effect free.
+    AbstractOption *item = getCurrentItem();
+    return item != nullptr && item->getTitle() == ">AutoFetch";
 }
 
 void Menu::changePage(uint8_t menuPage) {

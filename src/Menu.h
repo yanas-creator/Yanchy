@@ -67,9 +67,9 @@ public:
     std::string getDescriptionLine2();
     bool isMainOption();
     AbstractOption* getCurrentItem();
-    // Current menu page index (RTC-backed). Used by Yanchy to defer long cron
-    // jobs while the Meteo page is on screen, so typing is never stalled.
-    uint8_t currentPageIndex();
+    // True only while the AutoFetch option is selected. Yanchy defers long cron
+    // jobs on this option so the weather fetch never stalls the time editor.
+    bool isOnAutoFetchOption();
 
 private:
     static uint8_t getButtonPressed(const uint64_t &wakeupBit);
