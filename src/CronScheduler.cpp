@@ -100,19 +100,15 @@ bool CronScheduler::runDue(const DateTime &now, uint8_t batteryPercent) {
             continue;
         }
 
-        // Mark before the call: avoids a double run if the task triggers a
-        // reboot or if the wake-up is repeated at the same minute. Clear it
-        // again on failure so a transient error (e.g. flaky WiFi) is retried
-        // on the next wake instead of being skipped for the rest of the day.
+        // Mark the guard BEFORE the call so a job runs at most once per day,
+        // even if the callback reboots the watch. A failure is final for the
+        // day: the job is not retried later ("tant pis").
         cronLastRun[job.slot].dayKey = dayKey;
         cronLastRun[job.slot].hour = job.hour;
         cronLastRun[job.slot].minute = job.minute;
 
         ESP_LOGI("CronScheduler", "Executing job '%s'", job.name);
         const bool ok = job.callback();
-        if (!ok) {
-            cronLastRun[job.slot].dayKey = 0;
-        }
         ESP_LOGI("CronScheduler", "Job '%s': %s", job.name, ok ? "OK" : "FAIL");
         executed = true;
     }

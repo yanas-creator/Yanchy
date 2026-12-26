@@ -229,17 +229,12 @@ void Yanchy::setup() {
     // Check scheduled tasks on every boot/wake-up, regardless of the reason
     // (RTC, button, accelerometer, timer...). updateData() must be called
     // before runDue() so the local time and battery level are up to date.
-    // runDue() is deferred while the menu is on screen: a task may be long
-    // (Wi-Fi / weather) and would stall the menu rendering the user is
-    // interacting with. It then runs on the next wake outside the menu
-    // (catch-up in runDue() still fires it once the scheduled minute is
-    // reached).
-    if (!_screenInfo.menuVisible) {
-        if (_cronScheduler.runDue(_screenInfo.time, _screenInfo.battery)) {
-            // A task may be long (Wi-Fi / weather): re-read the data
-            // after it runs before continuing initialization.
-            updateData();
-        }
+    // A task may be long (Wi-Fi / weather) and blocks this boot; it runs at
+    // most once per day (CronScheduler guard), so the cost is bounded.
+    if (_cronScheduler.runDue(_screenInfo.time, _screenInfo.battery)) {
+        // A task may be long (Wi-Fi / weather): re-read the data
+        // after it runs before continuing initialization.
+        updateData();
     }
 
     updateMenu();
