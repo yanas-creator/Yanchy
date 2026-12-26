@@ -13,12 +13,19 @@
 // One entry per job to guarantee at most one run per day. The scheduled
 // time is part of the guard so that editing a job's hour/minute in the menu
 // re-arms it for the same day instead of leaving it skipped until tomorrow.
+//
+// RTC_NOINIT_ATTR (not RTC_DATA_ATTR): .rtc.data initializers are re-applied
+// by the startup code at every boot, which would wipe the guard on every deep
+// sleep wake. .rtc_noinit is never re-initialized, so the guard survives.
+// A magic sentinel initializes the array on the first boot / after power loss.
 struct CronLastRun {
     int dayKey;
     uint8_t hour;
     uint8_t minute;
 };
-RTC_DATA_ATTR static CronLastRun cronLastRun[CRON_MAX_JOBS] = {};
+RTC_NOINIT_ATTR static CronLastRun cronLastRun[CRON_MAX_JOBS];
+RTC_NOINIT_ATTR static uint32_t cronGuardInit = 0;
+static constexpr uint32_t CRON_GUARD_MAGIC = 0x59434821u; // "YCH!"
 
 bool CronScheduler::addDailyJob(const char *name,
                                 uint8_t hour,
@@ -62,6 +69,16 @@ bool CronScheduler::runDue(const DateTime &now, uint8_t batteryPercent) {
     // minute; if that wake is missed the job would otherwise be skipped).
     const int nowMin = static_cast<int>(now.hour) * 60 + now.minute;
 
+    // First boot / power loss: .rtc_noinit is uninitialized. Initialize the
+    // guard once via the magic sentinel; on later boots the sentinel persists
+    // and the guard keeps its value across deep sleep.
+    if (cronGuardInit != CRON_GUARD_MAGIC) {
+        cronGuardInit = CRON_GUARD_MAGIC;
+        for (int i = 0; i < CRON_MAX_JOBS; i++) {
+            cronLastRun[i] = {0, 0, 0};
+        }
+    }
+
     for (const Job &job : _jobs) {
         const int jobMin = static_cast<int>(job.hour) * 60 + job.minute;
         if (nowMin < jobMin) {
@@ -73,8 +90,6 @@ bool CronScheduler::runDue(const DateTime &now, uint8_t batteryPercent) {
         if (cronLastRun[job.slot].dayKey == dayKey &&
             cronLastRun[job.slot].hour == job.hour &&
             cronLastRun[job.slot].minute == job.minute) {
-            ESP_LOGD("CronScheduler", "Job '%s' at %02u:%02u already ran today, skipping",
-                     job.name, job.hour, job.minute);
             continue;
         }
 
