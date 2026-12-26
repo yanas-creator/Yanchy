@@ -664,6 +664,10 @@ StackPage& Menu::getCurrentStackPage() {
     return _pageStack[_currentStackPage];
 }
 
+uint8_t Menu::currentPageIndex() {
+    return getCurrentStackPage().pageIndex;
+}
+
 void Menu::changePage(uint8_t menuPage) {
     if (_currentStackPage >= 5) return;
 

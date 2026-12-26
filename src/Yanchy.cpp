@@ -229,11 +229,13 @@ void Yanchy::setup() {
     // Check scheduled tasks on every boot/wake-up, regardless of the reason
     // (RTC, button, accelerometer, timer...). updateData() must be called
     // before runDue() so the local time and battery level are up to date.
-    // runDue() is deferred while the menu is on screen: a task may be long
-    // (Wi-Fi / weather, up to a 20 s connect timeout) and would stall the menu
-    // the user is typing into. It then runs on the next wake outside the menu
-    // (catch-up in runDue() still fires it once the scheduled minute passed).
-    if (!_screenInfo.menuVisible) {
+    // runDue() is deferred only while the Meteo page (page 6) is on screen:
+    // a task may be long (Wi-Fi / weather, up to a 20 s connect timeout) and
+    // would stall the menu the user is typing into. Outside the Meteo page the
+    // job runs on this wake (catch-up in runDue() still fires it once the
+    // scheduled minute passed).
+    const bool onMeteoPage = _menu.currentPageIndex() == 6;
+    if (!onMeteoPage) {
         if (_cronScheduler.runDue(_screenInfo.time, _screenInfo.battery)) {
             // A task may be long (Wi-Fi / weather): re-read the data
             // after it runs before continuing initialization.
