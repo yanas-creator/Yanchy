@@ -89,13 +89,13 @@ void Screen::update(bool partial) {
 
     // FastWave badge: the lightning-bolt icon (resources::FAST_IMAGE)
     // at the top-left, drawn while the fast differential is armed (RTC flag,
-    // toggled by the Prev+Select chord). The watchface background is dark, so the
-    // icon is drawn in GxEPD_WHITE (light disc, dark bolt showing the background),
-    // matching the other watchface icons.
+    // toggled by the Prev+Select chord). Drawn in themeFg() so the bolt stays
+    // visible on both themes: black bolt on light background, white bolt on
+    // dark background.
     if (_fastWaveEnabled) {
         _display->drawBitmap(2, 6, resources::FAST_IMAGE,
                              FAST_IMAGE_WIDTH, FAST_IMAGE_HEIGHT,
-                             GxEPD_WHITE);
+                             themeFg());
     }
 
     // Alarm window: shown while the user alarm is ringing (AlarmHandler::handle
