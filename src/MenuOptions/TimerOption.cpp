@@ -35,7 +35,6 @@ namespace {
     constexpr int BAR_HEIGHT  = 12;
     constexpr int BAR_OFFSET_X = 40;
     constexpr int BAR_OFFSET_Y = 55;
-    constexpr int EDIT_MARK_GAP = 3;   // space between ">" and the duration
 
     // Timer
     constexpr uint16_t MAX_MINUTES   = 255;
@@ -46,7 +45,9 @@ namespace {
 bool TimerOption::_running = false;
 uint32_t TimerOption::_startEpoch = 0;
 uint16_t TimerOption::_minutes = 0;
+uint8_t TimerOption::_seconds = 0;
 bool TimerOption::_editing = false;
+uint8_t TimerOption::_pos = FIELD_GO; // cold-boot default: the GO field
 
 // === Constructor ===
 TimerOption::TimerOption(SmallRTC *rtc) : _rtc(rtc) {}
@@ -60,33 +61,94 @@ std::string TimerOption::getDescription(const StackPage &stackPage) {
     return "";
 }
 
+// Digit-by-digit editing (same pattern as MeteoAutoOption). Fields 0..4 are the
+// duration digits — minute hundreds, minute tens, minute ones, second tens,
+// second ones — and field 5 is GO. NEXT/PREV cycle the active digit within its
+// range; the minute value is clamped to 0..255 and the seconds to 0..59 so an
+// out-of-range combination falls back to a valid duration. `dir` is +1 (NEXT)
+// or -1 (PREV).
+static void adjustField(uint16_t &minutes, uint8_t &seconds, uint8_t field, int dir) {
+    uint8_t mHund = static_cast<uint8_t>(minutes / 100);
+    uint8_t mTens = static_cast<uint8_t>((minutes / 10) % 10);
+    uint8_t mOnes = static_cast<uint8_t>(minutes % 10);
+    uint8_t sTens = static_cast<uint8_t>(seconds / 10);
+    uint8_t sOnes = static_cast<uint8_t>(seconds % 10);
+
+    uint8_t &digit = (field == 0) ? mHund : (field == 1) ? mTens : (field == 2) ? mOnes
+                     : (field == 3) ? sTens
+                                    : sOnes;
+
+    // Per-digit range. Minute hundreds 0-2; minute tens capped to 0-5 when the
+    // hundreds is 2 (so 255 is the max, not 299); minute ones capped to 0-5
+    // when the value is already 25x; second tens 0-5; second ones 0-9.
+    uint8_t range;
+    if (field == 0) {
+        range = 3; // 0-2
+    } else if (field == 1) {
+        range = (mHund == 2) ? 6 : 10; // 0-5 / 0-9
+    } else if (field == 2) {
+        range = (mHund == 2 && mTens == 5) ? 6 : 10; // 0-5 / 0-9
+    } else if (field == 3) {
+        range = 6; // 0-5
+    } else {
+        range = 10; // 0-9
+    }
+
+    if (dir > 0) {
+        digit = static_cast<uint8_t>((digit + 1) % range);
+    } else {
+        digit = static_cast<uint8_t>((digit + range - 1) % range);
+    }
+
+    minutes = static_cast<uint16_t>(mHund * 100 + mTens * 10 + mOnes);
+    seconds = static_cast<uint8_t>(sTens * 10 + sOnes);
+    // Safety net: keep the duration valid even after a digit jump.
+    if (minutes > MAX_MINUTES) minutes = MAX_MINUTES;
+    if (seconds > 59) seconds = 59;
+}
+
 void TimerOption::onNextButtonPressed() {
     if (_running) return;
-    _minutes = (_minutes >= MAX_MINUTES) ? 0 : _minutes + 1;
-    ESP_LOGI("Timer", "Minutes: %d", _minutes);
+    if (_pos == FIELD_GO) return; // GO has nothing to change
+    adjustField(_minutes, _seconds, _pos, +1);
+    ESP_LOGI("Timer", "Duration: %u:%02u", _minutes, _seconds);
 }
 
 void TimerOption::onPrevButtonPressed() {
     if (_running) return;
-    _minutes = (_minutes == 0) ? MAX_MINUTES : _minutes - 1;
-    ESP_LOGI("Timer", "Minutes: %d", _minutes);
+    if (_pos == FIELD_GO) return; // GO has nothing to change
+    adjustField(_minutes, _seconds, _pos, -1);
+    ESP_LOGI("Timer", "Duration: %u:%02u", _minutes, _seconds);
+}
+
+uint8_t TimerOption::nextEditablePos(uint8_t pos) {
+    return static_cast<uint8_t>((pos + 1) % FIELD_COUNT);
 }
 
 bool TimerOption::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
-        // First Select press: enter edit mode
+        // First SELECT enters edit mode on the first digit (not GO), so the
+        // user can edit the duration before reaching the GO field by cycling.
         _editing = true;
+        _pos = 0;
         return true;
     }
 
-    if (!_running) {
-        ESP_LOGI("Timer", "Start timer: %d min", _minutes);
-        startTimer();
-    } else {
-        ESP_LOGI("Timer", "Stop timer");
-        stopTimer();
+    if (_pos == FIELD_GO) {
+        // SELECT on the GO field starts the countdown (or stops a running one).
+        if (!_running) {
+            ESP_LOGI("Timer", "Start timer: %u min %u s", _minutes, _seconds);
+            startTimer();
+        } else {
+            ESP_LOGI("Timer", "Stop timer");
+            stopTimer();
+        }
+        return false;
     }
-    return false;
+
+    // SELECT on a digit cycles the cursor to the next field (…digit4 -> GO).
+    _pos = nextEditablePos(_pos);
+    return true;
 }
 
 void TimerOption::onBackButtonPressed() {
@@ -102,7 +164,7 @@ uint32_t TimerOption::readEpoch() const {
 }
 
 void TimerOption::startTimer() {
-    if (_minutes == 0) _minutes = 1; // never start a 0-minute timer
+    if (_minutes == 0 && _seconds == 0) { _minutes = 1; } // never start a 0 duration
     _startEpoch = readEpoch();
     _running = true;
 }
@@ -115,6 +177,7 @@ void TimerOption::finish() {
     ESP_LOGI("Timer", "Timer finished!");
     stopTimer();
     _minutes = 0;
+    _seconds = 0;
 
     // Alarm-style notification: Timer_done window (drawn by Screen::update)
     // plus continuous vibration for 5 s, then wait for a button press.
@@ -145,7 +208,7 @@ void TimerOption::finish() {
 
 // === Computations and formatting ===
 uint32_t TimerOption::remainingSeconds(uint32_t now) {
-    const uint32_t totalSeconds = static_cast<uint32_t>(_minutes) * 60;
+    const uint32_t totalSeconds = static_cast<uint32_t>(_minutes) * 60 + _seconds;
     if (!_running) return totalSeconds;
 
     // Signed difference: if the clock goes back (NTP sync, drift correction),
@@ -186,7 +249,7 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
         if (_running) now = readEpoch();
 
         // --- Coherent state for the whole drawing ---
-        const uint32_t totalSeconds = static_cast<uint32_t>(_minutes) * 60;
+        const uint32_t totalSeconds = static_cast<uint32_t>(_minutes) * 60 + _seconds;
         const uint32_t remaining = _running ? remainingSeconds(now) : totalSeconds;
         const uint32_t elapsed = totalSeconds > 0 ? totalSeconds - remaining : 0;
         float ratio = (totalSeconds == 0) ? 0.0f : (float)elapsed / (float)totalSeconds;
@@ -206,22 +269,40 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
         // --- Display the text above ---
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
         display->setTextColor(fg);
-        const int16_t textX = x + BAR_WIDTH / 2 - 12;
-        const int16_t textY = y - 10;
-        display->setCursor(textX, textY);
-        display->print(formatTime(remaining).c_str());
 
-        // ">" marker in front of the duration in edit mode (Select pressed,
-        // countdown not started yet). Note: the 'selected' parameter is always
-        // true (DefaultFace), hence the _editing flag. The marker is drawn to
-        // the left of the text so as not to shift the digits, and disappears
-        // once the countdown starts.
         if (_editing && !_running) {
+            // Edit mode: show "GO" plus the duration with a ">" cursor in front
+            // of the active field (digit-by-digit, like MeteoAutoOption). The
+            // minute part is rendered on a fixed 3 digits ("MMM:SS") so every
+            // digit column has a stable position: hundreds=0, tens=1, ones=2,
+            // ':'=3, second tens=4, second ones=5. SELECT on GO starts the timer.
+            char durBuf[16];
+            snprintf(durBuf, sizeof(durBuf), "%03u:%02u",
+                     static_cast<unsigned>(remaining / 60),
+                     static_cast<unsigned>(remaining % 60));
+            std::string dur(durBuf);
+
+            std::string line;
+            if (_pos == FIELD_GO) {
+                line = ">GO " + dur;
+            } else {
+                // Fields 0..4 map to digit columns 0..2 (minutes) and 4..5 (seconds).
+                const size_t cursorPos = (_pos <= 2) ? static_cast<size_t>(_pos)
+                                                     : static_cast<size_t>(_pos + 1);
+                dur.insert(cursorPos, ">");
+                line = "GO " + dur;
+            }
+
             int16_t bx, by;
             uint16_t bw, bh;
-            display->getTextBounds(">", 0, 0, &bx, &by, &bw, &bh);
-            display->setCursor(textX - bw - EDIT_MARK_GAP, textY);
-            display->print(">");
+            display->getTextBounds(line.c_str(), 0, 0, &bx, &by, &bw, &bh);
+            display->setCursor(x + BAR_WIDTH / 2 - bw / 2, y - 10);
+            display->print(line.c_str());
+        } else {
+            const int16_t textX = x + BAR_WIDTH / 2 - 12;
+            const int16_t textY = y - 10;
+            display->setCursor(textX, textY);
+            display->print(formatTime(remaining).c_str());
         }
 
         if (_running) {
