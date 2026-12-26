@@ -185,7 +185,7 @@ void Yanchy::setup() {
     SettingsHelper::applyTimezone();
     _alarmHandler.reloadSystemAlarms();
 
-    configureCronJobs(_cronScheduler);
+    configureCronJobs(_cronScheduler, &_nvs);
 
     if (_displayFullInit) {
         _smallRTC.init();
