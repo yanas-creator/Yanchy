@@ -30,7 +30,7 @@ std::string UpdateMeteoOption::getDescription(const StackPage& stackPage) {
             char ts[24];
             MeteoCache::formatTimestamp(d.fetchedAt, ts, sizeof(ts));
             char buf[40];
-            snprintf(buf, sizeof(buf), "Update (%s)", ts);
+            snprintf(buf, sizeof(buf), "Upd %s", ts);
             return std::string(buf);
         }
     }
