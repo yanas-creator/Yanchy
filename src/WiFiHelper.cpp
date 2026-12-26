@@ -152,9 +152,11 @@ bool WiFiHelper::connect() {
     WiFi.setTxPower(WIFI_POWER_19_5dBm);
     WiFi.setSleep(true);
 
-    // Will try for about 10 seconds (20x 500ms)
+    // Will try for about 20 seconds (40x 500ms). Weak-RSSI environments need
+    // more time to associate: on a marginal link the connection often takes
+    // 15-16s, so 10s gave up before the AP was reached.
     const int tryDelay = 500;
-    int numberOfTries = 20;
+    int numberOfTries = 40;
 
     // Wait for the WiFi event. On failure, always force the radio off
     // (contract of disconnect(): mode WIFI_OFF) so the modem does not stay
