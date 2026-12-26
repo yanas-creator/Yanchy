@@ -10,8 +10,15 @@
 #include "log.h"
 
 // RTC memory: kept across Deep Sleep, unlike normal RAM.
-// One entry per job to guarantee at most one run per day.
-RTC_DATA_ATTR static int cronLastRunDay[CRON_MAX_JOBS] = {};
+// One entry per job to guarantee at most one run per day. The scheduled
+// time is part of the guard so that editing a job's hour/minute in the menu
+// re-arms it for the same day instead of leaving it skipped until tomorrow.
+struct CronLastRun {
+    int dayKey;
+    uint8_t hour;
+    uint8_t minute;
+};
+RTC_DATA_ATTR static CronLastRun cronLastRun[CRON_MAX_JOBS] = {};
 
 bool CronScheduler::addDailyJob(const char *name,
                                 uint8_t hour,
@@ -61,7 +68,11 @@ bool CronScheduler::runDue(const DateTime &now, uint8_t batteryPercent) {
             continue; // scheduled minute not reached yet today
         }
 
-        if (cronLastRunDay[job.slot] == dayKey) {
+        // Guard: skip only if this exact job (same day AND same scheduled
+        // time) already ran. A changed hour/minute re-arms it for today.
+        if (cronLastRun[job.slot].dayKey == dayKey &&
+            cronLastRun[job.slot].hour == job.hour &&
+            cronLastRun[job.slot].minute == job.minute) {
             ESP_LOGD("CronScheduler", "Job '%s' at %02u:%02u already ran today, skipping",
                      job.name, job.hour, job.minute);
             continue;
@@ -78,12 +89,14 @@ bool CronScheduler::runDue(const DateTime &now, uint8_t batteryPercent) {
         // reboot or if the wake-up is repeated at the same minute. Clear it
         // again on failure so a transient error (e.g. flaky WiFi) is retried
         // on the next wake instead of being skipped for the rest of the day.
-        cronLastRunDay[job.slot] = dayKey;
+        cronLastRun[job.slot].dayKey = dayKey;
+        cronLastRun[job.slot].hour = job.hour;
+        cronLastRun[job.slot].minute = job.minute;
 
         ESP_LOGI("CronScheduler", "Executing job '%s'", job.name);
         const bool ok = job.callback();
         if (!ok) {
-            cronLastRunDay[job.slot] = 0;
+            cronLastRun[job.slot].dayKey = 0;
         }
         ESP_LOGI("CronScheduler", "Job '%s': %s", job.name, ok ? "OK" : "FAIL");
         executed = true;
