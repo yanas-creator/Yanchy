@@ -57,10 +57,6 @@ std::string MeteoAutoOption::getDescription(const StackPage &stackPage) {
 // clamped to 0-23 / 0-59 so an out-of-range combination (e.g. 29h) falls back
 // to a valid time. `dir` is +1 (NEXT) or -1 (PREV).
 static void adjustField(MeteoAutoConfig &cfg, uint8_t field, int dir) {
-    // Per-digit range: hour tens 3, hour ones 10, minute tens 6, minute ones 10.
-    static const uint8_t kRanges[4] = {3, 10, 6, 10};
-    const uint8_t range = kRanges[field];
-
     // Split hour/minute into digits; fields 0/1 touch the hour, 2/3 the minute.
     uint8_t hourTens = cfg.hour / 10;
     uint8_t hourOnes = cfg.hour % 10;
@@ -70,6 +66,21 @@ static void adjustField(MeteoAutoConfig &cfg, uint8_t field, int dir) {
     uint8_t &digit = (field == 0) ? hourTens : (field == 1) ? hourOnes
                      : (field == 2) ? minTens
                                     : minOnes;
+
+    // Per-digit range. The hour-ones digit is capped to 0-3 when the hour tens
+    // is 2, so 20-23 are reachable but 24-29 are not (an hour of 29 is invalid).
+    // Every other digit cycles over its full range.
+    uint8_t range;
+    if (field == 1 && hourTens == 2) {
+        range = 4; // 0-3
+    } else if (field == 0) {
+        range = 3; // 0-2
+    } else if (field == 2) {
+        range = 6; // 0-5
+    } else {
+        range = 10; // 0-9
+    }
+
     if (dir > 0) {
         digit = static_cast<uint8_t>((digit + 1) % range);
     } else {
@@ -78,7 +89,8 @@ static void adjustField(MeteoAutoConfig &cfg, uint8_t field, int dir) {
 
     cfg.hour = static_cast<uint8_t>(hourTens * 10 + hourOnes);
     cfg.minute = static_cast<uint8_t>(minTens * 10 + minOnes);
-    // Clamp to a valid time (digit combos like 29h are out of range).
+    // Safety net: moving the hour tens to 2 while the ones is >3 would give an
+    // invalid hour (e.g. 29); fall back to the largest valid one (23).
     if (cfg.hour > 23) {
         cfg.hour = 23;
     }
