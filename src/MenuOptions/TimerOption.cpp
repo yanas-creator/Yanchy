@@ -102,6 +102,7 @@ uint32_t TimerOption::readEpoch() const {
 }
 
 void TimerOption::startTimer() {
+    if (_minutes == 0) _minutes = 1; // never start a 0-minute timer
     _startEpoch = readEpoch();
     _running = true;
 }
@@ -169,6 +170,10 @@ bool TimerOption::isRunning() {
     return _running;
 }
 
+bool TimerOption::isExpired(uint32_t now) {
+    return _running && remainingSeconds(now) == 0;
+}
+
 // === Drawing ===
 void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
     // Bar centering
@@ -178,10 +183,7 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
     if (selected) {
         // --- Single RTC read per frame ---
         uint32_t now = 0;
-        if (_running) {
-            now = readEpoch();
-            if (remainingSeconds(now) == 0) finish();
-        }
+        if (_running) now = readEpoch();
 
         // --- Coherent state for the whole drawing ---
         const uint32_t totalSeconds = static_cast<uint32_t>(_minutes) * 60;

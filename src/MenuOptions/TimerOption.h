@@ -40,14 +40,23 @@ public:
 
     static bool isRunning();
 
+    // True when the countdown reached zero. Checked on every timer wake so the
+    // alarm fires even when the Timer option is not the selected/drawn one
+    // (drawMenuEntry only runs for the selected option).
+    static bool isExpired(uint32_t now);
+
+    // Alarm-style notification. Public so the wake path can call it directly;
+    // it must not depend on the Timer option being selected. Static: it only
+    // touches statics and the yanchy global, no instance state.
+    static void finish();
+
     // true  : leaving the menu (Back) stops the timer (original behavior)
     // false : the timer continues in the background
     static constexpr bool STOP_ON_BACK = true;
 
 private:
     void startTimer();
-    void stopTimer();
-    void finish();
+    static void stopTimer();
 
     uint32_t readEpoch() const;                       // single RTC read
     static uint32_t remainingSeconds(uint32_t now);   // pure computation, no I/O
