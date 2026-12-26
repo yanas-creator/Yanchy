@@ -60,7 +60,9 @@ std::string MeteoAutoOption::getDescription(const StackPage &stackPage) {
 }
 
 // Coarse (fields 0/2) steps by 10, fine (fields 1/3) by 1. Hour modulo 24,
-// minute modulo 60 — same arithmetic as RemindMedicOption/AlarmSetOption.
+// minute modulo 60. Plain modular arithmetic both ways keeps the value inside
+// [0, modulo): the old `value + step > modulo` test let an hour reach 24
+// (14+10) and `value - step` underflowed uint8 on PREV.
 // `dir` is +1 (NEXT) or -1 (PREV).
 static void adjustField(MeteoAutoConfig &cfg, uint8_t field, int dir) {
     const uint8_t stepSize = (field == 0 || field == 2) ? 10 : 1;
@@ -68,19 +70,9 @@ static void adjustField(MeteoAutoConfig &cfg, uint8_t field, int dir) {
     const uint8_t modulo = isHour ? 24 : 60;
     uint8_t &value = isHour ? cfg.hour : cfg.minute;
     if (dir > 0) {
-        if (value + stepSize > modulo) {
-            value = 0;
-        } else if (isHour) {
-            value += stepSize;
-        } else {
-            value = static_cast<uint8_t>((value + stepSize) % modulo);
-        }
+        value = static_cast<uint8_t>((value + stepSize) % modulo);
     } else {
-        if (value == 0) {
-            value = static_cast<uint8_t>(modulo - 1);
-        } else {
-            value = static_cast<uint8_t>(value - stepSize);
-        }
+        value = static_cast<uint8_t>((value + modulo - stepSize) % modulo);
     }
 }
 
