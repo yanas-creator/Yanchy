@@ -315,10 +315,10 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #if YANCHY_FEATURE_SOLARCOMPASS
           solarCompassOption,
 #endif
+          diceOption,
 #if YANCHY_FEATURE_TRIP
           tripOption,
 #endif
-          diceOption,
 #if YANCHY_FEATURE_STEPSGRAPH
           stepsGraphOption,
 #endif
