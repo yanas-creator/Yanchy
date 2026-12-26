@@ -39,49 +39,61 @@ std::string AlarmSetOption::getDescription(const StackPage &stackPage) {
     }
 }
 
-void AlarmSetOption::onNextButtonPressed() {
-    uint8_t modulo = getModuloForCurrentStep();
-    uint8_t stepSize = getStepSizeForCurrentStep();
+// Digit-by-digit stepping for the four steps. The cursor already sits on one
+// digit (formatAlarm), so each step cycles that digit within its valid range:
+// hour tens 0-2, hour ones 0-9 (capped to 0-3 when the tens is 2, since 24-29h
+// are invalid), minute tens 0-5, minute ones 0-9. The value is rebuilt from the
+// digits; the clamp is only a safety net for moving the hour tens to 2 while the
+// ones is >3. `dir` is +1 (NEXT) or -1 (PREV).
+void AlarmSetOption::adjustStep(int dir) {
+    uint8_t hourTens = _alarm.hour / 10;
+    uint8_t hourOnes = _alarm.hour % 10;
+    uint8_t minTens = _alarm.minute / 10;
+    uint8_t minOnes = _alarm.minute % 10;
 
-    loadAlarm();
-
-    if (_currentStep == HOURS_FIRST || _currentStep == HOURS_SECOND) {
-        if (_alarm.hour + stepSize > modulo) {
-            _alarm.hour = 0;
-        } else {
-            _alarm.hour += stepSize;
-        }
-    } else {
-        if (_alarm.minute + stepSize > modulo) {
-            _alarm.minute = 0;
-        } else {
-            _alarm.minute = (_alarm.minute + stepSize) % modulo;
-        }
+    uint8_t *digit;
+    uint8_t range;
+    switch (_currentStep) {
+        case HOURS_FIRST:
+            digit = &hourTens;
+            range = 3; // 0-2
+            break;
+        case HOURS_SECOND:
+            digit = &hourOnes;
+            range = (hourTens == 2) ? 4 : 10; // 0-3 when tens is 2, else 0-9
+            break;
+        case MINUTES_FIRST:
+            digit = &minTens;
+            range = 6; // 0-5
+            break;
+        default: // MINUTES_SECOND
+            digit = &minOnes;
+            range = 10; // 0-9
+            break;
     }
 
+    *digit = static_cast<uint8_t>((dir > 0) ? (*digit + 1) % range
+                                            : (*digit + range - 1) % range);
+
+    _alarm.hour = static_cast<uint8_t>(hourTens * 10 + hourOnes);
+    _alarm.minute = static_cast<uint8_t>(minTens * 10 + minOnes);
+    if (_alarm.hour > 23) {
+        _alarm.hour = 23;
+    }
+    if (_alarm.minute > 59) {
+        _alarm.minute = 59;
+    }
+}
+
+void AlarmSetOption::onNextButtonPressed() {
+    loadAlarm();
+    adjustStep(+1);
     saveAlarm();
 }
 
 void AlarmSetOption::onPrevButtonPressed() {
-    uint8_t modulo = getModuloForCurrentStep();
-    uint8_t stepSize = getStepSizeForCurrentStep();
-
     loadAlarm();
-
-    if (_currentStep == HOURS_FIRST || _currentStep == HOURS_SECOND) {
-        if (_alarm.hour == 0) {
-            _alarm.hour = modulo-1;
-        } else {
-            _alarm.hour -= stepSize;
-        }
-    } else {
-        if (_alarm.minute == 0) {
-            _alarm.minute = modulo-1;
-        } else {
-            _alarm.minute -= stepSize;
-        }
-    }
-
+    adjustStep(-1);
     saveAlarm();
 }
 /*
@@ -137,32 +149,6 @@ std::string AlarmSetOption::formatAlarm() const {
     result.insert(insertPosition, ">");
 
     return result;
-}
-
-uint8_t AlarmSetOption::getModuloForCurrentStep() const {
-    switch (_currentStep) {
-        case HOURS_FIRST:
-        case HOURS_SECOND:
-            return 24;
-        case MINUTES_FIRST:
-        case MINUTES_SECOND:
-            return 60;
-        default:
-            return 0;
-    }
-}
-
-uint8_t AlarmSetOption::getStepSizeForCurrentStep() const {
-    switch (_currentStep) {
-        case HOURS_FIRST:
-        case MINUTES_FIRST:
-            return 10;
-        case HOURS_SECOND:
-        case MINUTES_SECOND:
-            return 1;
-        default:
-            return 0;
-    }
 }
 
 void AlarmSetOption::loadAlarm() {

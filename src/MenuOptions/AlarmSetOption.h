@@ -42,8 +42,7 @@ public:
 
 private:
     std::string formatAlarm() const;
-    uint8_t getModuloForCurrentStep() const;
-    uint8_t getStepSizeForCurrentStep() const;
+    void adjustStep(int dir);
     void loadAlarm();
     void saveAlarm();
 

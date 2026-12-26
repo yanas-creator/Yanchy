@@ -119,6 +119,52 @@ std::string RemindMedicOption::getDescriptionLine2(const StackPage &stackPage) {
     return result;
 }
 
+// Digit-by-digit stepping for the four time fields of a slot (0=hour tens,
+// 1=hour ones, 2=minute tens, 3=minute ones). Each field cycles its digit within
+// its valid range: hour tens 0-2, hour ones 0-9 (capped to 0-3 when the tens is
+// 2, since 24-29h are invalid), minute tens 0-5, minute ones 0-9. The value is
+// rebuilt from the digits; the clamp is only a safety net. `dir` is +1 (NEXT) or
+// -1 (PREV).
+static void adjustDigit(MedicSlotConfig &s, uint8_t field, int dir) {
+    uint8_t hourTens = s.hour / 10;
+    uint8_t hourOnes = s.hour % 10;
+    uint8_t minTens = s.minute / 10;
+    uint8_t minOnes = s.minute % 10;
+
+    uint8_t *digit;
+    uint8_t range;
+    switch (field) {
+        case 0:
+            digit = &hourTens;
+            range = 3; // 0-2
+            break;
+        case 1:
+            digit = &hourOnes;
+            range = (hourTens == 2) ? 4 : 10; // 0-3 when tens is 2, else 0-9
+            break;
+        case 2:
+            digit = &minTens;
+            range = 6; // 0-5
+            break;
+        default:
+            digit = &minOnes;
+            range = 10; // 0-9
+            break;
+    }
+
+    *digit = static_cast<uint8_t>((dir > 0) ? (*digit + 1) % range
+                                            : (*digit + range - 1) % range);
+
+    s.hour = static_cast<uint8_t>(hourTens * 10 + hourOnes);
+    s.minute = static_cast<uint8_t>(minTens * 10 + minOnes);
+    if (s.hour > 23) {
+        s.hour = 23;
+    }
+    if (s.minute > 59) {
+        s.minute = 59;
+    }
+}
+
 void RemindMedicOption::onNextButtonPressed() {
     MedicSlotConfig slots[MEDIC_SLOT_COUNT];
     loadMedicSlots(_nvs, slots);
@@ -136,19 +182,7 @@ void RemindMedicOption::onNextButtonPressed() {
             _pos = static_cast<uint8_t>(slot * FIELDS_PER_SLOT);
         }
     } else {
-        // Coarse (fields 0/2) steps by 10, fine (fields 1/3) by 1. Hour modulo 24,
-        // minute modulo 60 — same arithmetic as AlarmSetOption.
-        const uint8_t stepSize = (field == 0 || field == 2) ? 10 : 1;
-        const bool isHour = (field <= 1);
-        const uint8_t modulo = isHour ? 24 : 60;
-        uint8_t &value = isHour ? s.hour : s.minute;
-        if (value + stepSize > modulo) {
-            value = 0;
-        } else if (isHour) {
-            value += stepSize;
-        } else {
-            value = static_cast<uint8_t>((value + stepSize) % modulo);
-        }
+        adjustDigit(s, field, +1);
     }
     saveMedicSlots(_nvs, slots);
 }
@@ -168,15 +202,7 @@ void RemindMedicOption::onPrevButtonPressed() {
             _pos = static_cast<uint8_t>(slot * FIELDS_PER_SLOT);
         }
     } else {
-        const uint8_t stepSize = (field == 0 || field == 2) ? 10 : 1;
-        const bool isHour = (field <= 1);
-        const uint8_t modulo = isHour ? 24 : 60;
-        uint8_t &value = isHour ? s.hour : s.minute;
-        if (value == 0) {
-            value = static_cast<uint8_t>(modulo - 1);
-        } else {
-            value = static_cast<uint8_t>(value - stepSize);
-        }
+        adjustDigit(s, field, -1);
     }
     saveMedicSlots(_nvs, slots);
 }
