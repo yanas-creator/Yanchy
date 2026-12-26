@@ -14,12 +14,11 @@
 #endif
 
 void configureCronJobs(CronScheduler &scheduler, ArduinoNvs *nvs) {
-#if YANCHY_FEATURE_CRONJOBS && YANCHY_FEATURE_CRON_WEATHER && YANCHY_FEATURE_WEATHER
+#if YANCHY_FEATURE_CRONJOBS && YANCHY_FEATURE_WEATHER
     // The meteo job depends on UpdateMeteoOption: skip it when the weather
-    // feature is compiled out (YANCHY_FEATURE_WEATHER=0). YANCHY_FEATURE_CRON_WEATHER
-    // disables just this daily fetch while keeping the rest of the scheduler.
-    // On/off and the fetch time are user-configurable at runtime (MeteoAutoOption,
-    // NVS "meteoAuto"); a fresh NVS defaults to 07:00 enabled.
+    // feature is compiled out (YANCHY_FEATURE_WEATHER=0). On/off and the fetch
+    // time are user-configurable at runtime (MeteoAutoOption, NVS "meteoAuto");
+    // a fresh NVS defaults to 07:00 enabled.
     MeteoAutoConfig cfg;
     loadMeteoAuto(nvs, cfg);
     if (cfg.enabled) {

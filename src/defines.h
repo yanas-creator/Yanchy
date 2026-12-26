@@ -55,8 +55,8 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #define CRON_MAX_JOBS 8
 
 // Weather update schedule. On/off and hour/minute are user-configurable at
-// runtime (Weather menu > AutoFetch, NVS "meteoAuto", defaults 07:00 on);
-// YANCHY_FEATURE_CRON_WEATHER removes the job at compile time.
+// runtime (Weather menu > AutoFetch, NVS "meteoAuto", defaults 07:00 on).
+// YANCHY_FEATURE_CRONJOBS is the compile-time master switch for the job.
 #define CRON_METEO_MIN_BATTERY   10   // minimum % required to allow WiFi
 
 #endif //YANCHY_DEFINES_H

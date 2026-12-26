@@ -160,7 +160,7 @@ void AlarmHandler::setNextAlarm(const DateTime &screenTime) {
 }
 
 void AlarmHandler::loadMeteoAutoAlarm() {
-#if YANCHY_FEATURE_CRON_WEATHER && YANCHY_FEATURE_WEATHER
+#if YANCHY_FEATURE_CRONJOBS && YANCHY_FEATURE_WEATHER
     // Read NVS fresh on every deep sleep: the fetch time edited in the menu
     // (MeteoAutoOption) must arm the alarm immediately, not at the next boot.
     MeteoAutoConfig cfg;

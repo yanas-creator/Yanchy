@@ -16,6 +16,7 @@
 
 #include "Display.h"
 #include "esp_heap_caps.h" // heap_caps_malloc / MALLOC_CAP_INTERNAL (top-up SRAM)
+#include "log.h"           // YANCHY_LOG_VERBOSE gates the fast-differential debug dumps
 
 WatchyDisplay::WatchyDisplay(int16_t cs, int16_t dc, int16_t rst, int16_t busy) :
   GxEPD2_EPD(cs, dc, rst, busy, HIGH, 10000000, WIDTH, HEIGHT, panel, hasColor, hasPartialUpdate, hasFastPartialUpdate)
@@ -519,7 +520,9 @@ void WatchyDisplay::setFastDrive(uint8_t drive_tp)
   if (drive_tp > 20) drive_tp = 20;
   _fastDriveTp = drive_tp;
   _rebuildFastLut();
+#if YANCHY_LOG_VERBOSE
   Serial.printf("Fast drive set to %u frames\r\n", (unsigned)drive_tp);
+#endif
 }
 
 // Settle (VSS hold) frames. Rebuilds the LUT; takes effect next differential.
@@ -529,7 +532,9 @@ void WatchyDisplay::setFastSettle(uint8_t settle_tp)
   if (settle_tp > 4) settle_tp = 4;
   _fastSettleTp = settle_tp;
   _rebuildFastLut();
+#if YANCHY_LOG_VERBOSE
   Serial.printf("Fast settle set to %u frames\r\n", (unsigned)settle_tp);
+#endif
 }
 
 // Frame-rate code. Rebuilds the LUT; takes effect next differential.
@@ -539,7 +544,9 @@ void WatchyDisplay::setFastFr(uint8_t fr)
   if (!wv_fr_valid(fr)) return;
   _fastFr = fr;
   _rebuildFastLut();
+#if YANCHY_LOG_VERBOSE
   Serial.printf("Fast fr set to 0x%02X\r\n", (unsigned)fr);
+#endif
 }
 
 // Frames the armed LUT will run (timing-law decode). 0 = bad order.
@@ -561,7 +568,9 @@ void WatchyDisplay::setFastBlockOrder(bool swap)
   if (!fastWaveformArmed) return;
   _fastBlockSwap = swap;
   _rebuildFastLut();
+#if YANCHY_LOG_VERBOSE
   Serial.printf("Fast LUT blocks %s\r\n", swap ? "SWAPPED (diag)" : "normal");
+#endif
 }
 
 uint32_t WatchyDisplay::_fastUpdateActivate(uint8_t seq22, uint32_t timeout_ms)
@@ -636,8 +645,10 @@ bool WatchyDisplay::loadFastWaveform()
   // Log the exact voltage bytes written: the white-drive isolation test's next
   // lever is verifying the 0x04 POR value landed, so the monitor must show what
   // was actually sent (POR: VSH1 0x41 / VSH2 0xA8 / VSL 0x32; headroom 0x4B/0x3A).
+#if YANCHY_LOG_VERBOSE
   Serial.printf("Fast voltages written: 0x04 = %02X %02X %02X, 0x2C = %02X\r\n",
                 w.vsh1, w.vsh2, w.vsl, w.vcom);
+#endif
 
   // Custom RAM LUT. Written before any activate byte carrying b4
   // (0xFC/0x1C reload the OTP LUT and discard it).
@@ -694,9 +705,11 @@ bool WatchyDisplay::_topupAlloc()
   memset(_topupRing, 0, TOPUP_RING * PLANE_BYTES);
   _topupPos = 0;
   _topupAllocated = true;
+#if YANCHY_LOG_VERBOSE
   Serial.printf("Top-up ready: ring %u slots x %u B + 2 masks = %u B SRAM\r\n",
                 (unsigned)TOPUP_RING, (unsigned)PLANE_BYTES,
                 (unsigned)(TOPUP_RING * PLANE_BYTES + 2 * PLANE_BYTES));
+#endif
   return true;
 }
 
@@ -838,6 +851,7 @@ void WatchyDisplay::_fastDifferential()
   // the UART dumps (costly at 80 MHz); the FastWave test loop keeps them on.
   if (fastDiagEnabled)
   {
+#if YANCHY_LOG_VERBOSE
     const uint8_t *vs = _fastLut;
     Serial.printf("FastLut VS blk2(BW)=%02X blk3(WB)=%02X | TP=[%02X %02X %02X %02X %02X %02X %02X]\r\n",
                   vs[2 * 12 + 0], vs[3 * 12 + 0],
@@ -857,6 +871,7 @@ void WatchyDisplay::_fastDifferential()
     Serial.printf("FastDifferential shadow diff: %u / %u pixels differ (W->B %u, B->W %u)\r\n",
                   (unsigned)diffBits, (unsigned)(WIDTH * HEIGHT),
                   (unsigned)toBlack, (unsigned)toWhite);
+#endif
   }
 
   // Re-arm the RAM LUT before the activate: any 0x22 carrying a load-LUT bit
@@ -882,6 +897,8 @@ void WatchyDisplay::_fastDifferential()
   _fastDiffUsed = true; // writeImageAgain becomes a no-op this cycle
   // The glass now shows the new frame: it becomes the shadow for next time.
   memcpy(_prevFrame, _newFrame, sizeof(_prevFrame));
+#if YANCHY_LOG_VERBOSE
   Serial.printf("Fast differential%s: busy %u us\r\n", topup ? " (top-up)" : "",
                 (unsigned)busy_us);
+#endif
 }

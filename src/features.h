@@ -62,16 +62,11 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #define YANCHY_FEATURE_WEATHER 1
 #endif
 
-// Master switch for all scheduled jobs (see src/CronJobs.cpp).
+// Master switch for all scheduled jobs (see src/CronJobs.cpp). Covers the
+// daily meteo auto-fetch, whose on/off and time are user-configurable at
+// runtime (Weather menu > AutoFetch, NVS "meteoAuto").
 #ifndef YANCHY_FEATURE_CRONJOBS
 #define YANCHY_FEATURE_CRONJOBS 1
-#endif
-
-// Automatic daily meteo fetch cron job. Disable it to keep the weather option
-// (manual fetch from the menu) without the daily WiFi wake. Requires
-// YANCHY_FEATURE_WEATHER; needs YANCHY_FEATURE_CRONJOBS to run.
-#ifndef YANCHY_FEATURE_CRON_WEATHER
-#define YANCHY_FEATURE_CRON_WEATHER 1
 #endif
 
 // Bubble level (accelerometer).

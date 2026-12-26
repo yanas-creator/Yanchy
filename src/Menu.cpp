@@ -121,7 +121,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #if YANCHY_FEATURE_WEATHER
 #include "MenuOptions/MeteoOption.h"
 #include "MenuOptions/UpdateMeteoOption.h"
-#if YANCHY_FEATURE_CRON_WEATHER
+#if YANCHY_FEATURE_CRONJOBS
 #include "MenuOptions/MeteoAutoOption.h"
 #endif
 #endif
@@ -294,7 +294,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #if YANCHY_FEATURE_WEATHER
     MenuEntry* meteoOption = add([]{ return std::make_unique<MeteoOption>(); });
     MenuEntry* updateMeteoOption = add([]{ return std::make_unique<UpdateMeteoOption>(); });
-#if YANCHY_FEATURE_CRON_WEATHER
+#if YANCHY_FEATURE_CRONJOBS
     // Runtime on/off + fetch time for the daily auto-fetch job (NVS "meteoAuto").
     MenuEntry* meteoAutoOption = add([nvs]{ return std::make_unique<MeteoAutoOption>(nvs); });
 #endif
@@ -405,7 +405,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #if YANCHY_FEATURE_WEATHER
     _pages.push_back({ // page 6 - Meteo
         { meteoOption, updateMeteoOption,
-#if YANCHY_FEATURE_CRON_WEATHER
+#if YANCHY_FEATURE_CRONJOBS
           meteoAutoOption
 #endif
         }

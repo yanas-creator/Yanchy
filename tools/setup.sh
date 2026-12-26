@@ -42,7 +42,6 @@ FEATURES=(
     "VAULT|vault|Vault submenu (view / set text)"
     "WEATHER|weather|Weather submenu (OpenWeatherMap)"
     "CRONJOBS|cron|Cron jobs scheduler (all scheduled tasks)"
-    "CRON_WEATHER|cronweather|Automatic weather fetch (daily WiFi cron job)"
     "LEVEL|level|Bubble level (accelerometer)"
     "SOLARCOMPASS|solar,solarcompass|Solar compass"
     "TRIP|trip|Trip computer"
@@ -81,7 +80,9 @@ FEATURE_COUNT=${#FEATURE_NAMES[@]}
 
 # Feature dependencies "CHILD:PARENT": when PARENT is disabled, CHILD is
 # forced off too (a child cannot run without its parent).
-DEPENDENCIES=("CRON_WEATHER:CRONJOBS" "CRON_WEATHER:WEATHER")
+# No compile-time feature dependencies left: the meteo auto-fetch on/off is a
+# runtime setting (Weather menu > AutoFetch), not a feature flag.
+DEPENDENCIES=()
 
 OFF=()
 for ((_i = 0; _i < FEATURE_COUNT; _i++)); do OFF[_i]=0; done

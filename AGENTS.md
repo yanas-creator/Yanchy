@@ -78,12 +78,12 @@ Latin-1 vs ascii per font is chosen in the menu and persisted in `resources/ext_
 ./tools/setup.sh --reset             # re-enable everything
 ```
 Selectable features: tides, QR code, vault, weather, cron jobs,
-weather cron job (cronweather), bubble level, solar compass, trip, steps graph, notes, fastwave,
+bubble level, solar compass, trip, steps graph, notes, fastwave,
 and each game individually (tetris, pong, snake, breakout, flappy, 2048,
 sokoban, connect4, lightsout, minesweeper, awale, blackjack). Disabling
-`--no-weather` also removes the weather cron job (it depends on
-`UpdateMeteoOption`); `--no-cronweather` disables just the daily weather fetch,
-keeping the weather option and the rest of the scheduler. The script writes
+`--no-weather` also removes the meteo auto-fetch job (it depends on
+`UpdateMeteoOption`); the auto-fetch on/off and time are a runtime setting
+(Weather menu > AutoFetch). The script writes
 `.pio/features_override.h`
 (picked up by `src/features.h`) then runs `pio run`. Any extra argument is
 forwarded to `pio run` (e.g. `-t clean`).

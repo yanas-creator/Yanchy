@@ -143,7 +143,7 @@ The setup script lets you **select which features to compile** into your firmwar
 ```
 
 **Selectable features**: tides, QR code, vault, weather, cron jobs,
-weather cron job (cronweather), bubble level, solar compass, trip, steps graph,
+bubble level, solar compass, trip, steps graph,
 and each game individually (tetris, pong, snake, breakout, flappy, 2048,
 sokoban, connect4, lightsout, minesweeper, awale, blackjack).
 
@@ -151,9 +151,9 @@ The script writes `.pio/features_override.h` (picked up by `src/features.h`),
 then runs `pio run`. No source file needs to be edited. Disabling a feature
 also removes its code from the binary — disabling all games saves ~150 KB of flash.
 
-> **Note**: disabling `--no-weather` also removes the weather cron job (it depends
-> on `UpdateMeteoOption`). To keep the weather option but drop only the daily
-> WiFi fetch, use `--no-cronweather` (the rest of the scheduler stays). The Tides
+> **Note**: the daily meteo auto-fetch on/off and time are a runtime setting
+> (Weather menu > AutoFetch), not a compile flag. Disabling `--no-weather` also
+> removes the auto-fetch job (it depends on `UpdateMeteoOption`). The Tides
 > library is still compiled even when the tide option is disabled (PlatformIO
 > `lib_deps` limitation).
 
