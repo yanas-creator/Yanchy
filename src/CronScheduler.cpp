@@ -50,12 +50,20 @@ bool CronScheduler::runDue(const DateTime &now, uint8_t batteryPercent) {
                      + static_cast<int>(now.month) * 32
                      + static_cast<int>(now.day);
 
+    // Minute-of-day: lets a job fire at its scheduled minute OR be caught up
+    // on a later wake the same day (the RTC alarm only wakes us at the exact
+    // minute; if that wake is missed the job would otherwise be skipped).
+    const int nowMin = static_cast<int>(now.hour) * 60 + now.minute;
+
     for (const Job &job : _jobs) {
-        if (now.hour != job.hour || now.minute != job.minute)
-            continue;
+        const int jobMin = static_cast<int>(job.hour) * 60 + job.minute;
+        if (nowMin < jobMin) {
+            continue; // scheduled minute not reached yet today
+        }
 
         if (cronLastRunDay[job.slot] == dayKey) {
-            ESP_LOGD("CronScheduler", "Job '%s' already executed today", job.name);
+            ESP_LOGD("CronScheduler", "Job '%s' at %02u:%02u already ran today, skipping",
+                     job.name, job.hour, job.minute);
             continue;
         }
 
