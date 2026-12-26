@@ -24,6 +24,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <Arduino.h>
 #include <ArduinoNvs.h>
 #include <string>
+#include <time.h>
 #include "defines.h"
 #include "defines_private.h"
 
@@ -41,6 +42,12 @@ public:
     static float getLatitude();
     static float getLongitude();
     static std::string getTimezone();
+
+    // UTC calendar fields -> seconds since epoch, ignoring the system timezone
+    // (Howard Hinnant days_from_civil). Linearizes a wall-clock time so a
+    // local-vs-UTC difference yields the timezone offset (DST included).
+    static time_t utcMktime(const struct tm *tm_utc);
+
     static int getSleepStart();   // hour 0..23
     static int getSleepEnd();     // hour 0..24 (exclusive)
 

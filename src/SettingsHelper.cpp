@@ -179,3 +179,23 @@ void SettingsHelper::clearSettings() {
     s_nvs->setInt(NVS_KEY_FLAG,(int32_t) 0);
     ESP_LOGI(TAG, "Settings cleared (fallback to defines_private.h)");
 }
+
+time_t SettingsHelper::utcMktime(const struct tm *tm_utc) {
+    int year = tm_utc->tm_year + 1900;      // e.g. 126 for 2026
+    int month = tm_utc->tm_mon + 1;         // 0-based -> 1..12
+    int day = tm_utc->tm_mday;
+    int hour = tm_utc->tm_hour;
+    int min = tm_utc->tm_min;
+    int sec = tm_utc->tm_sec;
+
+    // Month adjustment per Howard Hinnant's spec (Jan/Feb belong to the prior year).
+    year -= (month <= 2);
+    int32_t era = (year >= 0 ? year : year - 399) / 400;
+    unsigned yoe = static_cast<unsigned>(year - era * 400);          // [0, 399]
+    unsigned m_adj = static_cast<unsigned>(month + (month > 2 ? -3 : 9)); // [0, 11]
+    unsigned doy = (153U * m_adj + 2U) / 5U + static_cast<unsigned>(day - 1); // [0, 365]
+    unsigned doe = yoe * 365U + yoe / 4U - yoe / 100U + doy;         // [0, 146096]
+    int64_t days = era * 146097LL + static_cast<int64_t>(doe) - 719468LL;
+
+    return days * 86400LL + hour * 3600LL + min * 60LL + sec;
+}

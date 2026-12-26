@@ -109,28 +109,6 @@ static int32_t getJulianDay(int year, int month, int day) {
     return era * 146097 + static_cast<int32_t>(doe) - 719468;
 }
 
-// UTC conversion (struct tm) → time_t WITHOUT relying on the system timezone
-// Howard Hinnant days_from_civil algorithm (FIXED)
-static time_t utc_mktime(const struct tm *tm_utc) {
-    int year = tm_utc->tm_year + 1900;      // e.g. 126 for 2026
-    int month = tm_utc->tm_mon + 1;         // 0-based → 1..12
-    int day = tm_utc->tm_mday;
-    int hour = tm_utc->tm_hour;
-    int min = tm_utc->tm_min;
-    int sec = tm_utc->tm_sec;
-
-    // Critical fix: month adjustment per Howard Hinnant's spec
-    year -= (month <= 2);
-    int32_t era = (year >= 0 ? year : year - 399) / 400;
-    unsigned yoe = static_cast<unsigned>(year - era * 400);  // [0, 399]
-    unsigned m_adj = static_cast<unsigned>(month + (month > 2 ? -3 : 9));  // [0, 11]
-    unsigned doy = (153U * m_adj + 2U) / 5U + static_cast<unsigned>(day - 1);  // [0, 365]
-    unsigned doe = yoe * 365U + yoe / 4U - yoe / 100U + doy;  // [0, 146096]
-    int64_t days = era * 146097LL + static_cast<int64_t>(doe) - 719468LL;
-
-    return days * 86400LL + hour * 3600LL + min * 60LL + sec;
-}
-
 Yanchy::Yanchy() : _display(WatchyDisplay(DISPLAY_CS, DISPLAY_DC, DISPLAY_RES, DISPLAY_BUSY)),
         _screenInfo(), _screen(&_display, _screenInfo, &_nvs), _ntp(&_smallRTC),
         _alarmHandler(&_smallRTC, &_accelerometer, &_accelerometerStatus, &_nvs),
@@ -563,6 +541,17 @@ void Yanchy::handleWakeUp(esp_sleep_wakeup_cause_t reason) {
             ESP_LOGE("Yanchy", "ESP_SLEEP_WAKEUP_TIMER");
             // Timer: TimerOption / TripOption (Tetris/Pong stay awake).
             updateData();
+            // Completion must not depend on the Timer option being selected
+            // (drawMenuEntry only runs for it): check on every timer wake, or
+            // browsing elsewhere leaves the 10 s wake loop running forever
+            // (full refresh every 10 s, battery drain, no alarm).
+            if (TimerOption::isRunning()) {
+                tmElements_t nowTm;
+                _smallRTC.read(nowTm);
+                if (TimerOption::isExpired(SmallRTC::doMakeTime(nowTm))) {
+                    TimerOption::finish();
+                }
+            }
             updateMenu();
             _screen.update(true);
             break;
@@ -1618,7 +1607,7 @@ DateTime Yanchy::getLocalTime(DateTime utcTime) {
     tm_utc.tm_sec  = utcTime.second;
     tm_utc.tm_isdst = 0;
 
-    time_t utcTimeT = utc_mktime(&tm_utc);
+    time_t utcTimeT = SettingsHelper::utcMktime(&tm_utc);
 
     struct tm localTM;
     localtime_r(&utcTimeT, &localTM);

@@ -34,7 +34,23 @@ std::string SunsetOption::getDescription(const StackPage& stackPage) {
     int year  = 2000 + localTime.year;
     int month = localTime.month;
     int day   = localTime.day;
-    Dusk2Dawn myloc(SettingsHelper::getLatitude(), SettingsHelper::getLongitude(), +1);
+
+    // Local UTC offset for the target date, honoring the configured TZ (set via
+    // SettingsHelper::applyTimezone -> setenv/tzset). Linearize the local and UTC
+    // wall-clocks of the same instant with utcMktime; the difference is the
+    // offset (DST included). tm_gmtoff/timegm are unavailable on this toolchain.
+    struct tm noonUtc = {};
+    noonUtc.tm_year = year - 1900;
+    noonUtc.tm_mon  = month - 1;
+    noonUtc.tm_mday = day;
+    noonUtc.tm_hour = 12;                 // noon UTC, clear of DST transitions
+    const time_t t = SettingsHelper::utcMktime(&noonUtc);
+    struct tm loc = {};
+    localtime_r(&t, &loc);
+    const float offHours = static_cast<float>(SettingsHelper::utcMktime(&loc) - t) / 3600.0f;
+
+    // offHours already includes DST, so isDST stays false.
+    Dusk2Dawn myloc(SettingsHelper::getLatitude(), SettingsHelper::getLongitude(), offHours);
     int sunrise = myloc.sunrise(year, month, day, false);
     int sunset  = myloc.sunset(year, month, day, false);
 
