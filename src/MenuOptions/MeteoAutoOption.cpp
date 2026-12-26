@@ -6,8 +6,8 @@ Copyright 2026, Yanas [sebastien.motala@gmail.com]
 #include "MeteoAutoConfig.h"
 #include <string>
 
-// Field cursor lives in RTC memory (see header). Cold-boot default: hour tens.
-uint8_t MeteoAutoOption::_pos = 0;
+// Field cursor lives in RTC memory (see header). Cold-boot default: ON/OFF.
+uint8_t MeteoAutoOption::_pos = FIELD_ONOFF;
 
 MeteoAutoOption::MeteoAutoOption(ArduinoNvs *nvs) : _nvs(nvs) {}
 
@@ -15,33 +15,8 @@ std::string MeteoAutoOption::getTitle() {
     return ">AutoFetch";
 }
 
-std::string MeteoAutoOption::getDescription(const StackPage &stackPage) {
-    MeteoAutoConfig cfg;
-    loadMeteoAuto(_nvs, cfg);
-
-    if (!stackPage.selected) {
-        // Summary: "ON HH:MM" when enabled, "OFF" otherwise.
-        if (!cfg.enabled) {
-            return "OFF";
-        }
-        std::string hour = std::to_string(cfg.hour);
-        if (hour.size() < 2) {
-            hour = "0" + hour;
-        }
-        std::string minute = std::to_string(cfg.minute);
-        if (minute.size() < 2) {
-            minute = "0" + minute;
-        }
-        return "ON " + hour + ":" + minute;
-    }
-
-    // Editing: a ">" cursor sits in front of the active field — before the
-    // ON/OFF state when the toggle is selected, before the matching digit when
-    // a time field is selected.
-    if (_pos == FIELD_ONOFF) {
-        return cfg.enabled ? ">ON" : ">OFF";
-    }
-
+// Format "HH:MM" from the config (zero-padded).
+static std::string formatTime(const MeteoAutoConfig &cfg) {
     std::string hour = std::to_string(cfg.hour);
     if (hour.size() < 2) {
         hour = "0" + hour;
@@ -50,12 +25,29 @@ std::string MeteoAutoOption::getDescription(const StackPage &stackPage) {
     if (minute.size() < 2) {
         minute = "0" + minute;
     }
-    std::string timeStr = hour + ":" + minute; // digits at positions 0,1,3,4
-    if (_pos <= 3) {
-        // Cursor position: 0=hour tens, 1=hour ones, 2=min tens, 3=min ones.
-        const size_t pos = (_pos == 0) ? 0 : (_pos == 1) ? 1 : (_pos == 2) ? 3 : 4;
-        timeStr.insert(pos, ">");
+    return hour + ":" + minute;
+}
+
+std::string MeteoAutoOption::getDescription(const StackPage &stackPage) {
+    MeteoAutoConfig cfg;
+    loadMeteoAuto(_nvs, cfg);
+
+    if (!stackPage.selected) {
+        // Menu summary: "ON HH:MM" when enabled, "OFF" otherwise.
+        return cfg.enabled ? "ON " + formatTime(cfg) : "OFF";
     }
+
+    // Editing. Cursor on the ON/OFF toggle: ">ON HH:MM" (time shown after the
+    // state) or ">OFF". NEXT/PREV toggle the state. SELECT moves the cursor to
+    // the time digits for digit-by-digit editing.
+    if (_pos == FIELD_ONOFF) {
+        return cfg.enabled ? ">ON " + formatTime(cfg) : ">OFF";
+    }
+
+    // Cursor on a digit: "ON H>H:MM" with the ">" in front of the active digit.
+    std::string timeStr = formatTime(cfg); // digits at positions 0,1,3,4
+    const size_t pos = (_pos == 0) ? 0 : (_pos == 1) ? 1 : (_pos == 2) ? 3 : 4;
+    timeStr.insert(pos, ">");
     return "ON " + timeStr;
 }
 
@@ -101,12 +93,6 @@ void MeteoAutoOption::onNextButtonPressed() {
 
     if (_pos == FIELD_ONOFF) { // ON/OFF toggle
         cfg.enabled = !cfg.enabled;
-        // Turning it ON exposes the time fields: jump the cursor to the first
-        // digit so NEXT/PREV can set the time right away. Turning it OFF keeps
-        // the cursor on the toggle (the time fields become unreadable).
-        if (cfg.enabled) {
-            _pos = 0;
-        }
     } else {
         adjustField(cfg, _pos, +1);
     }
@@ -119,9 +105,6 @@ void MeteoAutoOption::onPrevButtonPressed() {
 
     if (_pos == FIELD_ONOFF) { // ON/OFF toggle
         cfg.enabled = !cfg.enabled;
-        if (cfg.enabled) {
-            _pos = 0;
-        }
     } else {
         adjustField(cfg, _pos, -1);
     }
@@ -144,9 +127,9 @@ bool MeteoAutoOption::onSelectButtonPressed(const StackPage &stackPage) {
     loadMeteoAuto(_nvs, cfg);
 
     if (!stackPage.selected) {
-        // First SELECT enters edit mode at the first editable field. A disabled
-        // config starts on its ON/OFF toggle instead of the hour field.
-        _pos = cfg.enabled ? 0 : FIELD_ONOFF;
+        // First SELECT enters edit mode on the ON/OFF toggle (">ON HH:MM" /
+        // ">OFF"); NEXT/PREV toggle, a further SELECT reaches the time digits.
+        _pos = FIELD_ONOFF;
         return true;
     }
     // Cycle the cursor over the editable fields, skipping the time fields
