@@ -295,7 +295,8 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
 
             std::string line;
             if (_pos == FIELD_GO) {
-                line = ">" + dur + " GO";
+                // Cursor sits on the GO label so it is clearly the active field.
+                line = dur + " >GO";
             } else {
                 // Fields 0..4 map to digit columns 0..2 (minutes) and 4..5 (seconds).
                 const size_t cursorPos = (_pos <= 2) ? static_cast<size_t>(_pos)
