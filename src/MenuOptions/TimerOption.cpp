@@ -285,7 +285,8 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
             // of the active field (digit-by-digit, like MeteoAutoOption). The
             // minute part is rendered on a fixed 3 digits ("MMM:SS") so every
             // digit column has a stable position: hundreds=0, tens=1, ones=2,
-            // ':'=3, second tens=4, second ones=5. SELECT on GO starts the timer.
+            // ':'=3, second tens=4, second ones=5. NEXT/PREV on the GO field
+            // starts the timer; the duration is drawn first, GO label trailing.
             char durBuf[16];
             snprintf(durBuf, sizeof(durBuf), "%03u:%02u",
                      static_cast<unsigned>(remaining / 60),
@@ -300,7 +301,7 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
                 const size_t cursorPos = (_pos <= 2) ? static_cast<size_t>(_pos)
                                                      : static_cast<size_t>(_pos + 1);
                 dur.insert(cursorPos, ">");
-                line = "GO " + dur;
+                line = dur + " GO";
             }
 
             int16_t bx, by;
