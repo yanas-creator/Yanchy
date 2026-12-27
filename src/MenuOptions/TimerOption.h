@@ -55,12 +55,12 @@ public:
     static constexpr bool STOP_ON_BACK = true;
 
     // Field layout for the digit-by-digit cursor (same pattern as
-    // MeteoAutoOption). 0..4 are the five duration digits (minute hundreds,
-    // minute tens, minute ones, second tens, second ones), 5 is the GO field
-    // that starts the countdown. The cursor lives in RTC memory so it survives
+    // MeteoAutoOption). 0..3 are the four duration digits (minute tens,
+    // minute ones, second tens, second ones), 4 is the START field that
+    // starts the countdown. The cursor lives in RTC memory so it survives
     // deep sleep between button presses.
-    static constexpr uint8_t FIELD_GO = 5;
-    static constexpr uint8_t FIELD_COUNT = 6;
+    static constexpr uint8_t FIELD_GO = 4;
+    static constexpr uint8_t FIELD_COUNT = 5;
 
 private:
     void startTimer();
@@ -70,7 +70,7 @@ private:
     static uint32_t remainingSeconds(uint32_t now);   // pure computation, no I/O
     static std::string formatTime(uint32_t remaining);
 
-    // Next editable field position after `pos`, wrapping around 0..5.
+    // Next editable field position after `pos`, wrapping around 0..4.
     static uint8_t nextEditablePos(uint8_t pos);
 
     SmallRTC *_rtc;
@@ -80,7 +80,7 @@ private:
     RTC_DATA_ATTR static uint16_t _minutes;
     RTC_DATA_ATTR static uint8_t _seconds;
     RTC_DATA_ATTR static bool _editing;        // true after the first Select press
-    RTC_DATA_ATTR static uint8_t _pos;         // field cursor (0..5)
+    RTC_DATA_ATTR static uint8_t _pos;         // field cursor (0..4)
 };
 
 #endif // YANCHY_TIMEROPTION_H

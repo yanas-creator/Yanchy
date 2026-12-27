@@ -7,7 +7,9 @@
 #include "AlarmHandler.h"
 #include "defines.h"
 #include "esp_attr.h"
+#include "Dmesg.h"
 #include "log.h"
+#include <cstdio>
 
 // RTC memory: kept across Deep Sleep, unlike normal RAM.
 // One entry per job to guarantee at most one run per day. The scheduled
@@ -110,6 +112,10 @@ bool CronScheduler::runDue(const DateTime &now, uint8_t batteryPercent) {
         ESP_LOGI("CronScheduler", "Executing job '%s'", job.name);
         const bool ok = job.callback();
         ESP_LOGI("CronScheduler", "Job '%s': %s", job.name, ok ? "OK" : "FAIL");
+        // Trace the job (auto-fetch = the "meteo" job) in the RTC ring buffer.
+        char dmesgMsg[24];
+        snprintf(dmesgMsg, sizeof(dmesgMsg), "cron:%s %s", job.name, ok ? "OK" : "FAIL");
+        Dmesg::push(dmesgMsg);
         executed = true;
     }
 

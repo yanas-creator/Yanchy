@@ -37,7 +37,7 @@ namespace {
     constexpr int BAR_OFFSET_Y = 55;
 
     // Timer
-    constexpr uint16_t MAX_MINUTES   = 255;
+    constexpr uint16_t MAX_MINUTES   = 99;
     constexpr uint32_t ROUND_SECONDS = 10;   // the measurement advances in 10 s steps
 }
 
@@ -47,7 +47,7 @@ uint32_t TimerOption::_startEpoch = 0;
 uint16_t TimerOption::_minutes = 0;
 uint8_t TimerOption::_seconds = 0;
 bool TimerOption::_editing = false;
-uint8_t TimerOption::_pos = FIELD_GO; // cold-boot default: the GO field
+uint8_t TimerOption::_pos = FIELD_GO; // cold-boot default: the START field
 
 // === Constructor ===
 TimerOption::TimerOption(SmallRTC *rtc) : _rtc(rtc) {}
@@ -61,37 +61,30 @@ std::string TimerOption::getDescription(const StackPage &stackPage) {
     return "";
 }
 
-// Digit-by-digit editing (same pattern as MeteoAutoOption). Fields 0..4 are the
-// duration digits — minute hundreds, minute tens, minute ones, second tens,
-// second ones — and field 5 is GO. NEXT/PREV cycle the active digit within its
-// range; the minute value is clamped to 0..255 and the seconds to 0..59 so an
-// out-of-range combination falls back to a valid duration. `dir` is +1 (NEXT)
-// or -1 (PREV).
+// Digit-by-digit editing (same pattern as MeteoAutoOption). Fields 0..3 are the
+// duration digits — minute tens, minute ones, second tens, second ones — and
+// field 4 is START. NEXT/PREV cycle the active digit within its range; the
+// minute value is clamped to 0..99 and the seconds to 0..59 so an out-of-range
+// combination falls back to a valid duration. `dir` is +1 (NEXT) or -1 (PREV).
 static void adjustField(uint16_t &minutes, uint8_t &seconds, uint8_t field, int dir) {
-    uint8_t mHund = static_cast<uint8_t>(minutes / 100);
     uint8_t mTens = static_cast<uint8_t>((minutes / 10) % 10);
     uint8_t mOnes = static_cast<uint8_t>(minutes % 10);
     uint8_t sTens = static_cast<uint8_t>(seconds / 10);
     uint8_t sOnes = static_cast<uint8_t>(seconds % 10);
 
-    uint8_t &digit = (field == 0) ? mHund : (field == 1) ? mTens : (field == 2) ? mOnes
-                     : (field == 3) ? sTens
+    uint8_t &digit = (field == 0) ? mTens : (field == 1) ? mOnes
+                     : (field == 2) ? sTens
                                     : sOnes;
 
-    // Per-digit range. Minute hundreds 0-2; minute tens capped to 0-5 when the
-    // hundreds is 2 (so 255 is the max, not 299); minute ones capped to 0-5
-    // when the value is already 25x; second tens 0-5; second ones 0-9.
+    // Per-digit range. Minute digits 0-9 (99-minute cap); second tens 0-5;
+    // second ones 0-9.
     uint8_t range;
-    if (field == 0) {
-        range = 3; // 0-2
-    } else if (field == 1) {
-        range = (mHund == 2) ? 6 : 10; // 0-5 / 0-9
+    if (field <= 1) {
+        range = 10; // minute digits 0-9
     } else if (field == 2) {
-        range = (mHund == 2 && mTens == 5) ? 6 : 10; // 0-5 / 0-9
-    } else if (field == 3) {
-        range = 6; // 0-5
+        range = 6; // second tens 0-5
     } else {
-        range = 10; // 0-9
+        range = 10; // second ones 0-9
     }
 
     if (dir > 0) {
@@ -100,7 +93,7 @@ static void adjustField(uint16_t &minutes, uint8_t &seconds, uint8_t field, int 
         digit = static_cast<uint8_t>((digit + range - 1) % range);
     }
 
-    minutes = static_cast<uint16_t>(mHund * 100 + mTens * 10 + mOnes);
+    minutes = static_cast<uint16_t>(mTens * 10 + mOnes);
     seconds = static_cast<uint8_t>(sTens * 10 + sOnes);
     // Safety net: keep the duration valid even after a digit jump.
     if (minutes > MAX_MINUTES) minutes = MAX_MINUTES;
@@ -154,8 +147,8 @@ bool TimerOption::onSelectButtonPressed(const StackPage &stackPage) {
         return true;
     }
 
-    // SELECT only cycles the cursor to the next field (…digit4 -> GO -> digit0).
-    // Launching is done with NEXT/PREV while the cursor sits on GO.
+    // SELECT only cycles the cursor to the next field (…digit3 -> START -> digit0).
+    // Launching is done with NEXT/PREV while the cursor sits on START.
     _pos = nextEditablePos(_pos);
     return true;
 }
@@ -187,7 +180,7 @@ void TimerOption::finish() {
     stopTimer();
     _minutes = 0;
     _seconds = 0;
-    _pos = FIELD_GO; // back to the GO field with a reset duration
+    _pos = FIELD_GO; // back to the START field with a reset duration
 
     // Alarm-style notification: Timer_done window (drawn by Screen::update)
     // plus continuous vibration for 5 s, then wait for a button press.
@@ -281,28 +274,28 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
         display->setTextColor(fg);
 
         if (_editing && !_running) {
-            // Edit mode: show "GO" plus the duration with a ">" cursor in front
-            // of the active field (digit-by-digit, like MeteoAutoOption). The
-            // minute part is rendered on a fixed 3 digits ("MMM:SS") so every
-            // digit column has a stable position: hundreds=0, tens=1, ones=2,
-            // ':'=3, second tens=4, second ones=5. NEXT/PREV on the GO field
-            // starts the timer; the duration is drawn first, GO label trailing.
+            // Edit mode: show "START" plus the duration with a ">" cursor in
+            // front of the active field (digit-by-digit, like MeteoAutoOption).
+            // The minute part is rendered on 2 digits ("MM:SS") so every digit
+            // column has a stable position: tens=0, ones=1, ':'=2, second
+            // tens=3, second ones=4. NEXT/PREV on the START field starts the
+            // timer; the duration is drawn first, START label trailing.
             char durBuf[16];
-            snprintf(durBuf, sizeof(durBuf), "%03u:%02u",
+            snprintf(durBuf, sizeof(durBuf), "%02u:%02u",
                      static_cast<unsigned>(remaining / 60),
                      static_cast<unsigned>(remaining % 60));
             std::string dur(durBuf);
 
             std::string line;
             if (_pos == FIELD_GO) {
-                // Cursor sits on the GO label so it is clearly the active field.
-                line = dur + " >GO";
+                // Cursor sits on the START label so it is clearly the active field.
+                line = dur + " >START";
             } else {
-                // Fields 0..4 map to digit columns 0..2 (minutes) and 4..5 (seconds).
-                const size_t cursorPos = (_pos <= 2) ? static_cast<size_t>(_pos)
+                // Fields 0..3 map to digit columns 0..1 (minutes) and 3..4 (seconds).
+                const size_t cursorPos = (_pos <= 1) ? static_cast<size_t>(_pos)
                                                      : static_cast<size_t>(_pos + 1);
                 dur.insert(cursorPos, ">");
-                line = dur + " GO";
+                line = dur + " START";
             }
 
             int16_t bx, by;

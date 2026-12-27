@@ -25,6 +25,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "MenuOptions/MeteoCache.h"
 #endif
 #include "CronJobs.h"
+#include "Dmesg.h"
 #include "log.h"
 #include "resources.h" // fonts for the FastWave tuning app text
 #include <ArduinoNvs.h>
@@ -85,13 +86,21 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 BMA423 Yanchy::_accelerometer;
 bool Yanchy::_accelerometerStatus = false;
 bool Yanchy::_displayFullInit = true;
-int Yanchy::_lastResetDay = -1;
+// Day guard lives in .rtc_noinit (attribute on the header declaration only, as
+// for the other RTC members): no initializer is re-applied at boot, so the
+// stored day survives deep-sleep wakes. _lastResetDayInit is the magic sentinel.
+int Yanchy::_lastResetDay;
+uint32_t Yanchy::_lastResetDayInit;
 bool Yanchy::_ismenuVisibleRTC = false;
 StepHistory Yanchy::_stepHistory;
 bool Yanchy::_stepHistoryLoaded = false;
 
 SmallRTC Yanchy::_smallRTC;
 static const char* TAG = "Yanchy";
+// Magic written into _lastResetDayInit once the day guard has been seeded, so a
+// deep-sleep wake recognises the stored day and a cold boot / power loss (garbage
+// sentinel) re-seeds it. Mirrors CronScheduler's CRON_GUARD_MAGIC.
+static constexpr uint32_t LAST_RESET_DAY_MAGIC = 0x59434822u; // "YCH!"+1
 
 // Conversion to Julian day (number of days since a fixed epoch)
 static int32_t getJulianDay(int year, int month, int day) {
@@ -161,6 +170,14 @@ void Yanchy::setup() {
     // ⚠️ CRITICAL: configure the timezone BEFORE any time() call
     // (after NVS so a portal-stored value is taken into account)
     SettingsHelper::applyTimezone();
+
+    // dmesg-like ring buffer: wire the RTC source then dump the entries kept
+    // from previous wakes (survives deep sleep). Dumped after applyTimezone()
+    // so the stored UTC epochs render as local time. Lets auto-fetch and the
+    // daily step reset be verified from the monitor.
+    Dmesg::init(&_smallRTC);
+    Dmesg::dump();
+
     _alarmHandler.reloadSystemAlarms();
 
     configureCronJobs(_cronScheduler, &_nvs);
@@ -1417,25 +1434,49 @@ void Yanchy::updateData() {
 
     _screenInfo.time = getLocalTime(time);
 
-    // Cold boot (chip reset): _lastResetDay reloads as -1 from the RTC data
-    // image. Seed it with today's day so the first end-of-sleep wake does not
-    // mistake -1 for a new day and wipe the BMA423 counter that survived the
-    // reset. On deep-sleep wakes the stored day survives and is left alone.
-    if (_lastResetDay == -1) {
-        _lastResetDay = _screenInfo.time.day;
+    // Effective day boundary at sleep end, same roll as updateStepHistory():
+    // before sleep end the BMA423 still holds the previous day's steps, so the
+    // boundary is "yesterday" until sleep end. Julian days are consecutive, so
+    // the comparison is unambiguous across month/year rollovers (the old
+    // day-of-month compare could miss a day change or fire spuriously).
+    int32_t todayJulian = getJulianDay(
+        _screenInfo.time.year + 2000,
+        _screenInfo.time.month,
+        _screenInfo.time.day);
+    if (SettingsHelper::isBeforeSleepEnd(_screenInfo.time.hour)) {
+        todayJulian--;
+    }
+
+    // Cold boot / power loss: the RTC_NOINIT sentinel holds garbage, so seed the
+    // day guard with today's boundary. This stops the first end-of-sleep wake
+    // from mistaking the uninitialised value for a new day and wiping the BMA423
+    // counter that survived the reset. On deep-sleep wakes the sentinel is set
+    // and the stored day is kept (RTC_NOINIT is not re-initialized).
+    if (_lastResetDayInit != LAST_RESET_DAY_MAGIC) {
+        _lastResetDayInit = LAST_RESET_DAY_MAGIC;
+        _lastResetDay = todayJulian;
     }
 
     // Daily step reset at end-of-sleep, independent of wake reason: the RTC
     // alarm can miss the exact end-of-sleep minute, and button wakes never hit
-    // it. Reset on the first wake after both midnight (day changed) and the
-    // configured sleep end, so steps before sleep end are never wiped.
+    // it. Reset on the first wake where the sleep-end day boundary rolled and
+    // we are past sleep end, so steps before sleep end are never wiped.
     // sleepEnd=24 puts the boundary at midnight: the day change alone resets
     // (hour >= 24 could never fire).
-    if (_accelerometerStatus && _lastResetDay != _screenInfo.time.day &&
-        !SettingsHelper::isBeforeSleepEnd(_screenInfo.time.hour)) {
+    // Diagnostic: log the reset decision on every wake so a non-firing reset can
+    // be traced from the monitor (remove once the reset is confirmed working).
+    const bool resetReady = _accelerometerStatus;
+    const bool dayRolled = (_lastResetDay != todayJulian);
+    const bool pastSleepEnd = !SettingsHelper::isBeforeSleepEnd(_screenInfo.time.hour);
+    ESP_LOGI(TAG, "StepReset chk: accel=%d lastDay=%d todayJulian=%d sleepEnd=%d hour=%d -> %s",
+             (int)resetReady, _lastResetDay, (int)todayJulian,
+             SettingsHelper::getSleepEnd(), _screenInfo.time.hour,
+             (resetReady && dayRolled && pastSleepEnd) ? "RESET" : "skip");
+    if (resetReady && dayRolled && pastSleepEnd) {
         _accelerometer.resetStepCounter();
-        _lastResetDay = _screenInfo.time.day;
-        ESP_LOGI(TAG, "Step counter reset (day %d, after sleep end)", _screenInfo.time.day);
+        _lastResetDay = todayJulian;
+        ESP_LOGI(TAG, "Step counter reset (julian day %d, after sleep end)", (int)todayJulian);
+        Dmesg::push("step-reset");
     }
 
     ESP_LOGD("UpdateData","localtime: %s %02d/%02d/%04d %02d:%02d:%02d"

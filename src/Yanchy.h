@@ -129,7 +129,13 @@ private:
     RTC_DATA_ATTR static BMA423 _accelerometer;
     RTC_DATA_ATTR static bool _accelerometerStatus;
     RTC_DATA_ATTR static bool _displayFullInit;
-    RTC_DATA_ATTR static int _lastResetDay;
+    // RTC_NOINIT_ATTR (not RTC_DATA_ATTR): the .rtc.data initializers are
+    // re-applied by the startup code at every boot, which would reload
+    // _lastResetDay to its initializer on every deep-sleep wake and defeat the
+    // day-change detection. .rtc_noinit is never re-initialized, so the stored
+    // day survives; a magic sentinel seeds it on the first boot / power loss.
+    RTC_NOINIT_ATTR static int _lastResetDay;
+    RTC_NOINIT_ATTR static uint32_t _lastResetDayInit;
     RTC_DATA_ATTR static bool _ismenuVisibleRTC;
     RTC_DATA_ATTR static StepHistory _stepHistory;
     // True once the NVS copy of _stepHistory has been loaded this chip-reset
