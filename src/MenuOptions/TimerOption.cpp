@@ -108,15 +108,35 @@ static void adjustField(uint16_t &minutes, uint8_t &seconds, uint8_t field, int 
 }
 
 void TimerOption::onNextButtonPressed() {
+    if (_pos == FIELD_GO) {
+        // GO field: NEXT launches the countdown, or stops a running one.
+        if (_running) {
+            ESP_LOGI("Timer", "Stop timer");
+            stopTimer();
+        } else {
+            ESP_LOGI("Timer", "Start timer: %u min %u s", _minutes, _seconds);
+            startTimer();
+        }
+        return;
+    }
     if (_running) return;
-    if (_pos == FIELD_GO) return; // GO has nothing to change
     adjustField(_minutes, _seconds, _pos, +1);
     ESP_LOGI("Timer", "Duration: %u:%02u", _minutes, _seconds);
 }
 
 void TimerOption::onPrevButtonPressed() {
+    if (_pos == FIELD_GO) {
+        // GO field: PREV launches the countdown, or stops a running one.
+        if (_running) {
+            ESP_LOGI("Timer", "Stop timer");
+            stopTimer();
+        } else {
+            ESP_LOGI("Timer", "Start timer: %u min %u s", _minutes, _seconds);
+            startTimer();
+        }
+        return;
+    }
     if (_running) return;
-    if (_pos == FIELD_GO) return; // GO has nothing to change
     adjustField(_minutes, _seconds, _pos, -1);
     ESP_LOGI("Timer", "Duration: %u:%02u", _minutes, _seconds);
 }
@@ -134,19 +154,8 @@ bool TimerOption::onSelectButtonPressed(const StackPage &stackPage) {
         return true;
     }
 
-    if (_pos == FIELD_GO) {
-        // SELECT on the GO field starts the countdown (or stops a running one).
-        if (!_running) {
-            ESP_LOGI("Timer", "Start timer: %u min %u s", _minutes, _seconds);
-            startTimer();
-        } else {
-            ESP_LOGI("Timer", "Stop timer");
-            stopTimer();
-        }
-        return false;
-    }
-
-    // SELECT on a digit cycles the cursor to the next field (…digit4 -> GO).
+    // SELECT only cycles the cursor to the next field (…digit4 -> GO -> digit0).
+    // Launching is done with NEXT/PREV while the cursor sits on GO.
     _pos = nextEditablePos(_pos);
     return true;
 }
@@ -178,6 +187,7 @@ void TimerOption::finish() {
     stopTimer();
     _minutes = 0;
     _seconds = 0;
+    _pos = FIELD_GO; // back to the GO field with a reset duration
 
     // Alarm-style notification: Timer_done window (drawn by Screen::update)
     // plus continuous vibration for 5 s, then wait for a button press.
