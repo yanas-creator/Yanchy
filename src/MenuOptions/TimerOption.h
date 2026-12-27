@@ -50,9 +50,9 @@ public:
     // touches statics and the yanchy global, no instance state.
     static void finish();
 
-    // true  : leaving the menu (Back) stops the timer (original behavior)
-    // false : the timer continues in the background
-    static constexpr bool STOP_ON_BACK = true;
+    // true  : leaving the menu (Back) stops the timer
+    // false : the timer continues in the background (current behavior)
+    static constexpr bool STOP_ON_BACK = false;
 
     // Field layout for the digit-by-digit cursor (same pattern as
     // MeteoAutoOption). 0..3 are the four duration digits (minute tens,
