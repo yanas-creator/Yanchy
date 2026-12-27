@@ -276,7 +276,7 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
 
         if (_running) {
             // Running: show the remaining time and a "STOP" label so it is clear
-            // that NEXT stops the timer. The icon below is the stop hourglass.
+            // that NEXT stops the timer.
             std::string line = formatTime(remaining) + " STOP";
             int16_t bx, by;
             uint16_t bw, bh;
@@ -319,12 +319,12 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
             display->print(formatTime(remaining).c_str());
         }
 
-        // Icon follows the label: stop hourglass while running, start hourglass
-        // while stopped, so icon and label always tell the same story.
+        // Hourglass reflects the timer state: start while running, stop while
+        // stopped (matches the original behaviour).
         if (_running) {
-            display->drawBitmap(x-35, y-50, resources::TIMER_STOP_IMAGE, 32, 32, fg);
-        } else {
             display->drawBitmap(x-35, y-50, resources::TIMER_START_IMAGE, 32, 32, fg);
+        } else {
+            display->drawBitmap(x-35, y-50, resources::TIMER_STOP_IMAGE, 32, 32, fg);
         }
     } else {
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
