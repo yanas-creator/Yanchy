@@ -101,18 +101,19 @@ static void adjustField(uint16_t &minutes, uint8_t &seconds, uint8_t field, int 
 }
 
 void TimerOption::onNextButtonPressed() {
-    if (_pos == FIELD_GO) {
-        // GO field: NEXT launches the countdown, or stops a running one.
-        if (_running) {
-            ESP_LOGI("Timer", "Stop timer");
-            stopTimer();
-        } else {
-            ESP_LOGI("Timer", "Start timer: %u min %u s", _minutes, _seconds);
-            startTimer();
-        }
+    if (_running) {
+        // Running: NEXT stops the countdown (the label reads STOP), whatever
+        // field the cursor is on.
+        ESP_LOGI("Timer", "Stop timer");
+        stopTimer();
         return;
     }
-    if (_running) return;
+    if (_pos == FIELD_GO) {
+        // GO field: NEXT launches the countdown.
+        ESP_LOGI("Timer", "Start timer: %u min %u s", _minutes, _seconds);
+        startTimer();
+        return;
+    }
     adjustField(_minutes, _seconds, _pos, +1);
     ESP_LOGI("Timer", "Duration: %u:%02u", _minutes, _seconds);
 }
@@ -273,12 +274,20 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
         display->setTextColor(fg);
 
-        if (_editing && !_running) {
-            // Edit mode: show "START" plus the duration with a ">" cursor in
-            // front of the active field (digit-by-digit, like MeteoAutoOption).
-            // The minute part is rendered on 2 digits ("MM:SS") so every digit
-            // column has a stable position: tens=0, ones=1, ':'=2, second
-            // tens=3, second ones=4. NEXT/PREV on the START field starts the
+        if (_running) {
+            // Running: show the remaining time and a "STOP" label so it is clear
+            // that NEXT stops the timer. The icon below is the stop hourglass.
+            std::string line = formatTime(remaining) + " STOP";
+            int16_t bx, by;
+            uint16_t bw, bh;
+            display->getTextBounds(line.c_str(), 0, 0, &bx, &by, &bw, &bh);
+            display->setCursor(x + BAR_WIDTH / 2 - bw / 2, y - 10);
+            display->print(line.c_str());
+        } else if (_editing) {
+            // Stopped and editing: show "START" plus the duration with a ">"
+            // cursor in front of the active field (digit-by-digit, like
+            // MeteoAutoOption). Columns are stable: tens=0, ones=1, ':'=2,
+            // second tens=3, second ones=4. NEXT on the START field starts the
             // timer; the duration is drawn first, START label trailing.
             char durBuf[16];
             snprintf(durBuf, sizeof(durBuf), "%02u:%02u",
@@ -310,10 +319,12 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
             display->print(formatTime(remaining).c_str());
         }
 
+        // Icon follows the label: stop hourglass while running, start hourglass
+        // while stopped, so icon and label always tell the same story.
         if (_running) {
-            display->drawBitmap(x-35, y-50, resources::TIMER_START_IMAGE, 32, 32, fg);
-        } else {
             display->drawBitmap(x-35, y-50, resources::TIMER_STOP_IMAGE, 32, 32, fg);
+        } else {
+            display->drawBitmap(x-35, y-50, resources::TIMER_START_IMAGE, 32, 32, fg);
         }
     } else {
         display->setFont(&resources::ROBOTO_CONDENSED_REGULAR_10);
