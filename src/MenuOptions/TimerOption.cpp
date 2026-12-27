@@ -319,8 +319,8 @@ void TimerOption::drawMenuEntry(Adafruit_GFX* display, int16_t x, int16_t y, boo
             display->print(formatTime(remaining).c_str());
         }
 
-        // Hourglass reflects the timer state: start while running, stop while
-        // stopped (matches the original behaviour).
+        // Chronometer icon reflects the timer state: start while running,
+        // stop while stopped (matches the original behaviour).
         if (_running) {
             display->drawBitmap(x-35, y-50, resources::TIMER_START_IMAGE, 32, 32, fg);
         } else {
