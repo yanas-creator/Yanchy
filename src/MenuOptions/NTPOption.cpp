@@ -18,6 +18,7 @@
 #include "NTPOption.h"
 #include "Yanchy.h"
 #include "WiFiHelper.h"
+#include "Dmesg.h"
 
 NTPOption::NTPOption(NTP *ntp) : _ntp(ntp), _synced(false), _error(false), _syncing(false) {}
 
@@ -71,6 +72,9 @@ bool NTPOption::onSelectButtonPressed(const StackPage& stackPage) {
     yanchy.getScreen().update(true);
 
     bool success = _ntp->sync();
+
+    // Record the manual NTP sync in the boot ring buffer (OK/FAIL).
+    Dmesg::push(success ? "ntp-sync OK" : "ntp-sync FAIL");
 
     _syncing = false;
     _synced = success;
