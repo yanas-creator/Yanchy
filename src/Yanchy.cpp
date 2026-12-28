@@ -1473,10 +1473,18 @@ void Yanchy::updateData() {
              SettingsHelper::getSleepEnd(), _screenInfo.time.hour,
              (resetReady && dayRolled && pastSleepEnd) ? "RESET" : "skip");
     if (resetReady && dayRolled && pastSleepEnd) {
-        _accelerometer.resetStepCounter();
-        _lastResetDay = todayJulian;
-        ESP_LOGI(TAG, "Step counter reset (julian day %d, after sleep end)", (int)todayJulian);
-        Dmesg::push("step-reset");
+        // setup() calls updateData() before setupAccelerometer(), and the
+        // BMA423 constructor reruns on every boot (nulling its bus pointers)
+        // while _accelerometerStatus survives in RTC: a deep-sleep wake can
+        // reach here with the sensor not begun. Bring it up (idempotent) and
+        // reset only once the sensor is live; on failure the day guard is not
+        // advanced, so the next wake retries.
+        setupAccelerometer();
+        if (_accelerometerStatus && _accelerometer.resetStepCounter()) {
+            _lastResetDay = todayJulian;
+            ESP_LOGI(TAG, "Step counter reset (julian day %d, after sleep end)", (int)todayJulian);
+            Dmesg::push("step-reset");
+        }
     }
 
     ESP_LOGD("UpdateData","localtime: %s %02d/%02d/%04d %02d:%02d:%02d"
@@ -1607,6 +1615,8 @@ void Yanchy::saveStepHistory() {
 
 void Yanchy::setupAccelerometer() {
     if (!_accelerometer.begin(&Yanchy::readRegisterHelper, &Yanchy::writeRegisterHelper, delay)) {
+        // Sensor not up: gate counter reads and the step reset on it.
+        _accelerometerStatus = false;
         return;
     }
 
