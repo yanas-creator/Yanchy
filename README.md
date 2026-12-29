@@ -2,7 +2,7 @@
 
 **Weeks of battery. A display fast enough to play. A toolkit for every wrist.**
 
-Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32) that refuses the usual trade-offs: it lasts for **weeks, not days**, its custom **FastWave** engine makes e-ink refresh fast enough for real-time games, and it packs a huge pile of genuinely useful options — medication reminders, a solar compass, a bubble level, an encrypted vault, notes, weather and tides, plus a dozen arcade classics.
+Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32) that refuses the usual trade-offs: it lasts for **weeks, not days**, its custom **FastWave** engine makes e-ink refresh fast enough for real-time games, and it packs a huge pile of genuinely useful options — medication reminders, a solar compass, a bubble level, an encrypted vault, notes, a shopping list, weather and tides, plus a dozen arcade classics.
 
 > **Hardware**: Watchy V2 only (ESP32-D0WDQ6). Support for earlier versions is not planned.
 
@@ -14,7 +14,7 @@ Yanchy is an alternative firmware for the **Watchy V2** e-ink smartwatch (ESP32)
 
 - **Weeks of battery, not days.** Up to **5+ weeks** on a single 250 mAh cell. The watch deep-sleeps between interactions and wakes only on a button press, an alarm or a scheduled job — no always-on screen, no constant Wi-Fi.
 - **E-ink that keeps up with you.** The custom **FastWave** engine cuts a partial refresh from ~458 ms down to **~120–152 ms**, so Snake, Pong, Breakout and Tetris animate smoothly instead of flashing full-screen.
-- **One watch, a whole toolkit.** Themes, drift correction, medication reminders, solar compass, bubble level, encrypted vault, notes, weather, tides, step counting… and twelve games plus a dice roller.
+- **One watch, a whole toolkit.** Themes, drift correction, medication reminders, solar compass, bubble level, encrypted vault, notes, a shopping list, weather, tides, step counting… and twelve games plus a dice roller.
 - **Tweak it from the watch itself.** Wi-Fi, location, timezone and sleep window are configured through captive portals on the watch — no recompilation for daily settings.
 
 ## Highlights
@@ -45,6 +45,9 @@ A text vault protected by an access code, for sensitive notes. Encrypted at rest
 
 ### Notes
 Keep up to ~15 KB of text on the watch. `>Put in Notes` opens a SoftAP web portal (SSID "Yanchy", http://192.168.4.1) that pre-fills the stored note; `>View Notes` renders it full-screen with lightweight Markdown (headings, **bold**, *italic*, rules), pagination and the light/dark theme.
+
+### Shopping list
+A list of items, one per line, entered through the same SoftAP portal (`>Put List`). `>View List` shows it full-screen with a cursor: Next moves down, Select moves up (hold either to scroll smoothly), Prev strikes an item off / back on. `>Reset List` clears every strike. Strike flags live in NVS, so they survive a power-off.
 
 ## Games — twelve classics and a dice roller
 
@@ -86,6 +89,7 @@ Analog clock face, default digital face, and the Flux face — extensible, see t
 | QR codes | Generate vCard/Wi-Fi QR codes, view stored codes |
 | Vault | Encrypted-at-rest text vault behind a key-sequence lock, editable via WiFi portal |
 | Notes | ~15 KB text store with a SoftAP web portal and Markdown viewer |
+| Shopping | Shopping list: SoftAP portal entry, full-screen viewer with strikethrough, reset |
 | Tools | Bubble level, solar compass |
 | Connectivity | WiFi setup portal (WiFiManager-style), Settings portal, Reboot |
 | Games | Tetris, Snake, Sokoban, Minesweeper, Lights Out, Pong, Connect 4, Game 2048, Breakout, Flappy Bird, Awale, Blackjack, Dice |
@@ -143,9 +147,9 @@ The setup script lets you **select which features to compile** into your firmwar
 ```
 
 **Selectable features**: tides, QR code, vault, weather, cron jobs,
-bubble level, solar compass, trip, steps graph,
-and each game individually (tetris, pong, snake, breakout, flappy, 2048,
-sokoban, connect4, lightsout, minesweeper, awale, blackjack).
+bubble level, solar compass, trip, steps graph, notes, shopping list,
+FastWave, and each game individually (tetris, pong, snake, breakout, flappy,
+2048, sokoban, connect4, lightsout, minesweeper, awale, blackjack).
 
 The script writes `.pio/features_override.h` (picked up by `src/features.h`),
 then runs `pio run`. No source file needs to be edited. Disabling a feature
