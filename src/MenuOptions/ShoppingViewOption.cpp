@@ -73,12 +73,12 @@ static std::vector<uint8_t> loadDoneFlags(ArduinoNvs *nvs, size_t count) {
     return done;
 }
 
-// Layout (200x200 screen): fixed 14 px rows, footer page indicator at y=197.
+// Layout (200x200 screen): fixed 17 px rows, footer page indicator at y=197.
 static const int16_t MARGIN_X = 4;
 static const int16_t TEXT_MAX_W = 200 - 2 * MARGIN_X;
 static const int16_t TOP_Y = 12;
-static const int16_t ROW_H = 14;
-static const int ROWS_PER_PAGE = 12;   // TOP_Y + 12*ROW_H = 180 < 197
+static const int16_t ROW_H = 17;
+static const int ROWS_PER_PAGE = 10;   // TOP_Y + 10*ROW_H = 182 < 197
 
 static const GFXfont *FONT_NORMAL = &resources::ROBOTO_CONDENSED_REGULAR_10;
 
