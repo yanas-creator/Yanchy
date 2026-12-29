@@ -31,7 +31,7 @@ static const char *DONE_KEY = "shoppingDone";
 RTC_DATA_ATTR static bool s_resetDone = false;
 
 std::string ShoppingResetOption::getTitle() {
-    return ">Reset";
+    return ">Reset List";
 }
 
 std::string ShoppingResetOption::getDescription(const StackPage &stackPage) {

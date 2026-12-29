@@ -23,7 +23,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 ShoppingPutOption::ShoppingPutOption(ArduinoNvs *nvs) : _nvs(nvs) {}
 
 std::string ShoppingPutOption::getTitle() {
-    return ">Put Shop";
+    return ">Put List";
 }
 
 std::string ShoppingPutOption::getDescription(const StackPage &stackPage) {
