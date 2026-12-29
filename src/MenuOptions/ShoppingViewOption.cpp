@@ -82,16 +82,16 @@ static const int ROWS_PER_PAGE = 12;   // TOP_Y + 12*ROW_H = 180 < 197
 
 static const GFXfont *FONT_NORMAL = &resources::ROBOTO_CONDENSED_REGULAR_10;
 
-// Cut a too-long line so it fits TEXT_MAX_W, marking the cut with "..".
-static std::string fitToWidth(Adafruit_GFX *display, const std::string &text) {
+// Cut a too-long line so it fits maxW, marking the cut with "..".
+static std::string fitToWidth(Adafruit_GFX *display, const std::string &text, int16_t maxW) {
     int16_t x1, y1; uint16_t w, h;
     display->getTextBounds(text.c_str(), 0, 0, &x1, &y1, &w, &h);
-    if (w <= TEXT_MAX_W) return text;
+    if (w <= maxW) return text;
     std::string out = text;
     while (out.size() > 2) {
         out.erase(out.size() - 1);
         display->getTextBounds((out + "..").c_str(), 0, 0, &x1, &y1, &w, &h);
-        if (w <= TEXT_MAX_W) return out + "..";
+        if (w <= maxW) return out + "..";
     }
     return "..";
 }
@@ -188,34 +188,36 @@ void ShoppingViewOption::drawList(Adafruit_GFX *display) {
     size_t begin = (size_t)page * ROWS_PER_PAGE;
     size_t end = std::min(begin + (size_t)ROWS_PER_PAGE, items.size());
 
+    // Cursor marker: a ">" drawn in front of the selected item (no inverted
+    // block — lighter on the e-ink and on the battery).
+    int16_t ax1, ay1; uint16_t aw, ah;
+    display->getTextBounds(">", 0, 0, &ax1, &ay1, &aw, &ah);
+    const int16_t ARROW_W = (int16_t)aw + 2;
+
     for (size_t i = begin; i < end; ++i) {
         int16_t y = TOP_Y + (int16_t)((i - begin) * ROW_H);
-        std::string text = fitToWidth(display, items[i]);
         bool isCursor = ((int)i == _cursor);
+        int16_t textX = isCursor ? MARGIN_X + ARROW_W : MARGIN_X;
+        std::string text = fitToWidth(display, items[i],
+                                      isCursor ? TEXT_MAX_W - ARROW_W : TEXT_MAX_W);
 
         // Actual ink bounds of the line: the font glyph offset (ty1) shifts the
-        // ink below the cursor, so center the highlight and the strike on the
-        // ink, not on the raw cursor y.
+        // ink below the cursor, so center the strike on the ink, not on the
+        // raw cursor y.
         int16_t tx1, ty1; uint16_t tw, th;
-        display->getTextBounds(text.c_str(), MARGIN_X, y, &tx1, &ty1, &tw, &th);
+        display->getTextBounds(text.c_str(), textX, y, &tx1, &ty1, &tw, &th);
         int16_t textMid = y + ty1 + (int16_t)(th / 2);
 
         if (isCursor) {
-            // Highlight block centered on the text ink.
-            int16_t rectH = (int16_t)th + 2;
-            display->fillRect(0, textMid - rectH / 2, 200, rectH, themeFg());
-            display->setTextColor(themeBg());
-        } else {
-            display->setTextColor(themeFg());
+            display->setCursor(MARGIN_X, y);
+            display->print(">");
         }
-
-        display->setCursor(MARGIN_X, y);
+        display->setCursor(textX, y);
         display->print(text.c_str());
 
         if (done[i]) {
             // Strike-through at the vertical middle of the text ink.
-            uint16_t strikeColor = isCursor ? themeBg() : themeFg();
-            display->drawFastHLine(MARGIN_X, textMid, tw, strikeColor);
+            display->drawFastHLine(textX, textMid, tw, themeFg());
         }
     }
 
