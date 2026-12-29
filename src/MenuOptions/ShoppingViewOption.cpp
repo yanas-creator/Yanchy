@@ -201,12 +201,11 @@ void ShoppingViewOption::drawList(Adafruit_GFX *display) {
         std::string text = fitToWidth(display, items[i],
                                       isCursor ? TEXT_MAX_W - ARROW_W : TEXT_MAX_W);
 
-        // Actual ink bounds of the line: the font glyph offset (ty1) shifts the
-        // ink below the cursor, so center the strike on the ink, not on the
-        // raw cursor y.
+        // Ink bounds: getTextBounds returns ABSOLUTE coords (ty1 already
+        // includes the cursor y), so the strike mid is just ty1 + th/2.
         int16_t tx1, ty1; uint16_t tw, th;
         display->getTextBounds(text.c_str(), textX, y, &tx1, &ty1, &tw, &th);
-        int16_t textMid = y + ty1 + (int16_t)(th / 2);
+        int16_t textMid = ty1 + (int16_t)(th / 2);
 
         if (isCursor) {
             display->setCursor(MARGIN_X, y);
