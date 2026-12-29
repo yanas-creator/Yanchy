@@ -1,0 +1,225 @@
+/*
+
+This file is part of Yanchy.
+Copyright 2026, Yanas <sebastien.motala@gmail.com>
+
+Yanchy is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Yanchy is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
+
+*/
+#include <Arduino.h>
+#include <GxEPD2_BW.h>
+#include <algorithm>
+#include <vector>
+#include "ShoppingViewOption.h"
+#include "TextFold.h"
+#include "resources.h"
+#include "log.h"
+
+static const char *TAG = "Shopping-View";
+static const char *NVS_KEY = "shopping";
+static const char *DONE_KEY = "shoppingDone";
+
+// Read the stored text (blob, with legacy NVS-string fallback, as Notes does).
+static String loadStoredText(ArduinoNvs *nvs, const char *key) {
+    if (nvs->getBlobSize(key) > 0) {
+        std::vector<uint8_t> buf = nvs->getBlob(key);
+        if (!buf.empty()) return String((const char *)buf.data(), buf.size());
+    }
+    return nvs->getString(key);
+}
+
+// One item per non-empty line, trimmed. Display text is folded to Latin-1.
+static std::vector<std::string> loadItems(ArduinoNvs *nvs) {
+    std::vector<std::string> items;
+    String raw = loadStoredText(nvs, NVS_KEY);
+    String line;
+    for (size_t i = 0; i <= raw.length(); ++i) {
+        char c = (i < raw.length()) ? raw[i] : '\n';
+        if (c == '\n') {
+            size_t b = 0, e = line.length();
+            while (b < e && (line[b] == ' ' || line[b] == '\t' || line[b] == '\r')) b++;
+            while (e > b && (line[e - 1] == ' ' || line[e - 1] == '\t' || line[e - 1] == '\r')) e--;
+            if (e > b) items.push_back(foldToLatin1(line.substring(b, e).c_str()));
+            line = "";
+        } else if (c != '\r') {
+            line += c;
+        }
+    }
+    return items;
+}
+
+// Strike-through flags: one byte per item (0/1), stored as an NVS blob so they
+// survive deep sleep. Padded / truncated to the current item count.
+// shortcut: flags are positional — editing the list via the portal can shift
+// them across items; upgrade to text-keyed flags if that ever bites.
+static std::vector<uint8_t> loadDoneFlags(ArduinoNvs *nvs, size_t count) {
+    std::vector<uint8_t> done;
+    if (nvs->getBlobSize(DONE_KEY) > 0) {
+        std::vector<uint8_t> buf = nvs->getBlob(DONE_KEY);
+        done.assign(buf.begin(), buf.end());
+    }
+    done.resize(count, 0);
+    return done;
+}
+
+// Layout (200x200 screen): fixed 12 px rows, footer page indicator at y=197.
+static const int16_t MARGIN_X = 4;
+static const int16_t TEXT_MAX_W = 200 - 2 * MARGIN_X;
+static const int16_t TOP_Y = 12;
+static const int16_t ROW_H = 12;
+static const int ROWS_PER_PAGE = 14;   // TOP_Y + 14*ROW_H = 180 < 197
+
+static const GFXfont *FONT_NORMAL = &resources::ROBOTO_CONDENSED_REGULAR_8;
+
+// Cut a too-long line so it fits TEXT_MAX_W, marking the cut with "..".
+static std::string fitToWidth(Adafruit_GFX *display, const std::string &text) {
+    int16_t x1, y1; uint16_t w, h;
+    display->getTextBounds(text.c_str(), 0, 0, &x1, &y1, &w, &h);
+    if (w <= TEXT_MAX_W) return text;
+    std::string out = text;
+    while (out.size() > 2) {
+        out.erase(out.size() - 1);
+        display->getTextBounds((out + "..").c_str(), 0, 0, &x1, &y1, &w, &h);
+        if (w <= TEXT_MAX_W) return out + "..";
+    }
+    return "..";
+}
+
+bool ShoppingViewOption::_active = false;
+int  ShoppingViewOption::_cursor = 0;
+
+ShoppingViewOption::ShoppingViewOption(ArduinoNvs *nvs) : _nvs(nvs) {}
+
+std::string ShoppingViewOption::getTitle() {
+    return ">Shop List";
+}
+
+std::string ShoppingViewOption::getDescription(const StackPage &stackPage) {
+    if (_active) return "";
+    size_t count = loadItems(_nvs).size();
+    if (count == 0) return "List is empty";
+    return std::to_string(count) + " item" + (count > 1 ? "s" : "");
+}
+
+void ShoppingViewOption::onNextButtonPressed() {
+    if (!_active) return;
+    size_t count = loadItems(_nvs).size();
+    if (count == 0) return;
+    _cursor = (_cursor + 1) % (int)count;   // wrap to top
+}
+
+void ShoppingViewOption::onPrevButtonPressed() {
+    if (!_active) return;
+    strikeToggle();
+}
+
+bool ShoppingViewOption::onSelectButtonPressed(const StackPage &stackPage) {
+    if (!stackPage.selected) {
+        // Entering the option: cursor on the first item, show the list.
+        _active = true;
+        _cursor = 0;
+        return true;
+    }
+    // Already viewing: SELECT moves the cursor up (wrap to bottom).
+    size_t count = loadItems(_nvs).size();
+    if (count == 0) return false;
+    _cursor = (_cursor - 1 + (int)count) % (int)count;
+    return false;
+}
+
+void ShoppingViewOption::onBackButtonPressed() {
+    _active = false;
+    _cursor = 0;
+}
+
+void ShoppingViewOption::strikeToggle() {
+    std::vector<std::string> items = loadItems(_nvs);
+    if (items.empty()) return;
+    if (_cursor < 0 || _cursor >= (int)items.size()) return;
+    std::vector<uint8_t> done = loadDoneFlags(_nvs, items.size());
+    done[_cursor] = done[_cursor] ? 0 : 1;
+    _nvs->setBlob(DONE_KEY, done.data(), done.size());
+    ESP_LOGI(TAG, "strike item %d -> %d", _cursor, (int)done[_cursor]);
+}
+
+void ShoppingViewOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t y, bool selected, uint16_t fg, uint16_t bg) {
+    if (!_active) return;
+    drawList(display);
+}
+
+void ShoppingViewOption::drawList(Adafruit_GFX *display) {
+    display->fillScreen(themeBg());
+    display->setTextColor(themeFg());
+    display->setFont(FONT_NORMAL);
+    display->setTextWrap(false);
+
+    std::vector<std::string> items = loadItems(_nvs);
+    std::vector<uint8_t> done = loadDoneFlags(_nvs, items.size());
+
+    if (items.empty()) {
+        _cursor = 0;
+        const char *msg = "Shopping list is empty";
+        display->setFont(FONT_NORMAL);
+        int16_t ex, ey; uint16_t ew, eh;
+        display->getTextBounds(msg, 0, 0, &ex, &ey, &ew, &eh);
+        display->setCursor(100 - (int16_t)(ew / 2) - ex, 100);
+        display->print(msg);
+        return;
+    }
+
+    if (_cursor >= (int)items.size()) _cursor = (int)items.size() - 1;
+    if (_cursor < 0) _cursor = 0;
+
+    int pageCount = ((int)items.size() + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE;
+    int page = _cursor / ROWS_PER_PAGE;
+    if (page >= pageCount) page = pageCount - 1;
+
+    size_t begin = (size_t)page * ROWS_PER_PAGE;
+    size_t end = std::min(begin + (size_t)ROWS_PER_PAGE, items.size());
+
+    for (size_t i = begin; i < end; ++i) {
+        int16_t y = TOP_Y + (int16_t)((i - begin) * ROW_H);
+        std::string text = fitToWidth(display, items[i]);
+        bool isCursor = ((int)i == _cursor);
+
+        if (isCursor) {
+            // Highlight the cursor row (inverted block).
+            display->fillRect(0, y - 2, 200, ROW_H - 1, themeFg());
+            display->setTextColor(themeBg());
+        } else {
+            display->setTextColor(themeFg());
+        }
+
+        display->setCursor(MARGIN_X, y);
+        display->print(text.c_str());
+
+        if (done[i]) {
+            // Strike-through: horizontal line across the text, mid-glyph height.
+            int16_t x1, y1; uint16_t w, h;
+            display->getTextBounds(text.c_str(), MARGIN_X, y, &x1, &y1, &w, &h);
+            uint16_t strikeColor = isCursor ? themeBg() : themeFg();
+            display->drawFastHLine(MARGIN_X, y + 4, w, strikeColor);
+        }
+    }
+
+    if (pageCount > 1) {
+        char buf[24];
+        snprintf(buf, sizeof(buf), "%d/%d", page + 1, pageCount);
+        int16_t x1, y1; uint16_t w, h;
+        display->setFont(FONT_NORMAL);
+        display->getTextBounds(buf, 0, 0, &x1, &y1, &w, &h);
+        display->setCursor(200 - MARGIN_X - (int16_t)w, 197);
+        display->print(buf);
+    }
+}

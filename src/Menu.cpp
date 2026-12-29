@@ -109,6 +109,10 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include "MenuOptions/NotesViewOption.h"
 #include "MenuOptions/NotesPutOption.h"
 #endif
+#if YANCHY_FEATURE_SHOPPING
+#include "MenuOptions/ShoppingViewOption.h"
+#include "MenuOptions/ShoppingPutOption.h"
+#endif
 #if YANCHY_FEATURE_LEVEL
 #include "MenuOptions/BubbleLevelOption.h"
 #endif
@@ -191,6 +195,10 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #if YANCHY_FEATURE_NOTES
     MenuEntry* notesSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Notes...", "View / set notes",
             [this]{ changePage(8); return false; }); });
+#endif
+#if YANCHY_FEATURE_SHOPPING
+    MenuEntry* shoppingSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Shopping...", "View / set list",
+            [this]{ changePage(9); return false; }); });
 #endif
 #if YANY_GAME
     MenuEntry* gamesSubmenu = add([this]{ return std::make_unique<SubMenuOption>(">Games...", "Have some fun",
@@ -279,6 +287,10 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
     MenuEntry* notesViewOption = add([nvs]{ return std::make_unique<NotesViewOption>(nvs); });
     MenuEntry* notesPutOption = add([nvs]{ return std::make_unique<NotesPutOption>(nvs); });
 #endif
+#if YANCHY_FEATURE_SHOPPING
+    MenuEntry* shoppingViewOption = add([nvs]{ return std::make_unique<ShoppingViewOption>(nvs); });
+    MenuEntry* shoppingPutOption = add([nvs]{ return std::make_unique<ShoppingPutOption>(nvs); });
+#endif
     MenuEntry* wifiSetupOption = add([]{ return std::make_unique<WiFiSetupOption>(); });
     MenuEntry* settingsSetupOption = add([]{ return std::make_unique<SettingsSetupOption>(); });
 #if YANCHY_FEATURE_LEVEL
@@ -311,6 +323,9 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #endif
 #if YANCHY_FEATURE_NOTES
           notesSubmenu,
+#endif
+#if YANCHY_FEATURE_SHOPPING
+          shoppingSubmenu,
 #endif
 #if YANY_GAME
           gamesSubmenu,
@@ -419,6 +434,11 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #if YANCHY_FEATURE_NOTES
     _pages.push_back({ // page 8 - Notes
         { notesViewOption, notesPutOption }
+    });
+#endif
+#if YANCHY_FEATURE_SHOPPING
+    _pages.push_back({ // page 9 - Shopping
+        { shoppingViewOption, shoppingPutOption }
     });
 #endif
 }

@@ -56,6 +56,13 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #define YANCHY_FEATURE_NOTES 1
 #endif
 
+// Shopping list: one item per line entered via the SoftAP portal (NVS key
+// "shopping"), viewed full-screen with a cursor; the item under the cursor can
+// be struck through (flags in NVS key "shoppingDone").
+#ifndef YANCHY_FEATURE_SHOPPING
+#define YANCHY_FEATURE_SHOPPING 1
+#endif
+
 // Weather submenu (OpenWeatherMap). Also disables the meteo cron job,
 // which depends on UpdateMeteoOption.
 #ifndef YANCHY_FEATURE_WEATHER
