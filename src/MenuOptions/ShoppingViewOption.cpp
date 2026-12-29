@@ -102,7 +102,7 @@ int  ShoppingViewOption::_cursor = 0;
 ShoppingViewOption::ShoppingViewOption(ArduinoNvs *nvs) : _nvs(nvs) {}
 
 std::string ShoppingViewOption::getTitle() {
-    return ">Shop List";
+    return ">View List";
 }
 
 std::string ShoppingViewOption::getDescription(const StackPage &stackPage) {
