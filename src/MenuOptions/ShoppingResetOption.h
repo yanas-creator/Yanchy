@@ -32,6 +32,7 @@ public:
 
     std::string getTitle() override;
     std::string getDescription(const StackPage &stackPage) override;
+    std::string getDescriptionLine2(const StackPage &stackPage) override;
     void onNextButtonPressed() override;
     void onPrevButtonPressed() override;
     bool onSelectButtonPressed(const StackPage &stackPage) override;

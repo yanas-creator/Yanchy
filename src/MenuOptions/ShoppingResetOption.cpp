@@ -25,6 +25,11 @@ static const char *TAG = "Shopping-Reset";
 // Must match ShoppingViewOption's DONE_KEY.
 static const char *DONE_KEY = "shoppingDone";
 
+// Confirmation flag: set on reset, shown as a second description line, cleared
+// on BACK (leaving the option). RTC data so it survives the deep sleep that
+// follows the SELECT press.
+RTC_DATA_ATTR static bool s_resetDone = false;
+
 std::string ShoppingResetOption::getTitle() {
     return ">Reset";
 }
@@ -32,6 +37,11 @@ std::string ShoppingResetOption::getTitle() {
 std::string ShoppingResetOption::getDescription(const StackPage &stackPage) {
     (void)stackPage;
     return "Un-strike all";
+}
+
+std::string ShoppingResetOption::getDescriptionLine2(const StackPage &stackPage) {
+    (void)stackPage;
+    return s_resetDone ? "Reset done!" : "";
 }
 
 void ShoppingResetOption::onNextButtonPressed() {}
@@ -42,8 +52,11 @@ bool ShoppingResetOption::onSelectButtonPressed(const StackPage &stackPage) {
     (void)stackPage;
     // One-shot action: clear the strike flags, stay unselected.
     _nvs->erase(DONE_KEY);
+    s_resetDone = true;
     ESP_LOGI(TAG, "shopping strike flags cleared");
     return false;
 }
 
-void ShoppingResetOption::onBackButtonPressed() {}
+void ShoppingResetOption::onBackButtonPressed() {
+    s_resetDone = false;
+}
