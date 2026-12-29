@@ -88,13 +88,19 @@ PATCH=$(echo "$CURRENT" | cut -d. -f3)
 # --- 2. detect / validate the bump type ----------------------------------
 if [ -z "$BUMP" ]; then
     LAST=$(git log -1 --format=%B)
+    SUBJECT=$(printf '%s\n' "$LAST" | head -1)
+    # Breaking-change markers: "BREAKING CHANGE" footer token anywhere, or a
+    # "!:" in the subject line (feat!: / feat(scope)!:) only. The subject is
+    # scanned alone so a "!" in the commit body cannot fake a major bump.
     case "$LAST" in
-        *"BREAKING CHANGE"* | *"feat!"* | *"fix!"* | *"refactor!"* | *"perf!"* | *"feat("*"!"* | *"fix("*"!"* | *"refactor("*"!"* | *"perf("*"!"*)
-            BUMP=major ;;
-        *"feat:"* | *"feat("*)
-            BUMP=minor ;;
+        *"BREAKING CHANGE"*) BUMP=major ;;
         *)
-            BUMP=patch ;;
+            case "$SUBJECT" in
+                *"!:"*) BUMP=major ;;
+                *"feat:"* | *"feat("*) BUMP=minor ;;
+                *) BUMP=patch ;;
+            esac
+            ;;
     esac
     echo "Last commit suggests: ${BUMP} bump"
 fi
