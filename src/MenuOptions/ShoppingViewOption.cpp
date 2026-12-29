@@ -215,8 +215,8 @@ void ShoppingViewOption::drawList(Adafruit_GFX *display) {
         display->print(text.c_str());
 
         if (done[i]) {
-            // Strike-through at the vertical middle of the text ink.
-            display->drawFastHLine(textX, textMid, tw, themeFg());
+            // Strike-through: 3 px thick bar at the vertical middle of the ink.
+            display->fillRect(textX, textMid - 1, tw, 3, themeFg());
         }
     }
 
