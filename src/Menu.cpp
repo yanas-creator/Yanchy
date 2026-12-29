@@ -112,6 +112,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #if YANCHY_FEATURE_SHOPPING
 #include "MenuOptions/ShoppingViewOption.h"
 #include "MenuOptions/ShoppingPutOption.h"
+#include "MenuOptions/ShoppingResetOption.h"
 #endif
 #if YANCHY_FEATURE_LEVEL
 #include "MenuOptions/BubbleLevelOption.h"
@@ -290,6 +291,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #if YANCHY_FEATURE_SHOPPING
     MenuEntry* shoppingViewOption = add([nvs]{ return std::make_unique<ShoppingViewOption>(nvs); });
     MenuEntry* shoppingPutOption = add([nvs]{ return std::make_unique<ShoppingPutOption>(nvs); });
+    MenuEntry* shoppingResetOption = add([nvs]{ return std::make_unique<ShoppingResetOption>(nvs); });
 #endif
     MenuEntry* wifiSetupOption = add([]{ return std::make_unique<WiFiSetupOption>(); });
     MenuEntry* settingsSetupOption = add([]{ return std::make_unique<SettingsSetupOption>(); });
@@ -438,7 +440,7 @@ void Menu::buildMenu(NTP *ntp, BMA423 *accelerometer, SmallRTC *smallRTC, Screen
 #endif
 #if YANCHY_FEATURE_SHOPPING
     _pages.push_back({ // page 9 - Shopping
-        { shoppingViewOption, shoppingPutOption }
+        { shoppingViewOption, shoppingPutOption, shoppingResetOption }
     });
 #endif
 }
