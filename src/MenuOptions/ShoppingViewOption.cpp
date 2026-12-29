@@ -73,14 +73,14 @@ static std::vector<uint8_t> loadDoneFlags(ArduinoNvs *nvs, size_t count) {
     return done;
 }
 
-// Layout (200x200 screen): fixed 12 px rows, footer page indicator at y=197.
+// Layout (200x200 screen): fixed 14 px rows, footer page indicator at y=197.
 static const int16_t MARGIN_X = 4;
 static const int16_t TEXT_MAX_W = 200 - 2 * MARGIN_X;
 static const int16_t TOP_Y = 12;
-static const int16_t ROW_H = 12;
-static const int ROWS_PER_PAGE = 14;   // TOP_Y + 14*ROW_H = 180 < 197
+static const int16_t ROW_H = 14;
+static const int ROWS_PER_PAGE = 12;   // TOP_Y + 12*ROW_H = 180 < 197
 
-static const GFXfont *FONT_NORMAL = &resources::ROBOTO_CONDENSED_REGULAR_8;
+static const GFXfont *FONT_NORMAL = &resources::ROBOTO_CONDENSED_REGULAR_10;
 
 // Cut a too-long line so it fits TEXT_MAX_W, marking the cut with "..".
 static std::string fitToWidth(Adafruit_GFX *display, const std::string &text) {
@@ -193,9 +193,17 @@ void ShoppingViewOption::drawList(Adafruit_GFX *display) {
         std::string text = fitToWidth(display, items[i]);
         bool isCursor = ((int)i == _cursor);
 
+        // Actual ink bounds of the line: the font glyph offset (ty1) shifts the
+        // ink below the cursor, so center the highlight and the strike on the
+        // ink, not on the raw cursor y.
+        int16_t tx1, ty1; uint16_t tw, th;
+        display->getTextBounds(text.c_str(), MARGIN_X, y, &tx1, &ty1, &tw, &th);
+        int16_t textMid = y + ty1 + (int16_t)(th / 2);
+
         if (isCursor) {
-            // Highlight the cursor row (inverted block).
-            display->fillRect(0, y - 2, 200, ROW_H - 1, themeFg());
+            // Highlight block centered on the text ink.
+            int16_t rectH = (int16_t)th + 2;
+            display->fillRect(0, textMid - rectH / 2, 200, rectH, themeFg());
             display->setTextColor(themeBg());
         } else {
             display->setTextColor(themeFg());
@@ -205,11 +213,9 @@ void ShoppingViewOption::drawList(Adafruit_GFX *display) {
         display->print(text.c_str());
 
         if (done[i]) {
-            // Strike-through: horizontal line across the text, mid-glyph height.
-            int16_t x1, y1; uint16_t w, h;
-            display->getTextBounds(text.c_str(), MARGIN_X, y, &x1, &y1, &w, &h);
+            // Strike-through at the vertical middle of the text ink.
             uint16_t strikeColor = isCursor ? themeBg() : themeFg();
-            display->drawFastHLine(MARGIN_X, y + 4, w, strikeColor);
+            display->drawFastHLine(MARGIN_X, textMid, tw, strikeColor);
         }
     }
 
