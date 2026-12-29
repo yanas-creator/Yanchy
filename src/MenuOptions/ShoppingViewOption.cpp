@@ -77,8 +77,8 @@ static std::vector<uint8_t> loadDoneFlags(ArduinoNvs *nvs, size_t count) {
 static const int16_t MARGIN_X = 4;
 static const int16_t TEXT_MAX_W = 200 - 2 * MARGIN_X;
 static const int16_t TOP_Y = 12;
-static const int16_t ROW_H = 19;
-static const int ROWS_PER_PAGE = 9;   // TOP_Y + 9*ROW_H = 183 < 197
+static const int16_t ROW_H = 18;
+static const int ROWS_PER_PAGE = 10;  // 10 rows: last baseline 12+9*18=174, footer ink from 184
 
 static const GFXfont *FONT_NORMAL = &resources::ROBOTO_CONDENSED_REGULAR_10;
 
