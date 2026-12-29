@@ -47,7 +47,7 @@ FEATURES=(
     "TRIP|trip|Trip computer"
     "STEPSGRAPH|steps,stepsgraph|Steps history graph"
     "NOTES|notes|Notes submenu (view / put text)"
-    "SHOPPING|shopping,shop|Shopping list submenu (view / strike items)"
+    "SHOPPING|shopping,shop|Shopping list submenu (put / view / reset)"
     "FASTWAVE|fastwave,fast|FastWave waveform tuner (dev tool)"
     "GAME_TETRIS|tetris|Game: Tetris"
     "GAME_PONG|pong|Game: Pong"
