@@ -127,6 +127,26 @@ static const int ROWS_PER_PAGE = 10;  // 10 rows: last baseline 12+9*18=174, foo
 
 static const GFXfont *FONT_NORMAL = &resources::ROBOTO_CONDENSED_REGULAR_10;
 
+// Page start indices. A new page begins at item i (i > 0) when i is a section
+// header, or when the current page is already full (ROWS_PER_PAGE rows).
+// Returns the start index of every page.
+static std::vector<size_t> computePageStarts(const std::vector<std::string> &items) {
+    std::vector<size_t> starts;
+    if (items.empty()) return starts;
+    starts.push_back(0);
+    size_t rowsInPage = 1;   // item 0 is the first row of page 0
+    for (size_t i = 1; i < items.size(); ++i) {
+        bool headerBreak = isHeader(items[i]);   // any '#' starts a new page...
+        if (headerBreak || rowsInPage >= (size_t)ROWS_PER_PAGE) {
+            starts.push_back(i);
+            rowsInPage = 1;   // ...and item i is the first row of the new page
+        } else {
+            rowsInPage++;
+        }
+    }
+    return starts;
+}
+
 // Cut a too-long line so it fits maxW, marking the cut with "..".
 static std::string fitToWidth(Adafruit_GFX *display, const std::string &text, int16_t maxW) {
     int16_t x1, y1; uint16_t w, h;
@@ -231,12 +251,16 @@ void ShoppingViewOption::drawList(Adafruit_GFX *display) {
     if (_cursor >= (int)items.size()) _cursor = (int)items.size() - 1;
     if (_cursor < 0) _cursor = 0;
 
-    int pageCount = ((int)items.size() + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE;
-    int page = _cursor / ROWS_PER_PAGE;
-    if (page >= pageCount) page = pageCount - 1;
-
-    size_t begin = (size_t)page * ROWS_PER_PAGE;
-    size_t end = std::min(begin + (size_t)ROWS_PER_PAGE, items.size());
+    // Pages are not fixed 10-row chunks: a section header (not at the head) and
+    // a full page both force a new page. Find the page holding the cursor.
+    std::vector<size_t> starts = computePageStarts(items);
+    int pageCount = (int)starts.size();
+    int page = 0;
+    for (int p = 0; p < pageCount; ++p) {
+        if ((int)starts[p] <= _cursor) page = p;
+    }
+    size_t begin = starts[page];
+    size_t end = (page + 1 < pageCount) ? starts[page + 1] : items.size();
 
     // Cursor marker: a ">" drawn in front of the selected item (no inverted
     // block — lighter on the e-ink and on the battery).
