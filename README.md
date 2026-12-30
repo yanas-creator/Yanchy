@@ -47,7 +47,7 @@ A text vault protected by an access code, for sensitive notes. Encrypted at rest
 Keep up to ~15 KB of text on the watch. `>Put in Notes` opens a SoftAP web portal (SSID "Yanchy", http://192.168.4.1) that pre-fills the stored note; `>View Notes` renders it full-screen with lightweight Markdown (headings, **bold**, *italic*, rules), pagination and the light/dark theme.
 
 ### Shopping list
-A list of items, one per line, entered through the same SoftAP portal (`>Put List`). `>View List` shows it full-screen with a cursor: Next moves down, Prev moves up (hold either to scroll smoothly), Select strikes an item off / back on. `>Reset List` clears every strike. Strike flags live in NVS, so they survive a power-off.
+A list of items, one per line, entered through the same SoftAP portal (`>Put List`). `>View List` shows it full-screen with a cursor: Next moves down, Prev moves up (hold either to scroll smoothly), Select strikes an item off / back on. A line starting with `#` is a section header — shown inverted and skipped by the cursor (not selectable, not strikable). `>Reset List` clears every strike. Strike flags live in NVS, so they survive a power-off.
 
 ## Games — twelve classics and a dice roller
 
@@ -89,7 +89,7 @@ Analog clock face, default digital face, and the Flux face — extensible, see t
 | QR codes | Generate vCard/Wi-Fi QR codes, view stored codes |
 | Vault | Encrypted-at-rest text vault behind a key-sequence lock, editable via WiFi portal |
 | Notes | ~15 KB text store with a SoftAP web portal and Markdown viewer |
-| Shopping | Shopping list: SoftAP portal entry, full-screen viewer with strikethrough, reset |
+| Shopping | Shopping list: SoftAP portal entry, full-screen viewer with strikethrough, `#` section headers, reset |
 | Tools | Bubble level, solar compass |
 | Connectivity | WiFi setup portal (WiFiManager-style), Settings portal, Reboot |
 | Games | Tetris, Snake, Sokoban, Minesweeper, Lights Out, Pong, Connect 4, Game 2048, Breakout, Flappy Bird, Awale, Blackjack, Dice |

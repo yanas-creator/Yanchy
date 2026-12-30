@@ -73,6 +73,51 @@ static std::vector<uint8_t> loadDoneFlags(ArduinoNvs *nvs, size_t count) {
     return done;
 }
 
+// A line starting with '#' is a section header: shown inverted, and skipped by
+// the cursor (not selectable, not strikable). The '#' marker is stripped for display.
+static bool isHeader(const std::string &s) {
+    return !s.empty() && s[0] == '#';
+}
+
+// Display text of a header: drop the leading '#' and trim spaces.
+static std::string headerText(const std::string &s) {
+    size_t b = 1;                       // skip the '#'
+    size_t e = s.size();
+    while (b < e && (s[b] == ' ' || s[b] == '\t')) b++;
+    while (e > b && (s[e - 1] == ' ' || s[e - 1] == '\t')) e--;
+    return s.substr(b, e - b);
+}
+
+// First selectable (non-header) index, or -1 if the list holds only headers.
+static int firstSelectable(const std::vector<std::string> &items) {
+    for (size_t i = 0; i < items.size(); ++i)
+        if (!isHeader(items[i])) return (int)i;
+    return -1;
+}
+
+// Next selectable index after `from` (wrapping); `from` itself is only returned
+// when it is the sole selectable item. -1 if there is none.
+static int nextSelectable(const std::vector<std::string> &items, int from) {
+    int n = (int)items.size();
+    if (n == 0) return -1;
+    for (int k = 1; k <= n; ++k) {
+        int idx = (from + k) % n;
+        if (!isHeader(items[idx])) return idx;
+    }
+    return -1;
+}
+
+// Previous selectable index before `from` (wrapping); -1 if there is none.
+static int prevSelectable(const std::vector<std::string> &items, int from) {
+    int n = (int)items.size();
+    if (n == 0) return -1;
+    for (int k = 1; k <= n; ++k) {
+        int idx = (from - k + n) % n;
+        if (!isHeader(items[idx])) return idx;
+    }
+    return -1;
+}
+
 // Layout (200x200 screen): fixed 19 px rows, footer page indicator at y=197.
 static const int16_t MARGIN_X = 4;
 static const int16_t TEXT_MAX_W = 200 - 2 * MARGIN_X;
@@ -114,23 +159,27 @@ std::string ShoppingViewOption::getDescription(const StackPage &stackPage) {
 
 void ShoppingViewOption::onNextButtonPressed() {
     if (!_active) return;
-    size_t count = loadItems(_nvs).size();
-    if (count == 0) return;
-    _cursor = (_cursor + 1) % (int)count;   // wrap to top
+    std::vector<std::string> items = loadItems(_nvs);
+    if (items.empty()) return;
+    int next = nextSelectable(items, _cursor);   // headers are skipped
+    if (next >= 0) _cursor = next;
 }
 
 void ShoppingViewOption::onPrevButtonPressed() {
     if (!_active) return;
-    size_t count = loadItems(_nvs).size();
-    if (count == 0) return;
-    _cursor = (_cursor - 1 + (int)count) % (int)count;   // wrap to bottom
+    std::vector<std::string> items = loadItems(_nvs);
+    if (items.empty()) return;
+    int prev = prevSelectable(items, _cursor);   // headers are skipped
+    if (prev >= 0) _cursor = prev;
 }
 
 bool ShoppingViewOption::onSelectButtonPressed(const StackPage &stackPage) {
     if (!stackPage.selected) {
-        // Entering the option: cursor on the first item, show the list.
+        // Entering the option: cursor on the first selectable item, show the list.
         _active = true;
-        _cursor = 0;
+        std::vector<std::string> items = loadItems(_nvs);
+        int first = firstSelectable(items);
+        _cursor = (first >= 0) ? first : 0;
         return true;
     }
     // Already viewing: SELECT strikes / un-strikes the item under the cursor.
@@ -147,6 +196,7 @@ void ShoppingViewOption::strikeToggle() {
     std::vector<std::string> items = loadItems(_nvs);
     if (items.empty()) return;
     if (_cursor < 0 || _cursor >= (int)items.size()) return;
+    if (isHeader(items[_cursor])) return;   // section headers are not strikable
     std::vector<uint8_t> done = loadDoneFlags(_nvs, items.size());
     done[_cursor] = done[_cursor] ? 0 : 1;
     _nvs->setBlob(DONE_KEY, done.data(), done.size());
@@ -197,15 +247,28 @@ void ShoppingViewOption::drawList(Adafruit_GFX *display) {
     for (size_t i = begin; i < end; ++i) {
         int16_t y = TOP_Y + (int16_t)((i - begin) * ROW_H);
         bool isCursor = ((int)i == _cursor);
-        int16_t textX = isCursor ? MARGIN_X + ARROW_W : MARGIN_X;
-        std::string text = fitToWidth(display, items[i],
-                                      isCursor ? TEXT_MAX_W - ARROW_W : TEXT_MAX_W);
+        bool header = isHeader(items[i]);
+        // Headers are never the cursor (skipped by navigation), so no ">" marker.
+        int16_t textX = (isCursor && !header) ? MARGIN_X + ARROW_W : MARGIN_X;
+        std::string text = header ? fitToWidth(display, headerText(items[i]), TEXT_MAX_W)
+                                  : fitToWidth(display, items[i],
+                                               isCursor ? TEXT_MAX_W - ARROW_W : TEXT_MAX_W);
 
         // Ink bounds: getTextBounds returns ABSOLUTE coords (ty1 already
         // includes the cursor y), so the strike mid is just ty1 + th/2.
         int16_t tx1, ty1; uint16_t tw, th;
         display->getTextBounds(text.c_str(), textX, y, &tx1, &ty1, &tw, &th);
         int16_t textMid = ty1 + (int16_t)(th / 2);
+
+        if (header) {
+            // Section header: full-width inverted bar, text knocked out in bg.
+            display->fillRect(0, ty1 - 2, 200, (int16_t)th + 4, themeFg());
+            display->setTextColor(themeBg());
+            display->setCursor(textX, y);
+            display->print(text.c_str());
+            display->setTextColor(themeFg());
+            continue;
+        }
 
         if (isCursor) {
             display->setCursor(MARGIN_X, y);
