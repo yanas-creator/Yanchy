@@ -229,7 +229,14 @@ truth for the version — never edit the git tag by hand.
 History: `v1.5.4` (initial) → `v1.5.5` (games/weather/fonts WIP) → `v1.6.0`
 (English translation) → `v1.7.0` (lot 4 menu registry refactor + perf lots 1-3)
 → `v1.7.1` (WiFi tx power reverted to 19.5 dBm, 15 dBm unreliable on hardware)
-→ `v1.7.2` (lazy menu instantiation, lot 4c).
+→ `v1.7.2` (lazy menu instantiation, lot 4c) → `v1.8.0` (Flux watchface) →
+FastWave differential refresh ported to the games + bubble level → global
+light/dark theme, persisted in NVS → alarm window + RemindMedic medication
+reminders → Notes & Vault options, Latin-1 fonts, NVS blob storage (128 KB),
+SoftAP portal markdown cheatsheets → steps counter (7-day history), Timer,
+Meteo auto-fetch, in-game screenshot tools → `v1.77.0`–`v1.81.3` (Shopping
+list: SoftAP put / full-screen view / reset, `#` section headers, grey-band
+cursor).
 
 ## Documentation
 
