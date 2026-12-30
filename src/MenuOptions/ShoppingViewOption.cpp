@@ -121,7 +121,9 @@ void ShoppingViewOption::onNextButtonPressed() {
 
 void ShoppingViewOption::onPrevButtonPressed() {
     if (!_active) return;
-    strikeToggle();
+    size_t count = loadItems(_nvs).size();
+    if (count == 0) return;
+    _cursor = (_cursor - 1 + (int)count) % (int)count;   // wrap to bottom
 }
 
 bool ShoppingViewOption::onSelectButtonPressed(const StackPage &stackPage) {
@@ -131,10 +133,8 @@ bool ShoppingViewOption::onSelectButtonPressed(const StackPage &stackPage) {
         _cursor = 0;
         return true;
     }
-    // Already viewing: SELECT moves the cursor up (wrap to bottom).
-    size_t count = loadItems(_nvs).size();
-    if (count == 0) return false;
-    _cursor = (_cursor - 1 + (int)count) % (int)count;
+    // Already viewing: SELECT strikes / un-strikes the item under the cursor.
+    strikeToggle();
     return false;
 }
 

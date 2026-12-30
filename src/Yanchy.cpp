@@ -1195,12 +1195,9 @@ void Yanchy::runSokobanLoop() {
 bool Yanchy::isNavHeld() {
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
-    pinMode(SELECT_BTN_PIN, INPUT);
-    // SELECT counts as a nav hold too: full-screen lists (Shopping) map SELECT to
-    // "move up", and holding it must scroll smoothly instead of bouncing through
-    // deep sleep on every step (EXT1 wakes on level, so a held pin re-wakes).
-    return digitalRead(RIGHT_BTN_PIN) == HIGH || digitalRead(LEFT_BTN_PIN) == HIGH ||
-           digitalRead(SELECT_BTN_PIN) == HIGH;
+    // Only NEXT/PREV are navigation holds. SELECT is an action (strike in the
+    // Shopping list), not a scroll direction, so it is not part of the hold.
+    return digitalRead(RIGHT_BTN_PIN) == HIGH || digitalRead(LEFT_BTN_PIN) == HIGH;
 }
 
 // Hold-to-scroll for the menu. Keeps the device awake while NEXT/PREV/SELECT is
@@ -1212,7 +1209,6 @@ bool Yanchy::isNavHeld() {
 void Yanchy::runMenuScrollLoop() {
     pinMode(RIGHT_BTN_PIN, INPUT);
     pinMode(LEFT_BTN_PIN, INPUT);
-    pinMode(SELECT_BTN_PIN, INPUT);
     pinMode(BACK_BTN_PIN, INPUT);
 
     ESP_LOGE("Yanchy", "Menu scroll loop start (hold NEXT/PREV, refresh per step)");
@@ -1223,23 +1219,18 @@ void Yanchy::runMenuScrollLoop() {
     while (true) {
         const bool next = digitalRead(RIGHT_BTN_PIN) == HIGH;
         const bool prev = digitalRead(LEFT_BTN_PIN)  == HIGH;
-        const bool select = digitalRead(SELECT_BTN_PIN) == HIGH;
         const bool back   = digitalRead(BACK_BTN_PIN)   == HIGH;
 
-        // BACK ends the scroll and hands control back. SELECT no longer breaks:
-        // it is a scroll direction (move up) for lists like Shopping.
+        // BACK ends the scroll and hands control back.
         if (back) break;
-        // Releasing every nav button ends the scroll too.
-        if (!next && !prev && !select) break;
+        // Releasing NEXT/PREV ends the scroll too.
+        if (!next && !prev) break;
         if (millis() - holdStartMs > kMaxHoldMs) break;
 
-        // One scroll step in the held direction (RIGHT = next, LEFT = prev,
-        // SELECT = up), refreshed immediately so it stays visible. The ~500 ms
-        // partial refresh paces the loop on its own; no extra delay is needed.
-        uint64_t bits;
-        if (next)      bits = RIGHT_BTN_MASK;
-        else if (prev) bits = LEFT_BTN_MASK;
-        else           bits = SELECT_BTN_MASK;
+        // One scroll step in the held direction (RIGHT = next/down, LEFT = prev/up),
+        // refreshed immediately so it stays visible. The ~500 ms partial refresh
+        // paces the loop on its own; no extra delay is needed.
+        uint64_t bits = next ? RIGHT_BTN_MASK : LEFT_BTN_MASK;
         _menu.handleButtonPress(bits);
         updateMenu();
         _screenInfo.menuVisible = true;

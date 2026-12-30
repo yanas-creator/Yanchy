@@ -29,7 +29,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 // line) full-screen. The item under the cursor can be struck through /
 // un-struck through; the flags live in NVS (key "shoppingDone", one byte per
 // line) so they survive deep sleep and list edits.
-// Buttons: SELECT = cursor up, NEXT = cursor down, PREV = strike toggle,
+// Buttons: NEXT = cursor down, PREV = cursor up, SELECT = strike toggle,
 // BACK = quit. Next / Prev also scroll the pages when the list is long.
 class ShoppingViewOption : public AbstractOption {
 public:
