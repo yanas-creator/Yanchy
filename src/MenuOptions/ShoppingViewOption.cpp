@@ -265,21 +265,12 @@ void ShoppingViewOption::drawList(Adafruit_GFX *display) {
     size_t begin = starts[page];
     size_t end = (page + 1 < pageCount) ? starts[page + 1] : items.size();
 
-    // Cursor marker: a ">" drawn in front of the selected item (no inverted
-    // block — lighter on the e-ink and on the battery).
-    int16_t ax1, ay1; uint16_t aw, ah;
-    display->getTextBounds(">", 0, 0, &ax1, &ay1, &aw, &ah);
-    const int16_t ARROW_W = (int16_t)aw + 2;
-
     for (size_t i = begin; i < end; ++i) {
         int16_t y = TOP_Y + (int16_t)((i - begin) * ROW_H);
         bool isCursor = ((int)i == _cursor);
         bool header = isHeader(items[i]);
-        // Headers are never the cursor (skipped by navigation), so no ">" marker.
-        int16_t textX = (isCursor && !header) ? MARGIN_X + ARROW_W : MARGIN_X;
-        std::string text = header ? fitToWidth(display, headerText(items[i]), TEXT_MAX_W)
-                                  : fitToWidth(display, items[i],
-                                               isCursor ? TEXT_MAX_W - ARROW_W : TEXT_MAX_W);
+        int16_t textX = MARGIN_X;
+        std::string text = fitToWidth(display, header ? headerText(items[i]) : items[i], TEXT_MAX_W);
 
         // Ink bounds: getTextBounds returns ABSOLUTE coords (ty1 already
         // includes the cursor y), so the strike mid is just ty1 + th/2.
@@ -298,11 +289,8 @@ void ShoppingViewOption::drawList(Adafruit_GFX *display) {
         }
 
         if (isCursor) {
-            // Cursor line sits on a grey band (dithered) so it stands out; the ">"
-            // marker alone was too faint on the e-ink.
+            // Cursor line sits on a grey band (dithered) so it stands out.
             styled.fillRect(0, ty1 - 2, 200, (int16_t)th + 4, GREY);
-            display->setCursor(MARGIN_X, y);
-            display->print(">");
         }
         display->setCursor(textX, y);
         display->print(text.c_str());
