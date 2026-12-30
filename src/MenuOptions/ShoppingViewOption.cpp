@@ -23,6 +23,7 @@ along with Yanchy. If not, see <http://www.gnu.org/licenses/>.
 #include <vector>
 #include "ShoppingViewOption.h"
 #include "TextFold.h"
+#include "GreyStyle.h"
 #include "resources.h"
 #include "log.h"
 
@@ -229,6 +230,8 @@ void ShoppingViewOption::drawMenuEntry(Adafruit_GFX *display, int16_t x, int16_t
 }
 
 void ShoppingViewOption::drawList(Adafruit_GFX *display) {
+    // GREY draws (cursor band) dither through a GreyStyle wrapper, as the games do.
+    GreyStyle styled(static_cast<GxEPD2_BW<WatchyDisplay, WatchyDisplay::HEIGHT> *>(display));
     display->fillScreen(themeBg());
     display->setTextColor(themeFg());
     display->setFont(FONT_NORMAL);
@@ -295,6 +298,9 @@ void ShoppingViewOption::drawList(Adafruit_GFX *display) {
         }
 
         if (isCursor) {
+            // Cursor line sits on a grey band (dithered) so it stands out; the ">"
+            // marker alone was too faint on the e-ink.
+            styled.fillRect(0, ty1 - 2, 200, (int16_t)th + 4, GREY);
             display->setCursor(MARGIN_X, y);
             display->print(">");
         }

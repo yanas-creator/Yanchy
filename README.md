@@ -47,7 +47,7 @@ A text vault protected by an access code, for sensitive notes. Encrypted at rest
 Keep up to ~15 KB of text on the watch. `>Put in Notes` opens a SoftAP web portal (SSID "Yanchy", http://192.168.4.1) that pre-fills the stored note; `>View Notes` renders it full-screen with lightweight Markdown (headings, **bold**, *italic*, rules), pagination and the light/dark theme.
 
 ### Shopping list
-A list of items, one per line, entered through the same SoftAP portal (`>Put List`). `>View List` shows it full-screen with a cursor: Next moves down, Prev moves up (hold either to scroll smoothly), Select strikes an item off / back on. A line starting with `#` is a section header — shown inverted, starts a new page (unless it is the first line), and is skipped by the cursor (not selectable, not strikable). `>Reset List` clears every strike. Strike flags live in NVS, so they survive a power-off.
+A list of items, one per line, entered through the same SoftAP portal (`>Put List`). `>View List` shows it full-screen with the active line on a grey band: Next moves down, Prev moves up (hold either to scroll smoothly), Select strikes an item off / back on. A line starting with `#` is a section header — shown inverted, starts a new page (unless it is the first line), and is skipped by the cursor (not selectable, not strikable). `>Reset List` clears every strike. Strike flags live in NVS, so they survive a power-off.
 
 ## Games — twelve classics and a dice roller
 
